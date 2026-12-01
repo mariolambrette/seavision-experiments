@@ -40,6 +40,12 @@ REGISTRY = {
     "bio_dino_ckpt336": lambda: BirderAdapter(
         "bio_dino_ckpt336", "vit_reg4_so150m_p14_ls",
         "vit_reg4_so150m_p14_ls_dino-v2-bio-336px", 336),
+    # v3 (WP24, 30 Nov 2026): the 252 px checkpoint, which the model card
+    # names the recommended default, used at its own size (native, not
+    # interpolated). bio_dino keeps meaning the 224 px checkpoint (WP8/WP9).
+    "bio_dino_252": lambda: BirderAdapter(
+        "bio_dino_252", "vit_reg4_so150m_p14_ls",
+        "vit_reg4_so150m_p14_ls_dino-v2-bio-252px", 252),
     # "size" is a patch budget for this model (NaFlex), not a square side
     "siglip2_naflex": lambda: Siglip2Adapter(
         "siglip2_naflex", "google/siglip2-so400m-patch16-naflex",
