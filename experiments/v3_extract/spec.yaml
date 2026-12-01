@@ -1,0 +1,232 @@
+# v3 extraction specification (schedule WP24).
+#
+# WHAT is extracted, and exactly how each input is built. Committed before any
+# extraction begins; the code reads it, checks itself against it, and puts
+# this file's sha256 in every manifest. WHERE from, where to and how fast is in
+# run.yaml, which never changes what is produced.
+#
+# Never edited once extraction has started. A change means a new version
+# (`version: v3.1`, written to its own folder), never an edit of existing
+# output. Field-by-field reference and the reasons for every value: README.md.
+#
+# Conventions: layer numbers are 0-based (the methods text counts from 1);
+# sizes are pixels except SigLIP 2, whose size is a patch budget.
+
+spec_format: 1
+version: v3
+decided: 2026-12-01
+
+# ---------------------------------------------------------------- records
+records:
+  source: ozfish                      # all of OzFish, not one split
+  sets: [crops, square-m00, square-m10]
+  expected_records: {crops: 80809, square-m00: 80809, square-m10: 80809}
+  expected_tars: {crops: 3, square-m00: 2, square-m10: 2}
+  tar_pattern: "{set}-ozfish-{index:06d}.tar"
+  shard_build_manifest_sha256:
+    crops:      848DE0CA482E9A3226DC5461F15911661337FC0EBE47A0277DD1B52801D2D44B
+    square-m00: B78259A049B99C8002173DA2A132336DF2C64D34BA80D65D6FC05FE40C5291C2
+    square-m10: 4D36E8E7B43B05B9D87830EAAF9196372040F73DF3926EB51CD70FCF0C6FE960
+
+# Geometry -> shard set it reads (as extract/preprocess.py SHARD_SET).
+geometry_sets:
+  letterbox: crops
+  distort: crops
+  native: crops                       # SigLIP 2 only
+  square_m00: square-m00
+  square_m10: square-m10
+
+# ---------------------------------------------------------- preprocessing
+preprocessing:
+  # Applied in this order to every input. `mirror` only for the mirror view.
+  # SigLIP 2: patching happens after mirror.
+  order: [geometry, resize, clahe, normalise, mirror]
+  geometry:
+    letterbox:
+      fill: model_mean_rgb            # round(255 * mean) per channel
+      placement: "((s - w) // 2, (s - h) // 2) on an s x s canvas, s = max(w, h)"
+    distort: "stretched by the square resize (NaFlex: sized as a max(w, h) square)"
+    square_m00: "already square; resize only"
+    square_m10: "already square; resize only"
+    native: "aspect ratio kept; NaFlex only"
+  resize:
+    library: Pillow
+    method: bicubic                   # Image.BICUBIC, antialiased
+    reducing_gap: null
+    fixed_size: "size x size"
+    naflex: "frozen copy of transformers' get_image_size_for_max_num_patches (extract/preprocess.py naflex_size)"
+  enhancements: [none, clahe]
+  clahe:
+    library: opencv                   # opencv-python-headless 5.1.0.95
+    function: createCLAHE
+    colour_space: lab_8bit            # cv2.COLOR_RGB2LAB, back with cv2.COLOR_LAB2RGB
+    channel: L                        # a* and b* untouched
+    clip_limit: 2.0                   # set explicitly; OpenCV's own default is 40
+    tile_grid: [8, 8]
+    applied_to: "the resized image (after geometry and resize), uint8 RGB"
+    letterbox_padding:
+      rule: restore
+      padding_pixel: >-
+        a pixel whose value is exactly 0 in a 0/1 mask of the canvas
+        (1 = crop, 0 = padding), resized with the same resampler to the same
+        size; such pixels are restored to their pre-CLAHE values. Pixels that
+        mix crop and padding keep their CLAHE values.
+  normalise: "(x / 255 - mean) / std, the model's own colour statistics"
+  views: [orig, mirror]
+  mirror:
+    flip: horizontal
+    applied_to: "the final model input, after normalise (SigLIP 2: before patching)"
+
+# ---------------------------------------------------------------- readouts
+readouts:
+  fractions: [[2, 3], [3, 4], [5, 6], [11, 12]]
+  # Block counted from 1 = (2*p*L + q) // (2*q) for fraction p/q of L blocks
+  # (exact integers, halves rounded up; never Python's round()). Stored 0-based.
+  rule: "(2*p*L + q) // (2*q) - 1"
+  layer_arrays: "raw block output, before the model's final norm"
+  layer_tokens:
+    cls: "the class token"
+    patch_mean: "mean of the patch tokens; class and register tokens excluded; masked for SigLIP 2"
+  final: "the model's own pooled output, stored as final.npy; source per backbone below"
+  count: 68                           # 7 backbones x 9 + SigLIP 2 x 5
+
+storage:
+  dtype: float16
+  normalised: false                   # L2 and mirror-averaging happen in the search
+  output: "embeddings/v3/{backbone}/{size_label}/{geometry}/{enhancement}-{view}/{set}/{tar_stem}/"
+  files: [keys.txt, "{token}@{layer}.npy", final.npy, done.json]
+  manifest: run_manifest.json        # one per {enhancement}-{view} folder
+  later_extractions: >-
+    never write into a completed folder. Other sources (winners only) add new
+    tar folders under their own spec file; extra layers go into a separate
+    version.
+
+# ---------------------------------------------------------------- backbones
+# Rule: each backbone as its authors recommend -- their recommended checkpoint
+# at that checkpoint's published input size. Where the authors' own sources
+# disagree (DINOv3), their repository wins over the Hugging Face processor.
+# Checkpoints are pinned: a Hugging Face revision, or a file sha256.
+backbones:
+  clip_laion2b:
+    adapter: open_clip
+    arch: ViT-L-14
+    checkpoint: laion2b_s32b_b82k
+    hub_repo: laion/CLIP-ViT-L-14-laion2B-s32B-b82K
+    revision: 1627032197142fbe2a7cfec626f4ced3ae60d07a
+    size: 224
+    size_label: 224px
+    n_layers: 24
+    blocks: [15, 17, 19, 21]
+    layer_tokens: [cls, patch_mean]
+    final: post_projection
+    geometries: [letterbox, distort, square_m00, square_m10]
+    arrays: [cls@15, patch_mean@15, cls@17, patch_mean@17, cls@19, patch_mean@19,
+             cls@21, patch_mean@21, final]
+
+  bioclip2:
+    adapter: open_clip
+    arch: ViT-L-14
+    checkpoint: hf-hub:imageomics/bioclip-2
+    hub_repo: imageomics/bioclip-2
+    revision: 2957b322090f9cb17ae72c71981c7218a28d81e0
+    size: 224
+    size_label: 224px
+    n_layers: 24
+    blocks: [15, 17, 19, 21]
+    layer_tokens: [cls, patch_mean]
+    final: post_projection
+    geometries: [letterbox, distort, square_m00, square_m10]
+    arrays: [cls@15, patch_mean@15, cls@17, patch_mean@17, cls@19, patch_mean@19,
+             cls@21, patch_mean@21, final]
+
+  bioclip25_huge:
+    adapter: open_clip
+    arch: ViT-H-14
+    checkpoint: hf-hub:imageomics/bioclip-2.5-vith14
+    hub_repo: imageomics/bioclip-2.5-vith14
+    revision: 6e3d04e3d6522012c88181085c5ae666e14c45cd
+    size: 224
+    size_label: 224px
+    n_layers: 32
+    blocks: [20, 23, 26, 28]
+    layer_tokens: [cls, patch_mean]
+    final: post_projection
+    geometries: [letterbox, distort, square_m00, square_m10]
+    arrays: [cls@20, patch_mean@20, cls@23, patch_mean@23, cls@26, patch_mean@26,
+             cls@28, patch_mean@28, final]
+
+  dinov2_vitl14_reg:
+    adapter: dinov2
+    checkpoint: facebook/dinov2-with-registers-large
+    hub_repo: facebook/dinov2-with-registers-large
+    revision: e4c89a4e05589de9b3e188688a303d0f3c04d0f3
+    size: 224                         # interpolated from the 518 px position grid
+    size_label: 224px
+    n_layers: 24
+    blocks: [15, 17, 19, 21]
+    layer_tokens: [cls, patch_mean]
+    final: pooler_output
+    geometries: [letterbox, distort, square_m00, square_m10]
+    arrays: [cls@15, patch_mean@15, cls@17, patch_mean@17, cls@19, patch_mean@19,
+             cls@21, patch_mean@21, final]
+
+  dinov3_vitl16:
+    adapter: dinov3
+    checkpoint: facebook/dinov3-vitl16-pretrain-lvd1689m
+    hub_repo: facebook/dinov3-vitl16-pretrain-lvd1689m
+    revision: ea8dc2863c51be0a264bab82070e3e8836b02d51
+    size: 256                         # Meta README make_transform default; HF processor says 224
+    size_label: 256px
+    n_layers: 24
+    blocks: [15, 17, 19, 21]
+    layer_tokens: [cls, patch_mean]
+    final: pooler_output
+    geometries: [letterbox, distort, square_m00, square_m10]
+    arrays: [cls@15, patch_mean@15, cls@17, patch_mean@17, cls@19, patch_mean@19,
+             cls@21, patch_mean@21, final]
+
+  dinov3_vith16plus:
+    adapter: dinov3
+    checkpoint: facebook/dinov3-vith16plus-pretrain-lvd1689m
+    hub_repo: facebook/dinov3-vith16plus-pretrain-lvd1689m
+    revision: c807c9eeea853df70aec4069e6f56b28ddc82acc
+    size: 256                         # as dinov3_vitl16
+    size_label: 256px
+    n_layers: 32
+    blocks: [20, 23, 26, 28]
+    layer_tokens: [cls, patch_mean]
+    final: pooler_output
+    geometries: [letterbox, distort, square_m00, square_m10]
+    arrays: [cls@20, patch_mean@20, cls@23, patch_mean@23, cls@26, patch_mean@26,
+             cls@28, patch_mean@28, final]
+
+  bio_dino_252:                       # new registry entry; bio_dino stays the 224 px checkpoint
+    adapter: birder
+    arch: vit_reg4_so150m_p14_ls
+    checkpoint: vit_reg4_so150m_p14_ls_dino-v2-bio-252px
+    hub_repo: birder-project/vit_reg4_so150m_p14_ls_dino-v2-bio
+    weights_file: vit_reg4_so150m_p14_ls_dino-v2-bio-252px.pt
+    weights_sha256: A47CB23593EB9F750ECDD51BBAF29C8BC23923980BF624024DB8B8A5AB4BE145
+    size: 252                         # the authors' recommended default checkpoint
+    size_label: 252px
+    n_layers: 18
+    blocks: [11, 13, 14, 16]
+    layer_tokens: [cls, patch_mean]
+    final: embedding
+    geometries: [letterbox, distort, square_m00, square_m10]
+    arrays: [cls@11, patch_mean@11, cls@13, patch_mean@13, cls@14, patch_mean@14,
+             cls@16, patch_mean@16, final]
+
+  siglip2_naflex:
+    adapter: siglip2
+    checkpoint: google/siglip2-so400m-patch16-naflex
+    hub_repo: google/siglip2-so400m-patch16-naflex
+    revision: cc24074f717b612951c2dead130904ab9b65a81e
+    size: 256                         # patch budget, not pixels
+    size_label: 256patch
+    n_layers: 27
+    blocks: [17, 19, 22, 24]
+    layer_tokens: [patch_mean]        # no CLS token
+    final: attention_pool
+    geometries: [letterbox, distort, native, square_m00, square_m10]
+    arrays: [patch_mean@17, patch_mean@19, patch_mean@22, patch_mean@24, final]
