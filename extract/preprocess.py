@@ -93,7 +93,7 @@ def to_tensor(img: Image.Image, size: int, mean, std) -> torch.Tensor:
 _CLAHE = {}
 
 
-def _clahe(clip_limit: float, tile_grid) -> "cv2.CLAHE":
+def _clahe(clip_limit: float, tile_grid) -> "cv2.CLAHE": # type: ignore
     """One OpenCV CLAHE object per parameter set and process (DataLoader
     workers are processes). OpenCV's own threads are turned off: the workers
     already use every core, and CLAHE's output does not depend on them."""
