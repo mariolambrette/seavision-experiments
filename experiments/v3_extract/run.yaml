@@ -1,0 +1,31 @@
+# v3 extraction: where from, where to, and how fast (schedule WP24).
+#
+# Nothing here changes what is produced; WHAT is in spec.yaml. This file is
+# recorded in every manifest but is not part of the specification, and it is
+# the only place machine paths appear (so it is not needed to reproduce the
+# work elsewhere: copy it and change the paths).
+
+spec: experiments/v3_extract/spec.yaml
+
+shards: D:/marineai/classification-experiments/shards
+# Output goes to <embeddings>/<spec version>, i.e. .../embeddings/v3. Test runs
+# (subset or dirty tree) go to <embeddings>/<spec version>_test, never the
+# real tree.
+embeddings: D:/marineai/classification-experiments/embeddings
+
+# birder keeps its weights here, relative to the repo root (git-ignored).
+birder_models_dir: models
+# No downloads during a run: checkpoints come from the local cache, and the
+# code stops if the cached revision is not the one pinned in spec.yaml.
+hf_hub_offline: true
+
+# Workers: (logical CPUs - 1) shared between the runs going at once (one per
+# GPU). Changes only how many processes read files, never the outputs.
+num_workers: auto
+concurrent_runs: 2
+
+batch_size: 128
+batch_size_overrides:             # as WP8 and WP9
+  dinov3_vith16plus: 64
+  bioclip25_huge: 64
+device: cuda:0                    # overridden per command; one backbone per command
