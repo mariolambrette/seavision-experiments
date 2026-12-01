@@ -18,7 +18,8 @@ from .preprocess import naflex_inputs, preprocess
 
 class DevShardDataset(Dataset):
     def __init__(self, dev_dir, set_name, geometry, size, mean, std,
-                 limit=None, input_mode="fixed", patch_size=None):
+                 limit=None, input_mode="fixed", patch_size=None,
+                 options=None):
         self.tar = os.path.join(dev_dir, f"dev-{set_name}.tar")
         with open(os.path.join(dev_dir, f"dev-{set_name}.index.json"),
                   encoding="utf-8") as fh:
@@ -33,6 +34,9 @@ class DevShardDataset(Dataset):
         self.geometry, self.size, self.mean, self.std = geometry, size, mean, std
         # "fixed": one square size; "naflex": `size` is a patch budget
         self.input_mode, self.patch_size = input_mode, patch_size
+        # v3 image options (enhancement, mirror, clahe), passed straight to
+        # preprocess / naflex_inputs. Empty = the pre-v3 calls, unchanged.
+        self.options = dict(options or {})
         self._fh = None
 
     def __len__(self):
@@ -49,8 +53,11 @@ class DevShardDataset(Dataset):
         m = self.members[key]
         ext = next(e for e in m if e != "json")
         img = Image.open(io.BytesIO(self._read(*m[ext])))
+        opts = getattr(self, "options", None) or {}
         if self.input_mode == "naflex":
             return (i, *naflex_inputs(img, self.geometry, self.size,
-                                      self.patch_size, self.mean, self.std))
-        x = preprocess(img, self.geometry, self.size, self.mean, self.std)
+                                      self.patch_size, self.mean, self.std,
+                                      **opts))
+        x = preprocess(img, self.geometry, self.size, self.mean, self.std,
+                       **opts)
         return i, x

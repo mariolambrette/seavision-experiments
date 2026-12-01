@@ -39,11 +39,12 @@ def index_tar(path):
 
 class TarDataset(DevShardDataset):
     def __init__(self, tar_path, keys, members, geometry, size, mean, std,
-                 input_mode="fixed", patch_size=None):
+                 input_mode="fixed", patch_size=None, options=None):
         # Deliberately not calling DevShardDataset.__init__, which loads a
         # dev index; set exactly the attributes its __getitem__ uses.
         self.tar = tar_path
         self.keys, self.members = list(keys), members
         self.geometry, self.size, self.mean, self.std = geometry, size, mean, std
         self.input_mode, self.patch_size = input_mode, patch_size
+        self.options = dict(options or {})        # v3 image options
         self._fh = None
