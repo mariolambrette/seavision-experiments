@@ -13,6 +13,11 @@ a readout -- and are written to a JSON file that every evaluation reads. All
 readouts are therefore scored on exactly the same references and queries:
 the comparison between them is paired, and later work packages can reuse the
 very same draws.
+
+Which species can take part at k is decided by `usable` / `usable_at` (WP22
+decision 1, 2 December 2026): the one rule shared by the v3 split's checks
+(WP22) and the v3 draws and fixed species set (WP23), so the two cannot
+disagree. Units are crops; groups are deployments.
 """
 from __future__ import annotations
 
@@ -21,6 +26,56 @@ import json
 from collections import defaultdict
 
 import numpy as np
+
+
+def _check_int(name, v, minimum):
+    if isinstance(v, bool) or not isinstance(v, (int, np.integer)) or v < minimum:
+        raise ValueError(f"{name} must be an integer >= {minimum}, got {v!r}")
+    return int(v)
+
+
+def usable_at(counts, ks, *, q_min):
+    """-> {k: bool} for each k in ks: whether a species can be scored at k.
+
+    counts: the species' crops in each deployment (one positive integer per
+    deployment; a deployment without the species is left out, not passed as
+    0). Usable at k means the deployments can be divided so that some hold at
+    least k crops (references) and the rest hold at least q_min (queries):
+    references and queries never share a deployment.
+
+    Exact: there must be a set of deployments whose crops sum to s with
+    k <= s <= total - q_min. The reachable sums are found once as a bitset
+    (bit s set <=> some set of deployments sums to exactly s), so every k is
+    answered from one pass. This replaces the WP8 / lock_v1 approximation
+    (total >= k + q_min and >= q_min outside the largest deployment), which
+    passes deployments of 90, 9, 9 and 9 crops at k = 100 although no
+    division exists: 90 + 9 = 99 is short, and 90 + 9 + 9 leaves 9 queries.
+    """
+    q_min = _check_int("q_min", q_min, 1)
+    ks = [_check_int("k", k, 1) for k in ks]
+    counts = [_check_int("count", c, 1) for c in counts]
+    total = sum(counts)
+    hi = total - q_min
+    reach = 1
+    for c in counts:
+        reach |= reach << c
+    out = {}
+    for k in ks:
+        out[k] = hi >= k and ((reach >> k) & ((1 << (hi - k + 1)) - 1)) != 0
+    return out
+
+
+def usable(counts, k, *, q_min):
+    """True if a species with these crops per deployment is usable at k
+    (see `usable_at`)."""
+    return usable_at(counts, [k], q_min=q_min)[k]
+
+
+def usable_species(species_deps, k, *, q_min):
+    """species_deps: {species: {deployment: crops}} -> sorted list of the
+    species usable at k."""
+    return sorted(sp for sp, deps in species_deps.items()
+                  if usable(deps.values(), k, q_min=q_min))
 
 
 def _rng(seed, draw, species):
