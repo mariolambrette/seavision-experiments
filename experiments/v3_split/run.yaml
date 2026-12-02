@@ -1,0 +1,28 @@
+# v3 split: where from and where to (schedule WP22).
+#
+# Nothing here changes what is produced; HOW is in spec.yaml. This file is
+# recorded in every manifest but is not part of the specification, and it is
+# the only place machine paths appear (copy it and change the paths to
+# reproduce the work elsewhere). Every input is checked against the sha256
+# pinned in spec.yaml before anything is read.
+
+spec: experiments/v3_split/spec.yaml
+
+coco_main: D:/marineai/dataset/collated/seavision.json
+coco_fathomnet: D:/marineai/dataset/collated/seavision_fathomnet.json
+fathomnet_groups: D:/marineai/dataset/collated/fathomnet_inferred_deployment.csv.gz
+shards: D:/marineai/classification-experiments/shards
+
+# Raw archives, for the public paths of FishWIO and YOLO-BRUV records (uids are
+# hashes of paths relative to these roots, as configs/collate_*.yaml).
+raw:
+  fishwio: D:/marineai/dataset/raw/fishwio
+  yolo-bruv: D:/marineai/dataset/raw/yolo-bruv
+
+# Check 14 only: dev_v1's split files, compared with the record list.
+dev_v1: D:/marineai/classification-experiments/splits/dev_v1
+
+# Output: <out>/records (the record list), <out>/trial (the trial run),
+# <out>/split (the real draw: working files, published files, manifest).
+# None is ever written into once complete.
+out: D:/marineai/classification-experiments/splits/v3

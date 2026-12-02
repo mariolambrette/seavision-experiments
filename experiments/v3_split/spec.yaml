@@ -1,0 +1,162 @@
+# v3 split specification (schedule WP22).
+#
+# HOW the records are divided into train / validation / test, and what a draw
+# must hold to be kept. Committed before any WP22 code; the code reads it and
+# records its sha256 in every manifest. WHERE from and where to is in
+# run.yaml, which never changes what is produced. Field-by-field reference and
+# the reason for every value: README.md; the decisions themselves: project doc
+# "WP22 config decisions" (2 December 2026).
+#
+# Two sections:
+#   rules   fixed now. The trial run (200 draws, counts only) and the real
+#           draw both use exactly these; the trial records their hash and the
+#           real draw refuses to run if they have changed since.
+#   limits  left null now and filled in from the trial run (decision 6),
+#           committed before the real draw. The real draw refuses to run while
+#           any limit is null.
+#
+# Never edited once the real draw has run: a change is a new version
+# (`version: v3.1`, written to its own folder).
+
+spec_format: 1
+version: v3
+decided: 2026-12-02
+
+rules:
+  # ------------------------------------------------------------ inputs
+  # Pinned by content. A file whose sha256 differs stops the run.
+  inputs:
+    coco_main_sha256:      A3EF5EADDA1A116BD0B2D0BCC8BAFE8ACB691BBC108747FFC89EDDDEF310356B
+    coco_fathomnet_sha256: FD45E26BCE1513585795E50DD88DF47C9567A012DEFE1A3A167F7EBAFB4F9B4D
+    fathomnet_groups_sha256: 851BD53D242E7CA220F38603BA55FD410E57B112A8547903CACF007F75E218EA
+    shard_build_manifest_sha256:
+      crops:      848DE0CA482E9A3226DC5461F15911661337FC0EBE47A0277DD1B52801D2D44B
+      square-m00: B78259A049B99C8002173DA2A132336DF2C64D34BA80D65D6FC05FE40C5291C2
+      square-m10: 4D36E8E7B43B05B9D87830EAAF9196372040F73DF3926EB51CD70FCF0C6FE960
+      background: 66365CD0B3EF4E7C13B12A4EDCDE15723EAEEE37D1A0D614526740E5CC918507
+    # Check 14 only (a cross-check, not an input): the record list built here
+    # must agree with dev_v1's on key, source and group.
+    dev_v1_split_sha256:
+      crops:      F6B6DF908CC9D18B0F82E24A25881EF68C49A7F4B159928084B9F118AEB24A21
+      square-m00: C81790F024E38597340A7F74EC6352F1562BB5B042EA8BBB5EE32FEF83B66D30
+      square-m10: F04F39B09FAA830177F1368D2E83A8D68A4322505C1DB8C0EF3C17C7DE4B0EBB
+      background: 1C7996EE57B57BA1FBE0818343D7498B61D33296B79B5B02AB2CE2556AB24BF1
+
+  # ----------------------------------------------------------- records
+  # Every record of every shard set gets exactly one label (check 1).
+  sets: [crops, square-m00, square-m10, background]
+  expected_records:
+    crops:      {fathomnet: 1273774, fishwio: 114687, ozfish: 80809, yolo-bruv: 15945}
+    square-m00: {fathomnet: 1273774, ozfish: 80809, yolo-bruv: 15945}
+    square-m10: {fathomnet: 1273774, ozfish: 80809, yolo-bruv: 15945}
+    background: {fathomnet: 48146, ozfish: 49938, yolo-bruv: 7955}
+  # Records with no group belong to no partition (label `ungrouped`; check 10).
+  expected_ungrouped:
+    crops:      {fathomnet: 40095, fishwio: 1114}
+    square-m00: {fathomnet: 40095}
+    square-m10: {fathomnet: 40095}
+    background: {fathomnet: 1781}
+  # Shard key -> collation record (as pipeline/build_shards.py).
+  key_rule:
+    pre_cropped_or_cut_from_frame: "{uid}"           # OzFish, FishWIO, FathomNet
+    frame: "{uid}-a{annotation id}"                  # YOLO-BRUV
+    uid: "file_name stem in the collation"
+
+  # ------------------------------------------------------- the division
+  partitions: [train, validation, test]               # order used for ties
+  sources:
+    ozfish:
+      group: groups.deployment                        # the video, e.g. A000001
+      stratum: groups.survey                          # A, B, E, G
+      shares_percent: [40, 30, 30]
+    fishwio:
+      group: groups.deployment                        # the shooting
+      stratum: groups.site
+      shares_percent: [0, 50, 50]
+    fathomnet:
+      group: inferred_deployment                      # from the FathomNet groups file, by uid
+      stratum: source_meta.owner_institution
+      shares_percent: [70, 15, 15]
+    yolo-bruv:
+      group: groups.deployment
+      stratum: null                                   # one stratum
+      shares_percent: [0, 0, 100]                     # all test
+  background_group:                                   # from the record's frame_key
+    ozfish: "ozfish-{video}_{camera}_{frame} -> video"
+    fathomnet: "fathomnet-{image uuid} -> that image's inferred group"
+    yolo-bruv: "yolo-bruv-{uid} -> that frame's deployment in the collation"
+  # Per stratum: each partition gets floor(n * share / 100); the groups left
+  # over go to the largest remainders, ties in `partitions` order. Integer
+  # arithmetic only. Then the stratum's groups are sorted, shuffled with the
+  # stratum's generator, and taken in order: validation, test, train.
+  rounding: largest_remainder
+  take_order: [validation, test, train]
+
+  # ----------------------------------------------------- held-out genera
+  heldout_genera:
+    n: 5
+    genus_from: lineage.genus                         # never from the species name
+    # Eligible: genera with at least 2 species usable at k = 20 over all
+    # OzFish deployments (crops set), counted before any division.
+    eligible_min_species: 2
+    eligible_k: 20
+    # Records of a held-out genus (species- or genus-labelled, every source)
+    # carry heldout_genus = 1 and never enter training: in training
+    # deployments (and FathomNet training groups) they are labelled `heldout`.
+    label_in_train_groups: heldout
+
+  # ------------------------------------------------------------- usable
+  usable:
+    function: evaluate.draws.usable_at                # WP22 decision 1
+    unit: crops
+    group: deployment
+    q_min: 10
+    ks: [1, 5, 20, 50, 100]                           # counted in the trial run
+    species: "categories of rank species, crops set"
+
+  # ------------------------------------------------------------ standards
+  # A draw must meet all of them (limits below); one that misses any is
+  # rejected, logged, and the next seed tried. Counted on OzFish, crops set.
+  standards:
+    fixed_set: "species usable at largest_k in BOTH validation and test >= fixed_set_min"
+    unseen: "held-out-genus species usable at k = 20 in TEST deployments >= unseen_min"
+    shares: "each partition's share of OzFish species-level crops, by deployment, within share_band_points of its nominal share"
+    heldout_cap: "held-out-genus species-level crops in training deployments / all species-level crops in training deployments <= heldout_cap_percent"
+
+  # ---------------------------------------------------- public identifiers
+  # Decision 9. No images are published: identifiers, code and configs only.
+  public_ids:
+    # The published split: one row per unit drawn, keyed on the source's own
+    # identifier, enough to rebuild every label from the public releases
+    # (check 13).
+    published:
+      ozfish:    {per: deployment, key: "video id (groups.deployment; first field of every crop file name)"}
+      fishwio:   {per: video, key: source_meta.video_name}      # one shooting per video
+      fathomnet: {per: image, key: source_meta.fathomnet_image_uuid}  # our groups are inferred, not public
+      yolo-bruv: {rule: all test}
+      heldout_genera: {key: "genus name from the WoRMS lineage; AphiaID where the collation has a genus-rank category for it"}
+    # The working files: each record's own public identifier.
+    record:
+      ozfish:    source_meta.ozfish_uid                         # crop_metadata.csv uid
+      fishwio:   "archive path relative to the raw root: the one path p with uid == 'fishwio-' + sha256(p)[:10]"
+      fathomnet: source_meta.fathomnet_box_uuid
+      yolo-bruv: "frame path relative to the raw root: the one path p with uid == 'yolo-bruv-' + sha256(p)[:10]"
+      background: frame_key                                     # video_camera_frame, image uuid, or frame uid
+
+  # --------------------------------------------------------------- seeds
+  # Generator for a job = numpy default_rng(int(sha256("{seed}|{job}|{stratum}")[:16], 16)),
+  # as evaluate/draws.py `_rng`. Jobs: ozfish, fishwio, fathomnet, yolo-bruv
+  # (per stratum) and genera (stratum empty). Never Python's hash().
+  seed: 12345
+  max_attempts: 10                                    # attempt a uses seed + a
+  trial:
+    n_draws: 200
+    seed_prefix: "trial-"                             # trial i uses seed "trial-{i}", i = 1..200
+
+limits:
+  largest_k: null              # 100 unless 50 brings in many more species; from the trial's species-by-k plot
+  fixed_set_min: null          # about 98-99% of trial draws meet each limit; about 95% meet all
+  unseen_min: 10               # fixed in advance; kept if most trial draws meet it, else decision 4 is reassessed
+  share_band_points: null
+  heldout_cap_percent: null
+  fixed_set_includes_heldout: true    # default (decision 7b); revisited with the trial's counts
