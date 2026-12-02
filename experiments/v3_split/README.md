@@ -64,7 +64,8 @@ sites. Background records follow their deployment's partition (check 7).
 train → validation → test, integer arithmetic only: plain rounding fails
 small strata (30% of 2 groups gives one each to validation and test and none
 to training). Counts are fixed before the shuffle, so check 6 can verify
-them. Groups are sorted, shuffled, then taken validation, test, train.
+them. Groups are put in hash order (below), then taken validation, test,
+train.
 
 **heldout_genera** — 5 genera, at random, from those with at least 2 species
 usable at k = 20 over all OzFish deployments, counted before any division so
@@ -96,12 +97,15 @@ images are published (D9). FishWIO and YOLO-BRUV paths are not stored in the
 collation, but each uid is a hash of its path, so they are recovered exactly
 from the raw archive.
 
-**seed, max_attempts, trial** — seed 12345 (Mario). Each job (a source's
-stratum, or the held-out genera) has its own generator from
-sha256 of `"{seed}|{job}|{stratum}"`, as `evaluate/draws.py`. A failed draw
-is redrawn whole with the next seed, never patched; at most 10 attempts
-(D7d). Trial seeds are `trial-1` … `trial-200`, so no trial draw can be the
-real one (D6).
+**order, seed, max_attempts, trial** — seed 12345 (Mario). No
+random-number library: within each stratum, groups are sorted by sha256 of
+`"{seed}|{job}|{stratum}|{group}"` and taken in that order; the held-out
+genera are the first five eligible genera sorted by sha256 of
+`"{seed}|genera||{genus}"`. NumPy does not promise the same shuffle from the
+same seed across versions; sha256 order can be repeated in any language or
+version, even by hand (D7d, revised 2 December). A failed draw is redrawn
+whole with the next seed, never patched; at most 10 attempts. Trial seeds are
+`trial-1` … `trial-200`, so no trial draw can be the real one (D6).
 
 ## `limits`
 

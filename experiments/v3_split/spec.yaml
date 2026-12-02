@@ -87,8 +87,8 @@ rules:
     yolo-bruv: "yolo-bruv-{uid} -> that frame's deployment in the collation"
   # Per stratum: each partition gets floor(n * share / 100); the groups left
   # over go to the largest remainders, ties in `partitions` order. Integer
-  # arithmetic only. Then the stratum's groups are sorted, shuffled with the
-  # stratum's generator, and taken in order: validation, test, train.
+  # arithmetic only. Then the stratum's groups are put in hash order (see
+  # `order` below) and taken in that order: validation, test, train.
   rounding: largest_remainder
   take_order: [validation, test, train]
 
@@ -118,6 +118,7 @@ rules:
   # A draw must meet all of them (limits below); one that misses any is
   # rejected, logged, and the next seed tried. Counted on OzFish, crops set.
   standards:
+    unseen_k: 20
     fixed_set: "species usable at largest_k in BOTH validation and test >= fixed_set_min"
     unseen: "held-out-genus species usable at k = 20 in TEST deployments >= unseen_min"
     shares: "each partition's share of OzFish species-level crops, by deployment, within share_band_points of its nominal share"
@@ -144,9 +145,13 @@ rules:
       background: frame_key                                     # video_camera_frame, image uuid, or frame uid
 
   # --------------------------------------------------------------- seeds
-  # Generator for a job = numpy default_rng(int(sha256("{seed}|{job}|{stratum}")[:16], 16)),
-  # as evaluate/draws.py `_rng`. Jobs: ozfish, fishwio, fathomnet, yolo-bruv
-  # (per stratum) and genera (stratum empty). Never Python's hash().
+  # No random-number library (D7d, revised 2 December): items are put in hash
+  # order, i.e. sorted by sha256("{seed}|{job}|{stratum}|{item}") as lowercase
+  # hex, ties (never expected) by the item itself. Jobs: ozfish, fishwio,
+  # fathomnet, yolo-bruv (item = group, per stratum) and genera (item = genus,
+  # stratum empty; the first `heldout_genera.n` are held out). Repeatable in
+  # any language or version. Never Python's hash().
+  order: "sha256('{seed}|{job}|{stratum}|{item}')"
   seed: 12345
   max_attempts: 10                                    # attempt a uses seed + a
   trial:
