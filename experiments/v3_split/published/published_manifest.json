@@ -1,0 +1,68 @@
+{
+  "checks": {
+    "13_labels_rebuilt_from_published_files": true
+  },
+  "counts": {
+    "fathomnet": {
+      "test": 40148,
+      "train": 369712,
+      "ungrouped": 21200,
+      "validation": 37962
+    },
+    "fishwio": {
+      "test": 45,
+      "ungrouped": 18,
+      "validation": 83
+    },
+    "ozfish": {
+      "test": 470,
+      "train": 625,
+      "validation": 468
+    }
+  },
+  "elapsed_s": 67.2,
+  "files_sha256": {
+    "README.md": "BC436BD6FD488D5DBA17710C93D965FF6E74AEBEAE63D64811A47EEEF6DF3B84",
+    "fathomnet_images.csv.gz": "8BF34CAEA7CE7C040A1CC0C86230C1477F271FA5ADEFE2C3C8F3677100BCC267",
+    "fishwio_videos.csv": "F683677CF7886FE090DBAF4D75DD389D5B60E740691B2D1DEDF21E7E0C42845D",
+    "fixed_species.csv": "03983C6B132ED4645D58FC266836BF17241FA0D263BE8A5A86D0AC252EBB617C",
+    "heldout_genera.csv": "12D65F3843B1E4864D28437693BDD824324D17CCA389D092DB4C9D60F5A037CB",
+    "ozfish_deployments.csv": "3C23E5D2F563C410A920CC6EAFEBBAF2B7CD9D2C9496546849E954526A2B7783"
+  },
+  "inputs": {
+    "coco_fathomnet_sha256": "FD45E26BCE1513585795E50DD88DF47C9567A012DEFE1A3A167F7EBAFB4F9B4D",
+    "coco_main_sha256": "A3EF5EADDA1A116BD0B2D0BCC8BAFE8ACB691BBC108747FFC89EDDDEF310356B",
+    "dev_v1_split_sha256/background": "1C7996EE57B57BA1FBE0818343D7498B61D33296B79B5B02AB2CE2556AB24BF1",
+    "dev_v1_split_sha256/crops": "F6B6DF908CC9D18B0F82E24A25881EF68C49A7F4B159928084B9F118AEB24A21",
+    "dev_v1_split_sha256/square-m00": "C81790F024E38597340A7F74EC6352F1562BB5B042EA8BBB5EE32FEF83B66D30",
+    "dev_v1_split_sha256/square-m10": "F04F39B09FAA830177F1368D2E83A8D68A4322505C1DB8C0EF3C17C7DE4B0EBB",
+    "fathomnet_groups_sha256": "851BD53D242E7CA220F38603BA55FD410E57B112A8547903CACF007F75E218EA",
+    "shard_build_manifest_sha256/background": "66365CD0B3EF4E7C13B12A4EDCDE15723EAEEE37D1A0D614526740E5CC918507",
+    "shard_build_manifest_sha256/crops": "848DE0CA482E9A3226DC5461F15911661337FC0EBE47A0277DD1B52801D2D44B",
+    "shard_build_manifest_sha256/square-m00": "B78259A049B99C8002173DA2A132336DF2C64D34BA80D65D6FC05FE40C5291C2",
+    "shard_build_manifest_sha256/square-m10": "4D36E8E7B43B05B9D87830EAAF9196372040F73DF3926EB51CD70FCF0C6FE960"
+  },
+  "problems": {},
+  "provenance": {
+    "commit": "cf1c488fb0b9cfa7c2ff7e19534eba7aecd13d7d",
+    "run_yaml": {
+      "coco_fathomnet": "D:/marineai/dataset/collated/seavision_fathomnet.json",
+      "coco_main": "D:/marineai/dataset/collated/seavision.json",
+      "dev_v1": "D:/marineai/classification-experiments/splits/dev_v1",
+      "fathomnet_groups": "D:/marineai/dataset/collated/fathomnet_inferred_deployment.csv.gz",
+      "out": "D:/marineai/classification-experiments/splits/v3",
+      "raw": {
+        "fishwio": "D:/marineai/dataset/raw/fishwio",
+        "yolo-bruv": "D:/marineai/dataset/raw/yolo-bruv"
+      },
+      "shards": "D:/marineai/classification-experiments/shards",
+      "spec": "experiments/v3_split/spec.yaml"
+    }
+  },
+  "python": "3.12.14",
+  "records_compared": 4332310,
+  "seed_used": "12345",
+  "spec_rules_sha256": "66484e07e133adf9a5cd42acb6e7065cc28f884b5e2fa4664e4e94efdc3dbd1d",
+  "split_manifest_sha256": "5411E14F7A0A6EF67E8C9ECB13F64BB7196410B04C719852881479E94B73EB4E",
+  "written": "2026-12-03T11:41:42"
+}
