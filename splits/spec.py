@@ -33,6 +33,12 @@ _Strict.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG,
                         _no_duplicates)
 
 
+def load_yaml_strict(path):
+    """Any YAML file (e.g. run.yaml) with duplicate keys refused."""
+    with open(path, encoding="utf-8") as fh:
+        return yaml.load(fh.read(), Loader=_Strict)
+
+
 def load_spec_text(text):
     spec = yaml.load(text, Loader=_Strict)
     validate(spec)
