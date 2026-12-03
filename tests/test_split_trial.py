@@ -146,8 +146,25 @@ def test_proposals():
     check("held-out cap met by at least 98%, and 0.5 tighter is not",
           sum(c <= cap for c in caps) >= 196
           and sum(c <= cap - Fraction(1, 2) for c in caps) < 196)
-    check("unseen_min stays at the fixed 10",
-          all(p["limits"]["unseen_min"] == 10 for p in props.values()))
+    un = [v["unseen"]["test"] for v in vals]
+    m = lim["unseen_min"]
+    above = [x for x in sorted(set(un)) if x > m]
+    check(f"unseen_min ({m}) met by at least 98% of draws, and the tightest such",
+          sum(x >= m for x in un) >= 196
+          and (not above or sum(x >= above[0] for x in un) < 196))
+    check("unseen_min the same in every proposal (it does not depend on k)",
+          len({p["limits"]["unseen_min"] for p in props.values()}) == 1)
+    check("control: unseen_min is not the old fixed 10 here",
+          m != 10 and sum(x >= 10 for x in un) < 196)
+    lim2 = dict(lim)
+    check("matching_proposal finds the proposal equal to given limits",
+          T.matching_proposal(props, lim2) == "k20_with_heldout"
+          and T.matching_proposal(props, dict(reversed(list(lim2.items()))))
+          == "k20_with_heldout")
+    check("control: one limit changed matches no proposal",
+          T.matching_proposal(props, dict(lim2, heldout_cap_percent=
+                                          lim2["heldout_cap_percent"] + 0.5)) is None
+          and T.matching_proposal(props, dict(lim2, unseen_min=m + 1)) is None)
     w, wo = props["k20_with_heldout"]["limits"], props["k20_without_heldout"]["limits"]
     check("the version without held-out species never asks for more species",
           wo["fixed_set_min"] <= w["fixed_set_min"])
@@ -277,6 +294,25 @@ def test_end_to_end(base):
     check("the report prints species by k and the proposals",
           any("Species usable" in x for x in lines)
           and any("pass all" in x for x in lines))
+    check("manifest records the spec's limits; they match no fixture proposal",
+          man["spec_limits"] == SPEC["limits"] and man["spec_limits_match"] is None
+          and any("equal no proposal" in x for x in lines))
+    summ = json.load(open(os.path.join(out, "summary.json")))
+    own = summ["proposals"]["k50_with_heldout"]["limits"]
+    run4 = dict(run, out=os.path.join(base, "out4"))
+    shutil.copytree(os.path.join(run["out"], "records"),
+                    os.path.join(base, "out4", "records"))
+    out4 = entry.run_trial(run4, {"rules": rules, "limits": own},
+                           {"commit": "test"}, log=quiet)
+    man4 = json.load(open(os.path.join(out4, "trial_manifest.json")))
+    lines = []
+    entry.report(out4, log=lines.append)
+    check("limits equal to a proposal: the manifest names it, the report says so",
+          man4["spec_limits_match"] == "k50_with_heldout"
+          and any("equal proposal k50_with_heldout" in x for x in lines))
+    same4 = all(open(os.path.join(out, n), "rb").read()
+                == open(os.path.join(out4, n), "rb").read() for n in names[:4])
+    check("the limits change only the manifest, never the tables or summary", same4)
 
 
 # ---------------------------------------------------------- fine k grid

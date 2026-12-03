@@ -84,12 +84,22 @@ def test_spec():
     text = spec_text()
     spec = S.load_spec_text(text)
     check("the real spec loads and validates", spec["rules"]["seed"] == 12345)
-    check("limits not yet set: four null, unseen_min 10",
-          sorted(S.missing_limits(spec)) == sorted(
-              ["largest_k", "fixed_set_min", "share_band_points",
-               "heldout_cap_percent"]) and spec["limits"]["unseen_min"] == 10)
-    check("require_limits refuses the spec as it stands",
-          raises(lambda: S.require_limits(spec)))
+    check("limits set from the trial (3 December): none null, values as decided",
+          not S.missing_limits(spec) and spec["limits"] == {
+              "largest_k": 50, "fixed_set_min": 61, "unseen_min": 6,
+              "share_band_points": 3.1, "heldout_cap_percent": 26.0,
+              "fixed_set_includes_heldout": True})
+    check("require_limits accepts the spec as it stands",
+          S.require_limits(spec) == spec["limits"])
+    blank = text
+    for key in ("largest_k: 50", "fixed_set_min: 61", "unseen_min: 6 ",
+                "share_band_points: 3.1", "heldout_cap_percent: 26.0"):
+        blank = blank.replace(key, key.split(":")[0] + ": null ", 1)
+    bspec = S.load_spec_text(blank)
+    check("null limits still load (before a trial) and are listed as missing",
+          sorted(S.missing_limits(bspec)) == sorted(
+              ["largest_k", "fixed_set_min", "unseen_min", "share_band_points",
+               "heldout_cap_percent"]) and raises(lambda: S.require_limits(bspec)))
     h = S.rules_hash(spec)
     crlf = S.load_spec_text(text.replace("\n", "\r\n").rstrip("\r\n"))
     check("fingerprint unchanged by CRLF and no final newline",
@@ -108,8 +118,18 @@ def test_spec():
             ("partitions out of order", "partitions: [train, validation, test]",
              "partitions: [validation, train, test]"),
             ("unseen_k not among ks", "unseen_k: 20", "unseen_k: 25"),
-            ("a missing limit", "  heldout_cap_percent: null\n", ""),
-            ("largest_k not among ks", "largest_k: null", "largest_k: 30"),
+            ("a missing (misspelt) limit", "  heldout_cap_percent: 26.0",
+             "  heldout_cap: 26.0"),
+            ("largest_k not among ks", "largest_k: 50", "largest_k: 30"),
+            ("a fractional unseen_min", "unseen_min: 6 ", "unseen_min: 6.5 "),
+            ("a negative unseen_min", "unseen_min: 6 ", "unseen_min: -6 "),
+            ("true as fixed_set_min", "fixed_set_min: 61", "fixed_set_min: true"),
+            ("a negative share band", "share_band_points: 3.1",
+             "share_band_points: -3.1"),
+            ("a zero held-out cap", "heldout_cap_percent: 26.0",
+             "heldout_cap_percent: 0"),
+            ("a number as fixed_set_includes_heldout",
+             "fixed_set_includes_heldout: true", "fixed_set_includes_heldout: 1"),
             ("another usable function", "evaluate.draws.usable_at",
              "evaluate.draws.old_rule"),
             ("a fixed tie order", "rounding_ties: hash_order",
@@ -468,7 +488,8 @@ def test_draws():
           none is None and len(log) == 10
           and all("fixed_set" in e["failed"] for e in log))
     check("refuses null limits",
-          raises(lambda: D.real_draw(inp, rules, spec["limits"])))
+          raises(lambda: D.real_draw(inp, rules,
+                                     dict(spec["limits"], fixed_set_min=None))))
     r20 = copy.deepcopy(rules)
     r20["trial"]["n_draws"] = 20
     tr = D.trial(inp, r20)

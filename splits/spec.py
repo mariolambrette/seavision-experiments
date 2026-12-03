@@ -101,6 +101,19 @@ def validate(spec):
         raise ValueError(f"limits must hold exactly {LIMIT_KEYS}")
     if lim["largest_k"] is not None and lim["largest_k"] not in u["ks"]:
         raise ValueError("limits.largest_k must be one of usable.ks")
+    for key in ("fixed_set_min", "unseen_min"):
+        v = lim[key]
+        if v is not None and (isinstance(v, bool) or not isinstance(v, int)
+                              or v < 0):
+            raise ValueError(f"limits.{key} must be a non-negative integer")
+    for key in ("share_band_points", "heldout_cap_percent"):
+        v = lim[key]
+        if v is not None and (isinstance(v, bool)
+                              or not isinstance(v, (int, float)) or v <= 0):
+            raise ValueError(f"limits.{key} must be a positive number")
+    v = lim["fixed_set_includes_heldout"]
+    if v is not None and not isinstance(v, bool):
+        raise ValueError("limits.fixed_set_includes_heldout must be true or false")
     return True
 
 

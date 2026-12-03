@@ -35,8 +35,12 @@ here as D1–D9.
    towards large genera.
 3. **Limits.** The largest k is decided from the trial's species-by-k plot
    alone (100, unless 50 brings in many more species; agreed with Sareh,
-   26 November). Then each limit is placed where about 98–99% of trial draws
-   meet it, so about 95% meet all. Written into `limits` and committed.
+   26 November, who also suggested a middle ground). Decided 3 December:
+   **50**, with the three winners also scored up to k = 100. Then every
+   limit, the unseen minimum included, is placed where at least 98% of
+   trial draws meet it, so about 95% meet all. Written into `limits` and
+   committed; the trial's manifest records which of its proposals equals
+   the committed limits (`spec_limits_match`).
 4. **The real draw.** Seed 12345, then 12346, … up to 10 attempts; the first
    draw meeting every standard is kept. Checks 1–14 run on the files written.
 
@@ -125,9 +129,21 @@ whole with the next seed, never patched; at most 10 attempts. Trial seeds are
 
 ## `limits`
 
-Null until the trial run (D2, D6), except `unseen_min: 10`, fixed in
-advance. `fixed_set_includes_heldout: true` is the default (D7b), revisited
-with the trial's counts of the fixed set with and without held-out species.
+Set 3 December 2026 from the 200 trial draws, every limit by one rule: at
+least 98% of trial draws meet it (D6). So each standard alone rejects no
+more than 2% of trial draws, about 5% together: guards against unusual
+splits, not a way of choosing among typical ones.
+
+| Limit | Value | From |
+|---|---|---|
+| `largest_k` | 50 | species-by-k plot (D2): shared set 68 species at 50, 35 at 100 |
+| `fixed_set_min` | 61 | shared set at k = 50, held-out species included |
+| `unseen_min` | 6 | unseen species in test at k = 20 (D4: first fixed at 10; at 10 it rejected 25% of draws and made big genera about 1.4 times as likely to be held out) |
+| `share_band_points` | 3.1 | largest OzFish share deviation, rounded up to 0.1 |
+| `heldout_cap_percent` | 26.0 | held-out share of training's crops, rounded up to 0.5 |
+| `fixed_set_includes_heldout` | true | D7b, confirmed after the trial (with them in, the backbone score does not depend on which genera are held out) |
+
+*Lethrinus* stays eligible (D7b, 3 December).
 
 ## Checks on the written split (D8, D9)
 

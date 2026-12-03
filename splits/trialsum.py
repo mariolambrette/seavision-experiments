@@ -14,7 +14,8 @@ From the 200 trial draws (counts only):
                         any lean of the unseen standard towards large genera
                         can be measured
     summary.json        quantiles of every value; proposed limits, each where
-                        about 98% of draws meet it; how often draws pass each
+                        at least 98% of draws meet it (the unseen minimum
+                        too, decision 4, 3 December); how often draws pass each
                         standard and all of them, for each candidate largest k
                         (50 and 100) and the fixed set with and without
                         held-out species
@@ -114,13 +115,14 @@ def propose(trial_out, rules, candidates=(50, 100), band_step="0.1",
     vals = [t["values"] for t in trial_out]
     band = round_up(ceil_meeting([max_dev(v) for v in vals]), band_step)
     cap = round_up(ceil_meeting([v["heldout_cap"] for v in vals]), cap_step)
+    unseen = floor_meeting([v["unseen"]["test"] for v in vals])
     out = {}
     for k in candidates:
         for incl in (True, False):
             key = "fixed_set" if incl else "fixed_set_no_heldout"
             lim = {"largest_k": k,
                    "fixed_set_min": floor_meeting([v[key][k] for v in vals]),
-                   "unseen_min": 10,
+                   "unseen_min": unseen,
                    "share_band_points": float(band),
                    "heldout_cap_percent": float(cap),
                    "fixed_set_includes_heldout": incl}
@@ -133,6 +135,14 @@ def propose(trial_out, rules, candidates=(50, 100), band_step="0.1",
                 "pass_all": round(sum(not f for f in fails) / n, 4),
             }
     return out
+
+
+def matching_proposal(proposals, limits):
+    """The name of the proposal whose limits equal `limits` exactly (every
+    key), or None: shows that committed limits are the trial's own."""
+    hits = [name for name, p in sorted(proposals.items())
+            if p["limits"] == dict(limits)]
+    return hits[0] if hits else None
 
 
 def csv_text(header, rows):

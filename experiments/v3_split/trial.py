@@ -64,8 +64,8 @@ def run_trial(run, spec, provenance, log=print, kgrid=False):
     log(f"  done [{time.time() - t0:,.0f}s]")
     os.makedirs(part)
     files = trialsum.tables(tr, inp, mrules)
-    files["summary.json"] = trialsum.dumps(
-        trialsum.summary(tr, inp, mrules, candidates=candidates))
+    summ = trialsum.summary(tr, inp, mrules, candidates=candidates)
+    files["summary.json"] = trialsum.dumps(summ)
     hashes = {}
     for name, text in files.items():
         data = text.encode("utf-8")
@@ -78,6 +78,9 @@ def run_trial(run, spec, provenance, log=print, kgrid=False):
            "ks_counted": list(mrules["usable"]["ks"]),
            "ks_in_rules": list(rules["usable"]["ks"]),
            "candidate_largest_k": list(candidates),
+           "spec_limits": spec["limits"],
+           "spec_limits_match": trialsum.matching_proposal(
+               summ["proposals"], spec["limits"]),
            "records_manifest_files": inp.meta["records_manifest"]["files_sha256"],
            "n_draws": len(tr), "seeds": [t["seed"] for t in tr][:1]
            + ["..."] + [t["seed"] for t in tr][-1:],
@@ -114,6 +117,15 @@ def report(out, log=print):
     log("\nFishWIO shootings, validation / test: "
         f"{mr(v['fishwio_validation_groups'])} / {mr(v['fishwio_test_groups'])}")
     log(f"Eligible genera: {len(s['eligible_genera'])}")
+    mpath = os.path.join(out, "trial_manifest.json")
+    if os.path.exists(mpath):
+        with open(mpath, encoding="utf-8") as fh:
+            man = json.load(fh)
+        if "spec_limits" in man:
+            m = man["spec_limits_match"]
+            log("\nThe spec's limits " + (f"equal proposal {m}" if m else
+                "equal no proposal of this trial") + ": "
+                + ", ".join(f"{k} {v}" for k, v in man["spec_limits"].items()))
     log("\nProposed limits (each met by about 98% of draws) and pass rates:")
     for name, p in s["proposals"].items():
         lim = p["limits"]

@@ -174,10 +174,14 @@ rules:
     n_draws: 200
     seed_prefix: "trial-"                             # trial i uses seed "trial-{i}", i = 1..200
 
+# Set 3 December 2026 from the 200 trial draws (trial-1 ... trial-200), every
+# limit by one rule: at least 98% of trial draws meet it (decisions 2, 4, 6, 7b).
+# experiments/v3_split/trial.py reproduces them: its manifest records which
+# proposal equals these limits (k50_with_heldout).
 limits:
-  largest_k: null              # 100 unless 50 brings in many more species; from the trial's species-by-k plot
-  fixed_set_min: null          # about 98-99% of trial draws meet each limit; about 95% meet all
-  unseen_min: 10               # fixed in advance; kept if most trial draws meet it, else decision 4 is reassessed
-  share_band_points: null
-  heldout_cap_percent: null
-  fixed_set_includes_heldout: true    # default (decision 7b); revisited with the trial's counts
+  largest_k: 50                # decision 2: shared set 68 species at k = 50, 35 at k = 100 (trial medians)
+  fixed_set_min: 61            # shared set at k = 50, held-out species included
+  unseen_min: 6                # decision 4: the same rule as the others (no longer a fixed 10)
+  share_band_points: 3.1       # largest share deviation, rounded up to 0.1 point
+  heldout_cap_percent: 26.0    # held-out share of training's crops, rounded up to 0.5 point
+  fixed_set_includes_heldout: true    # decision 7b, confirmed after the trial
