@@ -1,0 +1,95 @@
+# v3 draws specification (schedule WP23).
+#
+# WHAT is drawn: the reference/query draws every configuration of the backbone
+# search is scored on (main jobs) and the additional test scores (reported
+# only). Committed before any WP23 code; the code reads it and records its
+# sha256 in the manifest. WHERE from and where to is in run.yaml, which never
+# changes what is produced. Field-by-field reference and the reason for every
+# value: README.md; the decisions themselves: project doc "WP23 config
+# decisions" (3 December 2026).
+#
+# Nothing here reads an embedding or a score: the draws depend only on the
+# split, the record list and this file.
+#
+# Never edited once the draws are made: a change is a new version
+# (`version: v3.1`, written to its own folder).
+
+spec_format: 1
+version: v3
+decided: 2026-12-03
+
+# ------------------------------------------------------------------ inputs
+# Pinned by content (sha256 of the file's bytes, as Get-FileHash). A file
+# whose sha256 differs stops the run (check D1). The split manifest's own
+# record of these files, its rules hash and its limits are checked too.
+inputs:
+  records_crops_sha256:  F093151A573AE558ACF12363962F87A3E2B332A7A0FD3066F49AA5A9C1121A43   # splits/v3/records/records_crops.csv.gz
+  split_crops_sha256:    06A14749D9BCC338F4E7C797B18098794181F2B28D6AD6ACAF0E0798A43EBDC9   # splits/v3/split/split_crops.csv.gz
+  fixed_species_sha256:  03983C6B132ED4645D58FC266836BF17241FA0D263BE8A5A86D0AC252EBB617C   # splits/v3/split/fixed_species.csv
+  split_manifest_sha256: 5411E14F7A0A6EF67E8C9ECB13F64BB7196410B04C719852881479E94B73EB4E   # splits/v3/split/split_manifest.json
+  # The split's own spec, in this repo. q_min and largest_k below must equal
+  # its rules.usable.q_min and limits.largest_k, and its rules hash must equal
+  # the one the split manifest records (D1).
+  split_spec: experiments/v3_split/spec.yaml
+
+# ----------------------------------------------------------------- records
+# Which records take part (decision 1): OzFish, crops set, species rank.
+source: ozfish
+set: crops
+species_from: species_id       # the record list's species_id (accepted AphiaID); blank = not species rank
+deployment_from: group         # the record list's group: the OzFish video id, e.g. A000001
+crop_from: public_id           # the record list's public_id: OzFish's crop uid (crop_metadata.csv)
+partition_from: partition      # split_crops.csv.gz: validation or test
+
+# ------------------------------------------------------------------- rules
+q_min: 10            # queries per species and draw, at least (= split spec rules.usable.q_min)
+largest_k: 50        # the main score's largest k (= split spec limits.largest_k)
+n_draws: 10          # draws 0..9 in every job (decision 4)
+max_attempts: 10000  # deployment orders tried per draw and species; reaching it stops the run (decision 2)
+
+# --------------------------------------------------------------- the order
+# No random-number library (decision 3). Items are sorted by the sha256 of a
+# UTF-8 string, as lowercase hex; exact ties (never expected) by the item.
+#   species    = AphiaID (species_id)
+#   deployment = OzFish video id
+#   crop       = OzFish crop uid
+#   attempt    = 0, 1, 2 ... (a retry is the next attempt)
+# Deployments are taken in order into the references until they hold at least
+# k_max crops; the rest are queries; fewer than q_min query crops means the
+# next attempt. The references at k are the first k crops of the reference
+# order (nested). Only public identifiers are hashed, so the draws can be
+# rebuilt from the published split and the public OzFish release.
+seed: 12345
+order:
+  deployments: "sha256('{seed}|{job}|{draw}|{species}|{attempt}|{deployment}')"
+  references:  "sha256('{seed}|{job}|{draw}|{species}|refs|{crop}')"
+
+# -------------------------------------------------------------------- jobs
+# Three independent jobs (decision 4): each job's label is part of every hash.
+jobs:
+  main-validation:               # the score every configuration is chosen on
+    partition: validation
+    species: fixed_set           # every species in fixed_species.csv (69)
+    k_max: largest_k             # 50 for every species
+    ks: [1, 5, 20, 50]
+  main-test:                     # the same score on test: reported, chooses nothing
+    partition: test
+    species: fixed_set
+    k_max: largest_k
+    ks: [1, 5, 20, 50]
+  additional-test:               # additional scores on test: reported, choose nothing
+    partition: test
+    species: usable_in_partition # every species usable at the smallest k in test
+    k_max: largest_usable        # per species: the largest of ks at which it is usable in test
+    ks: [1, 5, 20, 50, 100]
+    readouts:
+      per_k_all_species: "at each k, the species with k_max >= k, assigned among themselves"
+      k100_curve: "the in_k100_set species of fixed_species.csv (33), assigned among themselves at every k"
+
+# ------------------------------------------------------------ species by k
+# The real split's species-by-k counts (decision 7), by the trial's function
+# and in the trial's columns, on the trial's fine grid (splits.trialsum.KGRID).
+species_by_k:
+  function: splits.standards.measure
+  ks: [1, 5, 10, 20, 30, 40, 50, 60, 70, 75, 80, 90, 100, 110, 120]
+  columns: [seed, k, validation, test, train, fixed_set, fixed_set_no_heldout]

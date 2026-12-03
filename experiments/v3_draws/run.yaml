@@ -1,0 +1,21 @@
+# v3 draws: where from and where to (schedule WP23).
+#
+# Nothing here changes what is produced; WHAT is in spec.yaml. This file is
+# recorded in the manifest but is not part of the specification, and it is
+# the only place machine paths appear (copy it and change the paths to
+# reproduce the work elsewhere). Every input is checked against the sha256
+# pinned in spec.yaml before anything is read.
+
+spec: experiments/v3_draws/spec.yaml
+
+# The v3 split (WP22): the record list and the working split files.
+records: D:/marineai/classification-experiments/splits/v3/records
+split: D:/marineai/classification-experiments/splits/v3/split
+
+# Check D9 only: every key drawn must be in the keys.txt files of every
+# option folder here (key lists only; no embedding is read).
+embeddings: D:/marineai/classification-experiments/embeddings/v3
+
+# Output: <out> (written to <out>.part, renamed only if every check passes;
+# never written into once complete).
+out: D:/marineai/classification-experiments/draws/v3
