@@ -24,11 +24,14 @@ class DrawInput:
     genus_of:        {species: genus}, from the WoRMS lineage
     eligible:        genera that may be held out (computed over all OzFish
                      before any division)
+    group_crops:     {(source, group): crops in the crops set}, for
+                     reporting each source's division (optional)
     """
     strata: dict
     species_groups: dict
     genus_of: dict
     eligible: list
+    group_crops: dict = field(default_factory=dict)
     meta: dict = field(default_factory=dict)
 
 
@@ -73,13 +76,28 @@ def real_draw(inp, rules, limits):
     return None, log
 
 
+def source_division(d, inp, partitions):
+    """Groups and crops per partition for every source (reported only)."""
+    out = {}
+    for src, by_stratum in d["counts"].items():
+        groups = {p: sum(c[p] for c in by_stratum.values()) for p in partitions}
+        crops = {p: 0 for p in partitions}
+        for (s, g), p in d["partition_of"].items():
+            if s == src:
+                crops[p] += inp.group_crops.get((s, g), 0)
+        out[src] = {"groups": groups, "crops": crops}
+    return out
+
+
 def trial(inp, rules):
-    """-> one row per trial draw: seed label, genera, measurements."""
+    """-> one row per trial draw: seed label, genera, measurements, and each
+    source's division (groups and crops per partition)."""
     t = rules["trial"]
     out = []
     for i in range(1, t["n_draws"] + 1):
         seed = f"{t['seed_prefix']}{i}"
         d = draw_once(inp, rules, seed)
         out.append({"seed": seed, "genera": d["genera"],
-                    "values": d["values"]})
+                    "values": d["values"],
+                    "sources": source_division(d, inp, rules["partitions"])})
     return out

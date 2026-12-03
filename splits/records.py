@@ -534,12 +534,15 @@ def load_draw_input(records_dir, rules, log=print):
             raise RecordError(f"{name} changed since it was written")
     strata = defaultdict(lambda: defaultdict(set))
     species_groups = defaultdict(lambda: defaultdict(int))
+    group_crops = defaultdict(int)
     genus_of, names = {}, {}
     for set_name in SETS:
         for key, src, grp, st, sp, spn, gen, _pub in read_rows(
                 os.path.join(records_dir, f"records_{set_name}.csv.gz")):
             if grp:
                 strata[src][st].add(grp)
+                if set_name == "crops":
+                    group_crops[(src, grp)] += 1
             if set_name == "crops" and src == "ozfish" and grp and sp:
                 species_groups[sp][grp] += 1
                 genus_of[sp] = gen
@@ -553,6 +556,7 @@ def load_draw_input(records_dir, rules, log=print):
         strata={s: {st: sorted(gs) for st, gs in d.items()}
                 for s, d in strata.items()},
         species_groups=sg, genus_of=genus_of, eligible=eligible,
+        group_crops=dict(group_crops),
         meta={"species_names": names, "records_manifest": man})
 
 
