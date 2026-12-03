@@ -8,18 +8,30 @@ From the 200 trial draws (counts only):
                         sets the largest k)
     draws.csv           one row per draw: every standard's value, the
                         held-out genera, and each source's division
-    genera.csv          how often each eligible genus was held out
+    genera.csv          each eligible genus: how often it was held out, and
+                        its size over all OzFish deployments (species, species
+                        usable at the eligibility k, crops, deployments), so
+                        any lean of the unseen standard towards large genera
+                        can be measured
     summary.json        quantiles of every value; proposed limits, each where
                         about 98% of draws meet it; how often draws pass each
-                        standard and all of them, for largest k = 50 and 100
-                        and the fixed set with and without held-out species
+                        standard and all of them, for each candidate largest k
+                        (50 and 100) and the fixed set with and without
+                        held-out species
 
 Proposals are for Mario to decide on, not settings: nothing here writes the
 spec. Pass rates are computed with splits.standards.failed, the code the real
 draw uses, on the exact values.
+
+The fine k grid (KGRID, decision 2 follow-up, 3 December): the same draws
+counted at more values of k, with proposals at KGRID_CANDIDATES. Only the
+counting changes: `with_ks` gives a copy of the rules for measuring, and the
+record list is still checked against the spec's own rules, so the draws
+(divisions and held-out genera) are the same draws.
 """
 from __future__ import annotations
 
+import copy
 import csv
 import io
 import json
@@ -27,10 +39,28 @@ import math
 from collections import Counter
 from fractions import Fraction
 
+from evaluate.draws import usable
+
 from splits import standards
 
+KGRID = (1, 5, 10, 20, 30, 40, 50, 60, 70, 75, 80, 90, 100, 110, 120)
+KGRID_CANDIDATES = (50, 75, 100)
 MEET = Fraction(98, 100)          # each limit met by about 98% of draws
 QS = [0, 1, 2, 5, 25, 50, 75, 95, 98, 99, 100]
+
+
+def with_ks(rules, ks):
+    """A copy of rules that counts species at ks instead of usable.ks, for
+    the trial's measurements only (never for loading the record list, which
+    is checked against the spec's own rules). Every other rule is equal, so
+    every draw is the same draw."""
+    ks = list(ks)
+    if not ks or ks != sorted(set(ks)) or any(
+            isinstance(k, bool) or not isinstance(k, int) or k < 1 for k in ks):
+        raise ValueError(f"ks must be increasing positive integers: {ks}")
+    out = copy.deepcopy(rules)
+    out["usable"]["ks"] = ks
+    return out
 
 
 def quantile(values, q):
@@ -78,6 +108,9 @@ def propose(trial_out, rules, candidates=(50, 100), band_step="0.1",
             cap_step="0.5"):
     """Proposed limits for each candidate largest k and each fixed-set
     version, and how often draws pass each standard and all of them."""
+    missing = [k for k in candidates if k not in rules["usable"]["ks"]]
+    if missing:
+        raise ValueError(f"candidate largest k not counted: {missing}")
     vals = [t["values"] for t in trial_out]
     band = round_up(ceil_meeting([max_dev(v) for v in vals]), band_step)
     cap = round_up(ceil_meeting([v["heldout_cap"] for v in vals]), cap_step)
@@ -108,6 +141,25 @@ def csv_text(header, rows):
     w.writerow(header)
     w.writerows(rows)
     return buf.getvalue()
+
+
+def genus_detail(inp, rules):
+    """{genus: [species, species usable at eligible_k, crops, deployments]}
+    for every eligible genus, over all OzFish deployments (species-level
+    crops, as the eligibility rule counts them)."""
+    h = rules["heldout_genera"]
+    k, q_min = h["eligible_k"], rules["usable"]["q_min"]
+    out = {g: [0, 0, 0, set()] for g in inp.eligible}
+    for sp, deps in inp.species_groups.items():
+        g = inp.genus_of.get(sp)
+        if g not in out:
+            continue
+        row = out[g]
+        row[0] += 1
+        row[1] += usable(deps.values(), k, q_min=q_min)
+        row[2] += sum(deps.values())
+        row[3].update(deps)
+    return {g: [a, b, c, len(d)] for g, (a, b, c, d) in out.items()}
 
 
 def tables(trial_out, inp, rules):
@@ -142,17 +194,21 @@ def tables(trial_out, inp, rules):
             + [t["sources"][s][w][p] for s in srcs for w in ("groups", "crops")
                for p in parts])
     freq = Counter(g for t in trial_out for g in t["genera"])
-    gen = [[g, freq.get(g, 0)] for g in inp.eligible]
+    det = genus_detail(inp, rules)
+    gen = [[g, freq.get(g, 0)] + det[g] for g in inp.eligible]
+    ek = rules["heldout_genera"]["eligible_k"]
     return {
         "species_by_k.csv": csv_text(
             ["seed", "k", "validation", "test", "train", "fixed_set",
              "fixed_set_no_heldout"], sbk),
         "draws.csv": csv_text(head, rows),
-        "genera.csv": csv_text(["genus", "times_held_out"], gen),
+        "genera.csv": csv_text(["genus", "times_held_out", "species",
+                                f"species_usable_k{ek}", "crops",
+                                "deployments"], gen),
     }
 
 
-def summary(trial_out, inp, rules):
+def summary(trial_out, inp, rules, candidates=(50, 100)):
     ks = rules["usable"]["ks"]
     parts = rules["partitions"]
     vals = [t["values"] for t in trial_out]
@@ -176,7 +232,7 @@ def summary(trial_out, inp, rules):
                 [t["sources"][src]["groups"][p] for t in trial_out])
             s["values"][f"{src}_{p}_crops"] = summary_of(
                 [t["sources"][src]["crops"][p] for t in trial_out])
-    s["proposals"] = propose(trial_out, rules)
+    s["proposals"] = propose(trial_out, rules, candidates=candidates)
     return s
 
 

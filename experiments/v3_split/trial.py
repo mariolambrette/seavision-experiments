@@ -8,6 +8,12 @@ trial_manifest.json). From these the largest k is set (from the species-by-k
 plot alone) and then the limits, which are committed before the real draw.
 
     python experiments/v3_split/trial.py
+    python experiments/v3_split/trial.py --kgrid
+
+--kgrid counts the same 200 draws at the fine k grid (trialsum.KGRID: 1, 5,
+10, 20 ... 120, with 75) and proposes limits at k = 50, 75 and 100, into
+<out>/trial_kgrid/. It changes only what is counted: the spec's rules, the
+seeds and the draws are the same, and the manifest records the grid.
 
 Refuses uncommitted changes, a record list built under other rules, and an
 existing trial folder (a complete output is never written into).
@@ -30,11 +36,17 @@ from splits import draw, records, trialsum  # noqa: E402
 from splits.spec import load_spec, load_yaml_strict, rules_hash  # noqa: E402
 
 
-def run_trial(run, spec, provenance, log=print):
-    """-> the trial folder. Raises records.RecordError on refusal."""
+def run_trial(run, spec, provenance, log=print, kgrid=False):
+    """-> the trial folder. Raises records.RecordError on refusal.
+    kgrid: count at trialsum.KGRID into trial_kgrid/ (same draws)."""
     t0 = time.time()
     rules = spec["rules"]
-    out = os.path.join(run["out"], "trial")
+    if kgrid:
+        mrules = trialsum.with_ks(rules, trialsum.KGRID)
+        candidates = trialsum.KGRID_CANDIDATES
+    else:
+        mrules, candidates = rules, (50, 100)
+    out = os.path.join(run["out"], "trial_kgrid" if kgrid else "trial")
     if os.path.exists(out):
         raise records.RecordError(f"{out} exists: a complete trial is never "
                                   "written into")
@@ -46,12 +58,14 @@ def run_trial(run, spec, provenance, log=print):
                                   log)
     log(f"  {len(inp.species_groups):,} OzFish species, "
         f"{len(inp.eligible)} eligible genera")
-    log(f"2. {rules['trial']['n_draws']} trial draws")
-    tr = draw.trial(inp, rules)
+    log(f"2. {rules['trial']['n_draws']} trial draws, species counted at k = "
+        + ", ".join(str(k) for k in mrules["usable"]["ks"]))
+    tr = draw.trial(inp, mrules)
     log(f"  done [{time.time() - t0:,.0f}s]")
     os.makedirs(part)
-    files = trialsum.tables(tr, inp, rules)
-    files["summary.json"] = trialsum.dumps(trialsum.summary(tr, inp, rules))
+    files = trialsum.tables(tr, inp, mrules)
+    files["summary.json"] = trialsum.dumps(
+        trialsum.summary(tr, inp, mrules, candidates=candidates))
     hashes = {}
     for name, text in files.items():
         data = text.encode("utf-8")
@@ -61,6 +75,9 @@ def run_trial(run, spec, provenance, log=print):
     man = {"written": time.strftime("%Y-%m-%dT%H:%M:%S"),
            "provenance": provenance,
            "spec_rules_sha256": rules_hash(spec),
+           "ks_counted": list(mrules["usable"]["ks"]),
+           "ks_in_rules": list(rules["usable"]["ks"]),
+           "candidate_largest_k": list(candidates),
            "records_manifest_files": inp.meta["records_manifest"]["files_sha256"],
            "n_draws": len(tr), "seeds": [t["seed"] for t in tr][:1]
            + ["..."] + [t["seed"] for t in tr][-1:],
@@ -110,6 +127,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--run", default=os.path.join(ROOT, "experiments",
                                                   "v3_split", "run.yaml"))
+    ap.add_argument("--kgrid", action="store_true",
+                    help="count the same draws at the fine k grid, into "
+                         "trial_kgrid/")
     args = ap.parse_args()
     run = load_yaml_strict(args.run)
     spec = load_spec(os.path.join(ROOT, run["spec"]))
@@ -118,7 +138,8 @@ def main():
         sys.exit("refusing to run: uncommitted changes in the repository "
                  f"(or git unavailable): {gs['status']}")
     try:
-        out = run_trial(run, spec, {"commit": gs["commit"], "run_yaml": run})
+        out = run_trial(run, spec, {"commit": gs["commit"], "run_yaml": run},
+                        kgrid=args.kgrid)
     except records.RecordError as e:
         sys.exit(f"\nNOT WRITTEN: {e}")
     print("\nTrial written:", out)

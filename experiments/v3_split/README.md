@@ -24,6 +24,15 @@ here as D1–D9.
    counts only (no embedding or result is read). Writes the species usable at
    each k (shared validation–test set, and each alone, with and without
    held-out-genus species) and every standard's value per draw.
+   `trial.py --kgrid` counts the same 200 draws at a finer grid of k (1, 5,
+   10, 20 … 120, with 75), into `trial_kgrid/`, with proposed limits at
+   k = 50, 75 and 100. Only the counting changes: `rules`, the seeds and
+   the draws are the same, and the record list is still checked against
+   `rules` (3 December; Mario, to see the species–k relationship and the
+   middle ground Sareh suggested). `genera.csv` gives each eligible genus's
+   size (species, species usable at k = 20, crops, deployments) beside how
+   often it was held out, to measure any lean of the unseen standard
+   towards large genera.
 3. **Limits.** The largest k is decided from the trial's species-by-k plot
    alone (100, unless 50 brings in many more species; agreed with Sareh,
    26 November). Then each limit is placed where about 98–99% of trial draws

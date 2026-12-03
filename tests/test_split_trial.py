@@ -14,6 +14,11 @@ WP22 part 2c-ii), on made-up data.
   4  end to end   the record-list fixture -> run_trial: files written with
                   their hashes, the same run twice gives identical tables, an
                   existing trial is never written into, the report prints
+  5  fine k grid  the same draws counted at trialsum.KGRID: the rules left
+                  untouched, every draw identical, the shared ks equal to the
+                  ordinary trial's, counts never rising with k, proposals at
+                  50, 75 and 100; end to end into trial_kgrid/, beside the
+                  ordinary trial and never over it
 
     python tests/test_split_trial.py
 """
@@ -180,6 +185,30 @@ def test_tables():
     check("genera.csv: every eligible genus, picks summing to 5 x 30",
           [g["genus"] for g in gen] == list(inp.eligible)
           and sum(int(g["times_held_out"]) for g in gen) == 150)
+    def usable_by_sets(counts, k, q_min):
+        """Reachable subset sums as a plain set (not the bitset under test)."""
+        sums = {0}
+        for c in counts:
+            sums |= {x + c for x in sums}
+        total = sum(counts)
+        return any(k <= x <= total - q_min for x in sums)
+    hand = {}
+    for sp, deps in inp.species_groups.items():
+        g = inp.genus_of[sp]
+        h = hand.setdefault(g, [0, 0, 0, set()])
+        h[0] += 1
+        h[1] += usable_by_sets(list(deps.values()), 20, 10)
+        h[2] += sum(deps.values())
+        h[3].update(deps)
+    ok = all([int(g["species"]), int(g["species_usable_k20"]), int(g["crops"]),
+              int(g["deployments"])] == hand[g["genus"]][:3]
+             + [len(hand[g["genus"]][3])] for g in gen)
+    check("genera.csv sizes equal a by-hand count (plain subset sums)", ok)
+    check("every eligible genus has at least 2 species usable at k 20",
+          all(int(g["species_usable_k20"]) >= 2 for g in gen))
+    sizes = [int(g["species_usable_k20"]) for g in gen]
+    check("control: genus sizes differ (the columns are not constant)",
+          len(set(sizes)) > 1 and len({g["crops"] for g in gen}) > 1)
     tot = {s: sum(n for (src, g), n in inp.group_crops.items() if src == s)
            for s in rules["sources"]}
     adds = all(sum(int(r[f"{s}_{p}_groups"]) for p in rules["partitions"])
@@ -250,6 +279,117 @@ def test_end_to_end(base):
           and any("pass all" in x for x in lines))
 
 
+# ---------------------------------------------------------- fine k grid
+def test_kgrid(base):
+    print("5. fine k grid")
+    rules = copy.deepcopy(SPEC["rules"])
+    before = json.dumps(rules, sort_keys=True)
+    g = T.with_ks(rules, T.KGRID)
+    check("with_ks leaves the rules untouched",
+          json.dumps(rules, sort_keys=True) == before)
+    check("with_ks changes usable.ks and nothing else",
+          g["usable"]["ks"] == list(T.KGRID)
+          and {k: v for k, v in g.items() if k != "usable"}
+          == {k: v for k, v in rules.items() if k != "usable"}
+          and {k: v for k, v in g["usable"].items() if k != "ks"}
+          == {k: v for k, v in rules["usable"].items() if k != "ks"})
+    check("the grid holds the rules' ks and 75",
+          set(rules["usable"]["ks"]) <= set(T.KGRID) and 75 in T.KGRID
+          and set(T.KGRID_CANDIDATES) <= set(T.KGRID))
+    check("refuses an unsorted, repeated or non-positive grid",
+          raises(lambda: T.with_ks(rules, [5, 1]), ValueError)
+          and raises(lambda: T.with_ks(rules, [1, 1, 5]), ValueError)
+          and raises(lambda: T.with_ks(rules, [0, 5]), ValueError)
+          and raises(lambda: T.with_ks(rules, []), ValueError))
+    rules["trial"]["n_draws"] = 60
+    inp = core.synthetic_input()
+    a = D.trial(inp, rules)
+    b = D.trial(inp, T.with_ks(rules, T.KGRID))
+    same = all(x["seed"] == y["seed"] and x["genera"] == y["genera"]
+               and x["sources"] == y["sources"]
+               and x["values"]["unseen"] == y["values"]["unseen"]
+               and x["values"]["share"] == y["values"]["share"]
+               and x["values"]["heldout_cap"] == y["values"]["heldout_cap"]
+               for x, y in zip(a, b)) and len(a) == len(b) == 60
+    check("every draw the same draw: seeds, genera, divisions, standards", same)
+    ks = rules["usable"]["ks"]
+    shared = all(x["values"][key][k] == y["values"][key][k]
+                 for x, y in zip(a, b) for k in ks
+                 for key in ("fixed_set", "fixed_set_no_heldout"))
+    shared &= all(x["values"]["usable"][p][k] == y["values"]["usable"][p][k]
+                  for x, y in zip(a, b) for k in ks for p in rules["partitions"])
+    check("counts at the rules' ks equal the ordinary trial's", shared)
+    mono = all(y["values"][key][k1] >= y["values"][key][k2]
+               for y in b for k1, k2 in zip(T.KGRID, T.KGRID[1:])
+               for key in ("fixed_set", "fixed_set_no_heldout"))
+    check("the shared set never grows as k rises", mono)
+    moves = any(y["values"]["fixed_set"][70] != y["values"]["fixed_set"][80]
+                for y in b) or any(y["values"]["fixed_set"][10]
+                                   != y["values"]["fixed_set"][20] for y in b)
+    check("control: the new ks are counted, not copied from a neighbour", moves)
+    props = T.propose(b, T.with_ks(rules, T.KGRID), candidates=T.KGRID_CANDIDATES)
+    check("proposals at k 50, 75 and 100, with and without held-out species",
+          sorted(props) == sorted(f"k{k}_{w}_heldout" for k in (50, 75, 100)
+                                  for w in ("with", "without")))
+    pa = T.propose(a, rules, candidates=(50, 100))
+    check("the k 50 and 100 proposals equal the ordinary trial's",
+          all(pa[n] == props[n] for n in pa))
+    check("refuses a candidate k that was not counted",
+          raises(lambda: T.propose(a, rules, candidates=(75,)), ValueError))
+
+    # end to end, beside an ordinary trial
+    tmp = os.path.join(base, "kworld")
+    os.makedirs(tmp)
+    run, frules, _ = recs.make_fixture(tmp)
+    frules["heldout_genera"]["n"] = 0
+    frules["trial"]["n_draws"] = 20
+    R.build(run, frules, run["out"], log=quiet)
+    spec = {"rules": frules, "limits": SPEC["limits"]}
+    plain = entry.run_trial(run, spec, {"commit": "test"}, log=quiet)
+    before = {n: open(os.path.join(plain, n), "rb").read()
+              for n in os.listdir(plain)}
+    fine = entry.run_trial(run, spec, {"commit": "test"}, log=quiet, kgrid=True)
+    check("written to trial_kgrid/, beside the ordinary trial",
+          os.path.basename(fine) == "trial_kgrid"
+          and os.path.dirname(fine) == os.path.dirname(plain))
+    check("the ordinary trial left byte for byte as it was",
+          before == {n: open(os.path.join(plain, n), "rb").read()
+                     for n in os.listdir(plain)})
+    mp = json.load(open(os.path.join(plain, "trial_manifest.json")))
+    mf = json.load(open(os.path.join(fine, "trial_manifest.json")))
+    check("manifest: same rules fingerprint, the grid and candidates recorded",
+          mf["spec_rules_sha256"] == mp["spec_rules_sha256"]
+          and mf["ks_counted"] == list(T.KGRID)
+          and mf["ks_in_rules"] == frules["usable"]["ks"]
+          and mf["candidate_largest_k"] == list(T.KGRID_CANDIDATES)
+          and mp["ks_counted"] == frules["usable"]["ks"])
+    sp = read_csv(open(os.path.join(plain, "species_by_k.csv")).read())
+    sf = read_csv(open(os.path.join(fine, "species_by_k.csv")).read())
+    check("species_by_k: one row per draw and grid k",
+          len(sf) == 20 * len(T.KGRID)
+          and sorted({int(r["k"]) for r in sf}) == list(T.KGRID))
+    keyed = {(r["seed"], r["k"]): r for r in sf}
+    check("its rows at the rules' ks equal the ordinary trial's",
+          all(keyed[(r["seed"], r["k"])] == r for r in sp))
+    dp = read_csv(open(os.path.join(plain, "draws.csv")).read())
+    df = read_csv(open(os.path.join(fine, "draws.csv")).read())
+    check("draws.csv: every column of the ordinary trial equal",
+          len(dp) == len(df) and all(all(y[c] == x[c] for c in x)
+                                     for x, y in zip(dp, df)))
+    summ = json.load(open(os.path.join(fine, "summary.json")))
+    check("summary proposals at 50, 75 and 100",
+          sorted(summ["proposals"]) == sorted(
+              f"k{k}_{w}_heldout" for k in (50, 75, 100)
+              for w in ("with", "without")))
+    check("an existing trial_kgrid is never written into",
+          raises(lambda: entry.run_trial(run, spec, {"commit": "test"},
+                                         log=quiet, kgrid=True), R.RecordError))
+    lines = []
+    entry.report(fine, log=lines.append)
+    check("the report prints every grid k",
+          all(any(x.strip().startswith(f"{k} ") for x in lines) for k in T.KGRID))
+
+
 if __name__ == "__main__":
     base = tempfile.mkdtemp(prefix="wp22_trial_")
     try:
@@ -257,6 +397,7 @@ if __name__ == "__main__":
         test_proposals()
         test_tables()
         test_end_to_end(base)
+        test_kgrid(base)
     finally:
         shutil.rmtree(base, ignore_errors=True)
     print(f"\n{'ALL PASSED' if not FAILS else f'{len(FAILS)} FAILED: {FAILS}'}")
