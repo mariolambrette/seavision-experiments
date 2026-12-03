@@ -12,6 +12,7 @@ here as D1–D9.
 | `spec.yaml` | **How** records are divided and what a draw must hold. `rules` fixed now; `limits` filled in from the trial run and committed before the real draw. Never edited once the real draw has run: a change is a new version (`v3.1`). |
 | `run.yaml` | Where from and where to. The only file with machine paths; it never changes what is produced. |
 | `README.md` | This file. |
+| `records.py`, `trial.py`, `real_draw.py` | The three runs, in order (code in `splits/`). |
 
 ## Order of work
 
@@ -41,8 +42,24 @@ here as D1–D9.
    trial draws meet it, so about 95% meet all. Written into `limits` and
    committed; the trial's manifest records which of its proposals equals
    the committed limits (`spec_limits_match`).
-4. **The real draw.** Seed 12345, then 12346, … up to 10 attempts; the first
-   draw meeting every standard is kept. Checks 1–14 run on the files written.
+4. **The real draw** (`real_draw.py`). Seed 12345, then 12346, … up to 10
+   attempts; the first draw meeting every limit is kept, and every attempt
+   is logged. Each record of the record list is labelled and written to
+   `<out>/split/`; checks 1–12 then run on the files as written (12 draws and
+   writes everything a second time and compares). Only if all pass is the
+   folder kept; otherwise nothing is, and the reasons go to
+   `split.failed.json`. Check 13 comes with the published files (part
+   2d-ii); check 14 ran when the record list was built.
+
+   `<out>/split/` holds `split_<set>.csv.gz` for each shard set (lock_v1's
+   columns `key, source, split, group, heldout_genus`, read by existing code,
+   plus `partition` and `public_id`; `split` is train, validation, test,
+   heldout or ungrouped), `groups.csv` (every unit drawn and its partition),
+   `heldout_genera.csv`, `fixed_species.csv` (the shared set at the largest
+   k, with each species' held-out flag and whether it is also usable at
+   k = 100, for the winners' extra scoring), `draw_attempts.json` and
+   `split_manifest.json` (provenance, inputs, limits, values, counts, checks,
+   file hashes).
 
 ## `rules`
 

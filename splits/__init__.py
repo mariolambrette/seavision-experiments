@@ -9,7 +9,11 @@ experiments/v3_split/spec.yaml.
                   and which standards it misses
     label.py      one record's label and held-out flag
     draw.py       one draw; the real draw's attempts; the trial run
+    records.py    the record list (from the shards and the collation), and
+                  the DrawInput built from it
+    trialsum.py   what the trial run writes, and the limits it proposes
+    cut.py        the real draw, the working split files, checks 1-12
 
-Nothing here reads files other than the spec: the record loader (part 2c)
-builds a DrawInput and everything downstream works on that.
+Only records.py and cut.py read or write data files; the rest works on a
+DrawInput.
 """
