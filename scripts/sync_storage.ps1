@@ -35,6 +35,12 @@
                    behind them are deleted (as WP8's were), so a deletion on
                    D: must never reach the NAS. Small: hundreds of MB.
 
+      draws/       D: is authoritative.   D: -> NAS   (push, /E -- NOT /MIR)
+                   Reference/query draws (WP23 onwards), one folder per
+                   version (v3, ...). Every configuration is scored on them,
+                   so, as splits/, a version deleted on D: is never deleted
+                   from the NAS. Small: a few MB per version.
+
     WHY /MIR ON collated/ AND NOT /E
     An /E push never deletes, so the NAS would accumulate crops from
     superseded builds with nothing to distinguish them from current ones --
@@ -86,6 +92,7 @@ $MinFiles = @{
     'embeddings' = 1
     'splits'     = 1           # dev_v1 holds 5 files
     'results'    = 1           # wp8_readout_sweep holds 311 files
+    'draws'      = 1           # v3 holds 8 files
 }
 
 function Test-MinFiles {
@@ -207,6 +214,12 @@ if ($Task -in @('push-derived', 'all')) {
                 -Source "$WS\classification-experiments\results" `
                 -Dest "$NAS\classification-experiments\results" `
                 -GuardSource -MinSourceFiles $MinFiles['results']
+    # No -Mirror: every configuration is scored on these draws, so a version
+    # deleted on D: is never deleted on the NAS (see the header).
+    Invoke-Sync -Name 'draws (workstation to NAS)' `
+                -Source "$WS\classification-experiments\draws" `
+                -Dest "$NAS\classification-experiments\draws" `
+                -GuardSource -MinSourceFiles $MinFiles['draws']
 }
 
 Write-Host ""
