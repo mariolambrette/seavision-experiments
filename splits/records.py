@@ -14,7 +14,10 @@ uid_for), so the one path that hashes to a record's uid is its path.
     groups    OzFish deployment (video); FishWIO shooting; FathomNet inferred
               group; YOLO-BRUV deployment. '' = ungrouped.
     strata    OzFish survey; FishWIO site; FathomNet owner institution;
-              YOLO-BRUV '' (one stratum).
+              YOLO-BRUV '' (one stratum). A group whose records name more
+              than one stratum takes the one most of its records name (ties
+              alphabetical); every such group must be pinned in the spec
+              (sources.<source>.stratum_conflicts) or the build stops (D7e).
     species   category id (accepted AphiaID) and name, species rank only.
     genus     lineage genus; for a genus-rank category, its own name.
     public_id OzFish crop_metadata.csv uid; FishWIO archive path; FathomNet
@@ -126,7 +129,7 @@ class Collation:
         self.img = {}          # uid -> dict(source, frame, groups..., public)
         self.ann_of = {}       # uid -> [(ann id, category id)]
         self.cat = {}          # category id -> (rank, name, genus)
-        self.problems = []
+        self.problems = defaultdict(list)
         for path in coco_paths:
             log(f"  loading {path}")
             with open(path, encoding="utf-8") as fh:
@@ -142,14 +145,14 @@ class Collation:
                 uid = os.path.splitext(im["file_name"])[0]
                 src = uid_source(uid)
                 if src is None:
-                    self.problems.append(f"uid with no known prefix: {uid}")
+                    self.problems["uid with no known prefix"].append(uid)
                     continue
                 dname = ds.get(im.get("dataset_id"))
                 if dname is not None and dname != src:
-                    self.problems.append(
-                        f"{uid}: dataset {dname} but uid says {src}")
+                    self.problems["dataset name differs from the uid's"] \
+                        .append(f"{uid}: {dname}")
                 if uid in self.img:
-                    self.problems.append(f"duplicate uid {uid}")
+                    self.problems["duplicate uid"].append(uid)
                 g = im.get("groups") or {}
                 sm = im.get("source_meta") or {}
                 self.img[uid] = {
@@ -181,21 +184,29 @@ class Collation:
                 self.fn_by_uid[r["uid"]] = grp
                 if grp and r.get("fathomnet_image_uuid"):
                     self.fn_by_uuid[r["fathomnet_image_uuid"]] = grp
-        # maps for background frames
-        self.oz_dep_survey = {}
-        self.fn_uuid_inst = {}
+        # one stratum per group: the one most of its records name (ties
+        # alphabetical); groups whose records disagree are kept for the spec
+        votes = defaultdict(Counter)
         for uid, d in self.img.items():
-            if d["source"] == "ozfish" and d["deployment"]:
-                prev = self.oz_dep_survey.setdefault(d["deployment"],
-                                                     d["survey"])
-                if prev != d["survey"]:
-                    self.problems.append(
-                        f"ozfish deployment {d['deployment']} in surveys "
-                        f"{prev} and {d['survey']}")
-            if d["source"] == "fathomnet" and d["image_uuid"]:
-                self.fn_uuid_inst.setdefault(d["image_uuid"], d["institution"])
+            grp, st = self.raw_group_stratum(uid)
+            if not grp:
+                continue
+            if not st and d["source"] != "yolo-bruv":
+                self.problems["a grouped record with no stratum"].append(uid)
+                continue
+            votes[(d["source"], grp)][st] += 1
+        self.stratum_of, self.conflicts = {}, {}
+        for key, c in votes.items():
+            best = sorted(c.items(), key=lambda x: (-x[1], x[0]))[0][0]
+            self.stratum_of[key] = best
+            if len(c) > 1:
+                self.conflicts[key] = {"counts": dict(sorted(c.items())),
+                                       "chosen": best}
+        self.oz_dep_survey = {g: st for (s, g), st in self.stratum_of.items()
+                              if s == "ozfish"}
 
-    def group_stratum(self, uid):
+    def raw_group_stratum(self, uid):
+        """The group and stratum one record names, before any resolution."""
         d = self.img[uid]
         s = d["source"]
         if s == "fathomnet":
@@ -205,6 +216,13 @@ class Collation:
         if s == "fishwio":
             return d["deployment"], d["site"]
         return d["deployment"], ""
+
+    def group_stratum(self, uid):
+        """-> (group, the group's one stratum); ('', '') if ungrouped."""
+        grp, _ = self.raw_group_stratum(uid)
+        if not grp:
+            return "", ""
+        return grp, self.stratum_of.get((self.img[uid]["source"], grp), "")
 
     def taxon(self, uid, ann_id):
         """-> (species_id, species_name, genus); '' where there is none."""
@@ -287,7 +305,8 @@ def record_rows(set_name, src, key, meta, col, raw, problems):
             if not uu:
                 problems["background frame key not fathomnet-{uuid}"].append(fk)
             grp = col.fn_by_uuid.get(uu, "")
-            return [key, src, grp, col.fn_uuid_inst.get(uu, "") if grp else "",
+            return [key, src, grp,
+                    col.stratum_of.get(("fathomnet", grp), "") if grp else "",
                     "", "", "", fk]
         if fk not in col.img:
             problems["background frame not in the collation"].append(fk)
@@ -340,8 +359,17 @@ def build(run, rules, out_dir, provenance=None, log=print):
     col = Collation([run["coco_main"], run["coco_fathomnet"]],
                     run["fathomnet_groups"], log)
     problems = defaultdict(list)
-    for p in col.problems:
-        problems["collation"].append(p)
+    for name, items in col.problems.items():
+        problems[f"collation: {name}"].extend(items)
+    conflicts = {f"{s}/{g}": v for (s, g), v in sorted(col.conflicts.items())}
+    pinned = {f"{s}/{g}": st for s, cfg in rules["sources"].items()
+              for g, st in (cfg.get("stratum_conflicts") or {}).items()}
+    if {k: v["chosen"] for k, v in conflicts.items()} != pinned:
+        problems["stratum conflicts differ from the spec"].append(
+            f"data: { {k: v['chosen'] for k, v in conflicts.items()} }; "
+            f"spec: {pinned}")
+    log(f"  stratum conflicts: {len(conflicts)} "
+        f"({'as pinned in the spec' if not problems.get('stratum conflicts differ from the spec') else 'NOT as in the spec'})")
 
     log("3. raw archives")
     raw = {}
@@ -429,6 +457,7 @@ def build(run, rules, out_dir, provenance=None, log=print):
                       for s in SETS},
         "groups_per_stratum": {f"{s}/{st}": n for (s, st), n
                                in sorted(groups.items())},
+        "stratum_conflicts": conflicts,
         "checks": checks,
         "problems": {k: {"n": len(v), "first": v[:20]}
                      for k, v in sorted(problems.items()) if v},

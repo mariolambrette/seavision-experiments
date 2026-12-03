@@ -76,6 +76,15 @@ def validate(spec):
                              f"non-negative integers summing to 100: {sh}")
     if r["rounding"] != "largest_remainder":
         raise ValueError("rounding must be largest_remainder")
+    if r.get("rounding_ties") != "hash_order":
+        raise ValueError("rounding_ties must be hash_order")
+    for src, cfg in r["sources"].items():
+        sc = cfg.get("stratum_conflicts")
+        if not isinstance(sc, dict) or not all(
+                isinstance(g, str) and isinstance(st, str) and st
+                for g, st in sc.items()):
+            raise ValueError(f"{src}: stratum_conflicts must map group ids to "
+                             "strata (an empty mapping if there are none)")
     u = r["usable"]
     if u["function"] != "evaluate.draws.usable_at":
         raise ValueError("usable.function must be evaluate.draws.usable_at")

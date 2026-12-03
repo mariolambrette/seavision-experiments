@@ -16,7 +16,8 @@ a temporary folder.
      to records/ and name the right check: a wrong input hash, a key not in
      the collation, a key in the wrong source's tar, a group in two strata,
      a missing raw file, dev_v1 disagreeing, a record count off, an
-     ungrouped count off, an unknown OzFish background video, a duplicate
+     ungrouped count off, a stratum conflict not pinned in the spec or
+     resolving to another stratum, an unknown OzFish background video, a duplicate
      key, an OzFish key missing from a square set, a grouped record with no
      stratum, a background record's source differing from its tar
 
@@ -110,7 +111,10 @@ def make_fixture(tmp, fault=None):
     # shipped background crop (no annotation); paths hashed from the raw root
     fw = [("lab1/v1_1_10x10+0+0.jpeg", "sh1", "S1", 101),
           ("lab1/v1_2_10x10+0+0.jpeg", "sh1", "S1", 103),
+          ("lab1/v1_3_10x10+0+0.jpeg", "sh1", "S2", 102),   # pinned conflict
           ("lab2/v2_1_10x10+0+0.jpeg", "sh2", "S2", 102),
+          ("lab3/v3_1_10x10+0+0.jpeg", "sh3", "S4", 101),   # tied vote:
+          ("lab3/v3_2_10x10+0+0.jpeg", "sh3", "S3", 101),   # S3 alphabetical
           ("lab2/v9_1_10x10+0+0.jpeg", "", "", 101),
           ("bg_sand/v2_5_10x10+0+0.jpeg", "sh2", "S2", None)]
     for rel, sh, site, c in fw:
@@ -128,7 +132,10 @@ def make_fixture(tmp, fault=None):
             p = os.path.join(raw["fishwio"], *rel.split("/"))
             os.makedirs(os.path.dirname(p), exist_ok=True)
             open(p, "wb").write(b"x")
-        truth["crops"].append([uid, "fishwio", sh, site if sh else "", *tx(c), rel])
+        resolved = {"sh1": "S1", "sh2": "S2", "sh3": "S3"}.get(sh, "")
+        if fault == "fishwio_site_conflict" and sh == "sh1":
+            resolved = "S2"
+        truth["crops"].append([uid, "fishwio", sh, resolved, *tx(c), rel])
     os.makedirs(raw["fishwio"], exist_ok=True)
     open(os.path.join(raw["fishwio"], "data", "lab1", "._junk.jpeg"), "wb").write(b"j")
     # YOLO-BRUV: frames; keys {uid}-a{ann}; one empty frame (background only)
@@ -253,6 +260,11 @@ def make_fixture(tmp, fault=None):
                 u[r[1]] = u.get(r[1], 0) + 1
         exp[s], unexp[s] = e, u
     rules["expected_records"] = exp
+    for src in rules["sources"]:
+        rules["sources"][src]["stratum_conflicts"] = {}
+    if fault != "unpinned_conflict":
+        rules["sources"]["fishwio"]["stratum_conflicts"] = {"sh1": "S1",
+                                                            "sh3": "S3"}
     rules["expected_ungrouped"] = {s: u for s, u in unexp.items() if u}
     if fault == "wrong_hash":
         rules["inputs"]["coco_main_sha256"] = "0" * 64
@@ -292,7 +304,15 @@ def test_clean(tmp):
     check("a genus-rank record takes its own name as genus", len(gen) == 1)
     fw = [r for r in crops.values() if r[1] == "fishwio"]
     check("FishWIO public ids are raw-archive paths",
-          all(r[7].startswith("data/") for r in fw) and len(fw) == 5)
+          all(r[7].startswith("data/") for r in fw) and len(fw) == 8)
+    check("a shooting at two sites takes the site most of its crops name",
+          {r[3] for r in fw if r[2] == "sh1"} == {"S1"}
+          and man["stratum_conflicts"]["fishwio/sh1"] == {
+              "counts": {"S1": 2, "S2": 1}, "chosen": "S1"})
+    check("a tied vote goes to the stratum first in alphabetical order",
+          {r[3] for r in fw if r[2] == "sh3"} == {"S3"}
+          and man["stratum_conflicts"]["fishwio/sh3"] == {
+              "counts": {"S3": 1, "S4": 1}, "chosen": "S3"})
     yb = [r for r in crops.values() if r[1] == "yolo-bruv"]
     check("YOLO-BRUV keys {uid}-a{ann}, public id the frame path",
           len(yb) == 3 and all("-a" in r[0] and r[7].startswith("frames/") for r in yb))
@@ -333,7 +353,8 @@ def test_draw_input(run, rules):
           "MET01_02" in inp.strata["yolo-bruv"][""])
     check("OzFish strata by survey", inp.strata["ozfish"] == {
         "A": ["A000001", "A000002"], "B": ["B000001"]})
-    check("FishWIO strata by site", inp.strata["fishwio"] == {"S1": ["sh1"], "S2": ["sh2"]})
+    check("FishWIO strata by site, each shooting once",
+          inp.strata["fishwio"] == {"S1": ["sh1"], "S2": ["sh2"], "S3": ["sh3"]})
     check("OzFish species-level crops by deployment",
           inp.species_groups == {"101": {"A000001": 1, "A000002": 1},
                                  "102": {"A000001": 1, "B000001": 1},
@@ -365,7 +386,10 @@ FAULTS = [   # (fault, check named in the error, problem in the report)
     ("wrong_hash", "inputs", None),
     ("not_in_collation", "no_record_problems", "key not in the collation"),
     ("wrong_tar", "no_record_problems", "tar source differs from the collation"),
-    ("fishwio_site_conflict", "no_record_problems", "a group in two strata"),
+    ("fishwio_site_conflict", "no_record_problems",
+     "stratum conflicts differ from the spec"),
+    ("unpinned_conflict", "no_record_problems",
+     "stratum conflicts differ from the spec"),
     ("raw_missing", "no_record_problems", "fishwio record with no public id"),
     ("dev_v1_differs", "14_agrees_with_dev_v1", "14_dev_v1"),
     ("count_off", "1_records_as_shard_builds", None),
@@ -375,7 +399,8 @@ FAULTS = [   # (fault, check named in the error, problem in the report)
      "background frame with unknown OzFish deployment"),
     ("duplicate_key", "no_record_problems", "crops: duplicate key"),
     ("missing_in_square", "ozfish_keys_same_in_crops_and_squares", None),
-    ("no_stratum", "no_record_problems", "a grouped record with no stratum"),
+    ("no_stratum", "no_record_problems",
+     "collation: a grouped record with no stratum"),
     ("bg_source", "no_record_problems",
      "background record source differs from its tar"),
 ]

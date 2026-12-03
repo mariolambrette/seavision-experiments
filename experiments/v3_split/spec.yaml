@@ -65,31 +65,47 @@ rules:
   # ------------------------------------------------------- the division
   partitions: [train, validation, test]               # order used for ties
   sources:
+    # A group whose records name more than one stratum takes the one most of
+    # its records name (ties alphabetical), D7e. Every such group is pinned in
+    # stratum_conflicts with the stratum it takes; the record list stops if
+    # the data give any other conflict or another answer.
     ozfish:
       group: groups.deployment                        # the video, e.g. A000001
       stratum: groups.survey                          # A, B, E, G
       shares_percent: [40, 30, 30]
+      stratum_conflicts: {}
     fishwio:
       group: groups.deployment                        # the shooting
       stratum: groups.site
       shares_percent: [0, 50, 50]
+      stratum_conflicts:
+        # FishWIO's own shooting id; 3 videos (1,310 crops) at Ilot Choazil,
+        # 4 videos (1,787 crops) at Ilot Mtsamboro (found 3 December)
+        "20160305_E045.0400_S12.6700": "Ilot Mtsamboro (Mayotte)"
     fathomnet:
       group: inferred_deployment                      # from the FathomNet groups file, by uid
       stratum: source_meta.owner_institution
       shares_percent: [70, 15, 15]
+      stratum_conflicts: {}
     yolo-bruv:
       group: groups.deployment
       stratum: null                                   # one stratum
       shares_percent: [0, 0, 100]                     # all test
+      stratum_conflicts: {}
   background_group:                                   # from the record's frame_key
     ozfish: "ozfish-{video}_{camera}_{frame} -> video"
     fathomnet: "fathomnet-{image uuid} -> that image's inferred group"
     yolo-bruv: "yolo-bruv-{uid} -> that frame's deployment in the collation"
   # Per stratum: each partition gets floor(n * share / 100); the groups left
-  # over go to the largest remainders, ties in `partitions` order. Integer
-  # arithmetic only. Then the stratum's groups are put in hash order (see
-  # `order` below) and taken in that order: validation, test, train.
+  # over go to the largest remainders. Exact ties (e.g. validation and test,
+  # which always have equal shares) are broken in hash order of the
+  # partitions, sha256('{seed}|{job}|{stratum}|{partition}'), so they fall at
+  # random but repeatably (D7a, corrected 3 December: a fixed order always
+  # favoured validation). Integer arithmetic only. Then the stratum's groups
+  # are put in hash order (see `order` below) and taken in that order:
+  # validation, test, train.
   rounding: largest_remainder
+  rounding_ties: hash_order
   take_order: [validation, test, train]
 
   # ----------------------------------------------------- held-out genera

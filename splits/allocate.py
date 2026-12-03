@@ -24,10 +24,13 @@ def hash_order(items, seed, job, stratum):
     return sorted(items, key=lambda x: (hash_key(seed, job, stratum, x), x))
 
 
-def largest_remainder(n, shares_percent):
+def largest_remainder(n, shares_percent, tie_keys=None):
     """Counts per partition summing exactly to n. Each partition gets
-    floor(n * share / 100); the leftover go to the largest remainders, ties
-    in partition order. Integer arithmetic only."""
+    floor(n * share / 100); the leftover go to the largest remainders.
+    Exact ties go in the order of tie_keys (one sortable key per partition;
+    `allocate` passes each partition's sha256 key, so ties fall at random but
+    repeatably, D7a as corrected 3 December). Without tie_keys, partition
+    order. Integer arithmetic only."""
     if isinstance(n, bool) or not isinstance(n, int) or n < 0:
         raise ValueError(f"n must be a non-negative integer, got {n!r}")
     if sum(shares_percent) != 100 or any(s < 0 for s in shares_percent):
@@ -37,9 +40,17 @@ def largest_remainder(n, shares_percent):
     out = [q // 100 for q in quota]
     rem = [q % 100 for q in quota]
     left = n - sum(out)
-    for i in sorted(range(len(out)), key=lambda i: (-rem[i], i))[:left]:
+    tk = list(range(len(out))) if tie_keys is None else list(tie_keys)
+    if len(tk) != len(out):
+        raise ValueError("one tie key per partition")
+    for i in sorted(range(len(out)), key=lambda i: (-rem[i], tk[i], i))[:left]:
         out[i] += 1
     return out
+
+
+def tie_keys(seed, job, stratum, partitions):
+    """Each partition's sha256 key for breaking exact ties in a stratum."""
+    return [hash_key(seed, job, stratum, p) for p in partitions]
 
 
 def allocate(groups_by_stratum, shares_percent, partitions, take_order,
@@ -47,8 +58,9 @@ def allocate(groups_by_stratum, shares_percent, partitions, take_order,
     """groups_by_stratum: {stratum: iterable of group ids}.
     -> (partition_of {group: partition},
         counts {stratum: {partition: n}})
-    Within each stratum the counts are fixed first (largest remainder), then
-    the groups are taken in hash order: take_order[0] first, and so on."""
+    Within each stratum the counts are fixed first (largest remainder, exact
+    ties by sha256), then the groups are taken in hash order: take_order[0]
+    first, and so on."""
     seen = Counter(g for gs in groups_by_stratum.values() for g in set(gs))
     multi = sorted(g for g, n in seen.items() if n > 1)
     if multi:
@@ -56,8 +68,9 @@ def allocate(groups_by_stratum, shares_percent, partitions, take_order,
     partition_of, counts = {}, {}
     for stratum in sorted(groups_by_stratum, key=str):
         groups = sorted(set(groups_by_stratum[stratum]))
-        n_of = dict(zip(partitions, largest_remainder(len(groups),
-                                                      shares_percent)))
+        n_of = dict(zip(partitions, largest_remainder(
+            len(groups), shares_percent,
+            tie_keys(seed, job, stratum, partitions))))
         order = hash_order(groups, seed, job, stratum)
         i = 0
         for p in take_order:

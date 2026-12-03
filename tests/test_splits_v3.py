@@ -5,7 +5,9 @@
                  comments and limits but not rules; broken specs refused
   2  rounding    largest remainder: exact sums, matches a reference built
                  from exact fractions, hand-worked cases, empty shares stay
-                 empty
+                 empty; exact ties follow the sha256 tie keys, so validation
+                 and test share them about evenly (a fixed order would give
+                 validation every one)
   3  order       sha256 hash order: the documented string, a permutation,
                  independent of input order, roughly uniform
   4  allocate    per-stratum counts, every group once, take order, groups in
@@ -109,7 +111,15 @@ def test_spec():
             ("a missing limit", "  heldout_cap_percent: null\n", ""),
             ("largest_k not among ks", "largest_k: null", "largest_k: 30"),
             ("another usable function", "evaluate.draws.usable_at",
-             "evaluate.draws.old_rule")):
+             "evaluate.draws.old_rule"),
+            ("a fixed tie order", "rounding_ties: hash_order",
+             "rounding_ties: partition_order"),
+            ("a pinned conflict with no stratum",
+             '"20160305_E045.0400_S12.6700": "Ilot Mtsamboro (Mayotte)"',
+             '"20160305_E045.0400_S12.6700": ""'),
+            ("a source with no stratum_conflicts entry",
+             "      shares_percent: [70, 15, 15]\n      stratum_conflicts: {}\n",
+             "      shares_percent: [70, 15, 15]\n")):
         bad = text.replace(a, b, 1)
         check(f"refuses {name}", bad != text and raises(
             lambda: S.load_spec_text(bad)))
@@ -147,7 +157,7 @@ def test_rounding():
              (5, (0, 0, 100)): [0, 0, 5], (0, (40, 30, 30)): [0, 0, 0]}
     bad = {k: A.largest_remainder(k[0], list(k[1])) for k in cases
            if A.largest_remainder(k[0], list(k[1])) != cases[k]}
-    check("hand-worked cases (ties go train, then validation)", not bad,
+    check("hand-worked cases (no tie keys: ties in partition order)", not bad,
           str(bad) if bad else "")
     check("a 0% partition never gets a group",
           all(A.largest_remainder(n, [0, 50, 50])[0] == 0
@@ -159,6 +169,26 @@ def test_rounding():
     check("refuses shares not summing to 100",
           raises(lambda: A.largest_remainder(5, [40, 30, 31])))
     check("refuses a negative count", raises(lambda: A.largest_remainder(-1, [40, 30, 30])))
+    check("a tie goes by the tie keys",
+          A.largest_remainder(1, [0, 50, 50], ["b", "a", "c"]) == [0, 1, 0]
+          and A.largest_remainder(1, [0, 50, 50], ["b", "c", "a"]) == [0, 0, 1])
+    check("tie keys never beat a larger remainder (train keeps its group)",
+          all(A.largest_remainder(2, [40, 30, 30], k)[0] == 1
+              for k in (["z", "a", "b"], ["z", "b", "a"])))
+    check("refuses the wrong number of tie keys",
+          raises(lambda: A.largest_remainder(1, [0, 50, 50], ["a", "b"])))
+    one = {f"site{i:04d}": [f"sh{i:04d}"] for i in range(1000)}
+    pof, _ = A.allocate(one, [0, 50, 50], PARTS, TAKE, "12345", "fishwio")
+    n_val = sum(1 for p in pof.values() if p == "validation")
+    check("1,000 one-shooting sites at 0/50/50: validation 500 +/- 60",
+          abs(n_val - 500) <= 60 and set(pof.values()) <= {"validation", "test"},
+          f"validation {n_val}")
+    fixed = sum(A.largest_remainder(1, [0, 50, 50])[1] for _ in range(1000))
+    check("control: a fixed tie order gives validation all 1,000", fixed == 1000)
+    check("tie keys are the partitions' sha256 keys for the stratum",
+          A.tie_keys("12345", "fishwio", "S1", PARTS)
+          == [hashlib.sha256(f"12345|fishwio|S1|{p}".encode()).hexdigest()
+              for p in PARTS])
 
 
 # ----------------------------------------------------------------- 3 order
@@ -208,11 +238,12 @@ def test_allocate():
     pof, cnt = A.allocate(st, [40, 30, 30], PARTS, TAKE, "12345", "ozfish")
     check("every group allocated once",
           sorted(pof) == sorted(g for gs in st.values() for g in gs))
+    lr = {s: A.largest_remainder(len(st[s]), [40, 30, 30],
+                                 A.tie_keys("12345", "ozfish", s, PARTS))
+          for s in st}
     ok = all(Counter(pof[g] for g in st[s])
-             == Counter({p: n for p, n in zip(PARTS, A.largest_remainder(
-                 len(st[s]), [40, 30, 30])) if n})
-             and [cnt[s][p] for p in PARTS]
-             == A.largest_remainder(len(st[s]), [40, 30, 30]) for s in st)
+             == Counter({p: n for p, n in zip(PARTS, lr[s]) if n})
+             and [cnt[s][p] for p in PARTS] == lr[s] for s in st)
     check("each stratum's counts are the largest-remainder counts", ok)
     oA = A.hash_order(sorted(st["A"]), "12345", "ozfish", "A")
     nv, nt = cnt["A"]["validation"], cnt["A"]["test"]
@@ -220,8 +251,9 @@ def test_allocate():
           all(pof[g] == "validation" for g in oA[:nv])
           and all(pof[g] == "test" for g in oA[nv:nv + nt])
           and all(pof[g] == "train" for g in oA[nv + nt:]))
-    check("a 2-group stratum: one train, one validation",
-          Counter(pof[g] for g in st["E"]) == Counter(["train", "validation"]))
+    e = Counter(pof[g] for g in st["E"])
+    check("a 2-group stratum: one train, one of validation or test",
+          e["train"] == 1 and e["validation"] + e["test"] == 1)
     again, _ = A.allocate(st, [40, 30, 30], PARTS, TAKE, "12345", "ozfish")
     other, _ = A.allocate(st, [40, 30, 30], PARTS, TAKE, "12346", "ozfish")
     check("same seed, same allocation", again == pof)
@@ -411,7 +443,8 @@ def test_draws():
           {p for (s, _g), p in d1["partition_of"].items() if s == "yolo-bruv"}
           == {"test"})
     ok = all([d1["counts"][src][st][p] for p in PARTS] == A.largest_remainder(
-        len(gs), rules["sources"][src]["shares_percent"])
+        len(gs), rules["sources"][src]["shares_percent"],
+        A.tie_keys("12345", src, st, PARTS))
         for src, sts in inp.strata.items() for st, gs in sts.items())
     check("every stratum's counts are the largest-remainder counts", ok)
     check("genera are the first five in hash order",

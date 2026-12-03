@@ -58,13 +58,20 @@ metadata row; FathomNet crops with no inferred group) belong to no partition
 
 Proportions agreed with Sareh, 26 November. Survey E is balanced like the
 others. FishWIO is balanced by site so validation and test cover the same
-sites. Background records follow their deployment's partition (check 7).
+sites. A group whose records name more than one stratum takes the one most
+of its records name; each such group is pinned in `stratum_conflicts`, and
+the record list stops if the data disagree (D7e: one FishWIO shooting,
+`20160305_E045.0400_S12.6700`, kept whole under Ilot Mtsamboro). Background records follow their deployment's partition (check 7).
 
-**rounding, take_order** — largest remainder within each stratum, ties
-train → validation → test, integer arithmetic only: plain rounding fails
-small strata (30% of 2 groups gives one each to validation and test and none
-to training). Counts are fixed before the shuffle, so check 6 can verify
-them. Groups are put in hash order (below), then taken validation, test,
+**rounding, rounding_ties, take_order** — largest remainder within each
+stratum, integer arithmetic only: plain rounding fails small strata (30% of
+2 groups gives one each to validation and test and none to training). Exact
+ties are broken in sha256 order of the partitions for that stratum, so they
+fall at random but repeatably; a fixed order (first written as train →
+validation → test) always gave validation the extra group whenever it tied
+with test, which skews FishWIO (41 shootings over 19 sites) towards
+validation (D7a, corrected 3 December). Counts are fixed before the groups
+are ordered, so check 6 can verify them. Groups are put in hash order (below), then taken validation, test,
 train.
 
 **heldout_genera** — 5 genera, at random, from those with at least 2 species
