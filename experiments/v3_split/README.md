@@ -12,7 +12,8 @@ here as D1–D9.
 | `spec.yaml` | **How** records are divided and what a draw must hold. `rules` fixed now; `limits` filled in from the trial run and committed before the real draw. Never edited once the real draw has run: a change is a new version (`v3.1`). |
 | `run.yaml` | Where from and where to. The only file with machine paths; it never changes what is produced. |
 | `README.md` | This file. |
-| `records.py`, `trial.py`, `real_draw.py` | The three runs, in order (code in `splits/`). |
+| `records.py`, `trial.py`, `real_draw.py`, `publish.py` | The four runs, in order (code in `splits/`). |
+| `published/` | The published split (written by `publish.py`; see its README). |
 
 ## Order of work
 
@@ -48,8 +49,8 @@ here as D1–D9.
    `<out>/split/`; checks 1–12 then run on the files as written (12 draws and
    writes everything a second time and compares). Only if all pass is the
    folder kept; otherwise nothing is, and the reasons go to
-   `split.failed.json`. Check 13 comes with the published files (part
-   2d-ii); check 14 ran when the record list was built.
+   `split.failed.json`. Check 13 comes with the published files (step 5);
+   check 14 ran when the record list was built.
 
    `<out>/split/` holds `split_<set>.csv.gz` for each shard set (lock_v1's
    columns `key, source, split, group, heldout_genus`, read by existing code,
@@ -60,6 +61,17 @@ here as D1–D9.
    k = 100, for the winners' extra scoring), `draw_attempts.json` and
    `split_manifest.json` (provenance, inputs, limits, values, counts, checks,
    file hashes).
+5. **The published files** (`publish.py`). The split per public unit, keyed
+   on each source's own identifiers, to `<out>/published/`: OzFish
+   deployments (video id), FishWIO videos (video name; one shooting per
+   video, checked), FathomNet images (image UUID; ~470,000 rows, for the
+   Zenodo deposit), held-out genera with their AphiaIDs, the fixed species
+   set and a README saying how to rebuild every label; YOLO-BRUV is all test
+   by rule. **Check 13** rebuilds every record's label from these files
+   alone and requires the working files exactly; only then is the folder
+   kept. The small files are copied into `experiments/v3_split/published/`
+   for the repository. Then back up with `sync_storage.ps1 -Task push-derived
+   -Execute`.
 
 ## `rules`
 

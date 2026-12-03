@@ -13,7 +13,8 @@ experiments/v3_split/spec.yaml.
                   the DrawInput built from it
     trialsum.py   what the trial run writes, and the limits it proposes
     cut.py        the real draw, the working split files, checks 1-12
+    publish.py    the split per public unit, and check 13
 
-Only records.py and cut.py read or write data files; the rest works on a
-DrawInput.
+Only records.py, cut.py and publish.py read or write data files; the rest
+works on a DrawInput.
 """
