@@ -1,0 +1,201 @@
+# v3 search specification (schedule WP25, run in WP26).
+#
+# WHAT is searched and how every configuration is scored: the values decided
+# in project doc "WP25 config decisions" (4 December 2026), cited here as
+# decisions 1-8. Committed before any WP25 code; the code reads it, checks it
+# and records its sha256 in every trial. WHERE from and where to is in
+# run.yaml, which never changes what is produced. Field-by-field reference
+# and the reason for every value: README.md.
+#
+# Editable until WP26's first trial (WP25b adds the tree route, the Optuna
+# settings and resume; the text manifest is pinned once the text extraction
+# is verified). From WP26's first trial it is frozen: a change is a new
+# version (`version: v3.1`), written to its own output folder (decision 7a).
+
+spec_format: 1
+version: v3
+decided: 2026-12-04
+
+# ------------------------------------------------------------------ inputs
+# Pinned by content (sha256 of the file's bytes, as Get-FileHash). A file
+# whose sha256 differs stops the run before anything is scored. Taken on the
+# workstation, 4 December 2026, at cb06b8b.
+inputs:
+  extract_spec: experiments/v3_extract/spec.yaml   # backbones, readouts, geometries
+  draws_spec: experiments/v3_draws/spec.yaml       # jobs and their ks
+  split_spec: experiments/v3_split/spec.yaml
+  embeddings_verify_report_sha256: 346FB4A157423CD1129E9BCBD371E77A87C39620911AA48A0E3C8858E1EBA18F   # embeddings/v3/verify_report.json (WP24 verifier, ALL CLEAN)
+  draws_manifest_sha256: DA4AC5DB25F6B7AFC619F14BF6C3917DE5D48DF4AB59568DBF625BAECCF81F23   # draws/v3/draws_manifest.json (WP23, checks D1-D12 passed)
+  split_manifest_sha256: 5411E14F7A0A6EF67E8C9ECB13F64BB7196410B04C719852881479E94B73EB4E   # splits/v3/split/split_manifest.json
+  records_crops_sha256:  F093151A573AE558ACF12363962F87A3E2B332A7A0FD3066F49AA5A9C1121A43   # splits/v3/records/records_crops.csv.gz (survey of each crop)
+  split_crops_sha256:    06A14749D9BCC338F4E7C797B18098794181F2B28D6AD6ACAF0E0798A43EBDC9   # splits/v3/split/split_crops.csv.gz (partition of each crop)
+  text_manifest_sha256: null                       # embeddings/v3_text manifest; set before WP26 (decision 2). Text rules refuse to run while null.
+
+# ------------------------------------------------------------------- score
+# Decision 1 and the method (largest k 50, WP22).
+score:
+  job: main-validation          # what every configuration is chosen on
+  test_job: main-test           # WP27: the same score on test, reported only
+  additional_job: additional-test
+  ks: [1, 5, 20, 50]            # must equal the draws spec's main jobs
+  area:
+    rule: trapezoid_on_ln_k     # divided by ln(max k), so the area runs from 0 to 1
+    weights: [0.2057, 0.3829, 0.2943, 0.1171]   # recomputed from ks and checked (4 dp)
+  recall_within_species: deployment_balanced    # each query deployment's recall counts equally (decision 1)
+  recall_also_stored: per_crop                  # every trial; never read by the search, ties or selection
+  macro_over: species
+  top_n_also_stored: 3                          # top-3 recall (decision 5)
+
+# -------------------------------------------------------------- processing
+# Decision 3. Applied to the image vectors of one configuration.
+processing:
+  order: [l2, average_views, centre, whiten, l2]
+  average_views: equal_weights                 # mirror and/or the four geometries, each L2-normalised first
+  centring:
+    options: [none, survey]
+    pool: partition_crops                      # all OzFish crops of that survey in the partition scored, labels unused
+  scaling:
+    options: [none, whitening]
+    estimator: ledoit_wolf
+    form: zca
+    pool: partition_crops                      # after centring; with centring none, the pool's mean is subtracted
+  text_side: final_views_averaged_l2_only      # never centred or whitened (3d)
+
+# ------------------------------------------------------------------- rules
+# Decision 4. Every rule runs at every k (4a). Three-value settings are a
+# published default and a factor of ten either side (label propagation: half
+# decades), evenly spaced on a log scale.
+rules:
+  prototype:
+    distance: squared_euclidean_to_class_mean  # SimpleShot; BioCLIP's code; Snell et al. 2017
+  lda:
+    implementation: sklearn_LinearDiscriminantAnalysis
+    solver: lsqr
+    shrinkage: auto                            # Ledoit-Wolf, scikit-learn's form
+    priors: equal
+    at_k1: prototype                           # the limit with no within-species spread (4a)
+  probe:
+    form: sklearn_l2                           # 0.5*||W||^2 + C * summed loss; intercept not penalised
+    C: [0.1, 1.0, 10.0]
+    solver: lbfgs
+    max_iter: 1000
+    tol: 1.0e-4
+  mlp:
+    base_probe_C: 1.0                          # fitted first, then held fixed
+    width_fraction: [0.25, 1.0]                # of the readout's width d
+    activation: relu
+    output_layer_start: zero
+    alpha: [1.0e-5, 1.0e-4, 1.0e-3]           # L2 penalty, scikit-learn MLPClassifier form
+    optimiser: adam
+    learning_rate: 0.001
+    batch: min_200_n
+    max_passes: 200
+    tol: 1.0e-4
+    n_iter_no_change: 10
+    first_layer_init: glorot_uniform           # scikit-learn's
+  knn:
+    neighbours: 20
+    vote_weight: exp_cos_over_T
+    T: [0.007, 0.07, 0.7]
+  labelprop:
+    nodes: partition_crops                     # references labelled, every other crop unlabelled
+    K: [10, 30, 100]
+    gamma: 3
+    alpha: 0.99
+    solver: conjugate_gradient
+    iterations: 20
+    normalisation: symmetric                   # D^-1/2 W D^-1/2
+  zeroshot:
+    forms: [scientific, common, taxonomic_common]
+    scale: model_logit_scale
+    processing: none                           # no processing fields in its configurations (3d)
+  text_backbones: [clip_laion2b, bioclip2, bioclip25_huge, siglip2_naflex]
+  ties: [prototype, lowest_aphia_id]           # exact ties in any rule's scores (4d)
+
+# ------------------------------------------------------------------- blend
+# Decision 4c: after the search, into each text backbone's winner.
+blend:
+  when: after_search_into_winner               # not a setting in the search; skipped if the winner is zero-shot
+  weights: [0.25, 0.5, 0.75]
+  forms: [scientific, common, taxonomic_common]
+  combine: weighted_sum                        # (1 - w) * p_image + w * p_text
+  probabilities:
+    text: softmax_of_logit_scale_times_cos
+    prototype: softmax_of_minus_half_logit_scale_times_squared_distance
+    lda: posterior
+    probe: softmax
+    mlp: softmax
+    knn: normalised_votes
+    labelprop: row_normalised                  # an all-zero row becomes uniform
+  replace_winner_if: higher_mean_area
+
+# ------------------------------------------------------------ search space
+# Readouts and geometries per backbone come from the extraction spec.
+search_space:
+  readouts: from_extract_spec                  # cls@L, patch_mean@L (L 0-based), final
+  geometries: from_extract_spec                # letterbox, distort, square_m00, square_m10; native for SigLIP 2
+  geometry_average: [letterbox, distort, square_m00, square_m10]   # 'average': these four, never native
+  enhancement: [none, clahe]
+  tta: [none, mirror]
+  routes: [direct, tree]
+  tree_route: PENDING                          # WP25b, after WP16. The tree route refuses to run while pending.
+
+# --------------------------------------------------------------- procedure
+procedure:
+  step1_default:                               # every backbone first
+    readout: final
+    geometry: square_m10
+    enhancement: none
+    tta: none
+    centring: none
+    scaling: none
+    rule: prototype
+    route: direct
+  step2_readouts:
+    keep: 3                                    # every readout at the step-1 defaults; the best three go forward
+  search:
+    sampler: tpe
+    trials: 500
+    random_trials: 100
+    seed: 12345
+    sequential: true                           # one backbone per process, trials one after another
+    duplicates: PENDING                        # how repeats count towards the 500: WP25b
+  blend_step: true                             # decision 4c (i)
+
+# -------------------------------------------------------------------- ties
+# Decision 6. Descriptive: reported, never carried.
+ties:
+  score: balanced_area
+  n_draws: 10
+  sd_ddof: 1
+  threshold_se: 2.0                            # tied if mean difference < 2 * SD / sqrt(10)
+  identical_is_tied: true
+  winner: highest_mean_area
+  equal_means: earliest_trial
+  compared: all_distinct_configurations_of_the_backbone
+
+# ------------------------------------------------------- seeds, determinism
+# Decision 4d.
+seeds:
+  seed: 12345
+  mlp: "sha256('{seed}|mlp|{job}|{draw}|{k}')"  # the same for every configuration at a draw and k
+  tpe: 12345
+determinism:
+  torch_deterministic_algorithms: true
+  tf32: false
+  dtype_classifiers: float32
+  dtype_statistics: float64
+  stored_dtype: float16
+  rerun: exact                                 # same workstation and software: identical predictions and areas
+
+# ------------------------------------------------------------------ record
+# Decisions 5 and 7.
+record:
+  per_trial: json                              # one file per trial, written as .part then renamed
+  config_id: "sha256 of the canonical JSON of the configuration (sorted keys)"
+  stores: [config, config_id, areas_balanced, areas_per_crop, macro_recall_by_k,
+           species_recall_by_k, top3_recall_by_k, timings, provenance]
+  index: trials_index.csv                      # computed from the JSON files
+  manifest: search_manifest.json
+  winner_record: [top5_species_with_probabilities, recall_by_rank_after_wp16]
+  rerun_check: [winner, ties, random_sample]

@@ -1,0 +1,25 @@
+# v3 search: where from and where to (schedule WP25, run in WP26).
+#
+# Nothing here changes what is produced; WHAT is in spec.yaml. This file is
+# recorded (by sha256) in every trial but is not part of the specification,
+# and it is the only place machine paths appear (copy it and change the paths
+# to reproduce the work elsewhere). Every input is checked against the sha256
+# pinned in spec.yaml before anything is scored.
+
+spec: experiments/v3_search/spec.yaml
+
+# Inputs (all read-only).
+embeddings: D:/marineai/classification-experiments/embeddings/v3
+draws: D:/marineai/classification-experiments/draws/v3
+split: D:/marineai/classification-experiments/splits/v3/split
+records: D:/marineai/classification-experiments/splits/v3/records
+text: null          # D:/marineai/classification-experiments/embeddings/v3_text, once extracted and verified
+
+# Output: <out>/<backbone>/ (one folder per backbone; never written into once
+# that backbone's search is complete). results/ reaches the NAS through
+# scripts/sync_storage.ps1 -Task push-derived.
+out: D:/marineai/classification-experiments/results/v3_search
+
+# Device (one backbone per command; choose the GPU on the command line if
+# both run at once).
+device: cuda:0
