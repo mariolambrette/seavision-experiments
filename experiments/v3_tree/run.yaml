@@ -1,0 +1,21 @@
+# v3 taxonomy tree: where from and where to (schedule WP16).
+#
+# Nothing here changes what is produced; WHAT is in spec.yaml. This file is
+# recorded in the manifest but is not part of the specification, and it is
+# the only place machine paths appear (copy it and change the paths to
+# reproduce the work elsewhere). Every input is checked against the sha256
+# pinned in spec.yaml before anything is read; the repo files the spec names
+# are read from this repository.
+
+spec: experiments/v3_tree/spec.yaml
+
+# The collation (categories and their lineages).
+coco_main: D:/marineai/dataset/collated/seavision.json
+coco_fathomnet: D:/marineai/dataset/collated/seavision_fathomnet.json
+
+# The v3 split's record list (WP22): which species are OzFish's (check T6).
+records_crops: D:/marineai/classification-experiments/splits/v3/records/records_crops.csv.gz
+
+# Output: <out> (written to <out>.part, renamed only if every check passes;
+# never written into once complete).
+out: D:/marineai/classification-experiments/taxonomy/v3

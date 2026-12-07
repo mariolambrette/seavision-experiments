@@ -1,0 +1,138 @@
+# v3 taxonomy tree specification (schedule WP16).
+#
+# WHAT the tree is: one consistent tree over every category of the collation,
+# built from each category's WoRMS `lineage` (never its `name`). Used by the
+# tree route of the backbone search (WP25b), by the winners' genus, family and
+# order recall (WP25 decision 5) and by WP29's held-out monitoring.
+# Committed before any WP16 code; the code reads it and records its sha256 in
+# the manifest. WHERE from and where to is in run.yaml, which never changes
+# what is produced. Field-by-field reference and the reason for every value:
+# README.md; the decisions themselves: project doc "WP16 config decisions"
+# (7 December 2026), cited here as decisions 1-4.
+#
+# Nothing here reads an embedding or a score.
+#
+# Never edited once the tree is built: a change is a new version
+# (`version: v3.1`, written to its own folder).
+
+spec_format: 1
+version: v3
+decided: 2026-12-07
+
+# ------------------------------------------------------------------ inputs
+# Collation and record list: pinned by content (sha256 of the file's bytes, as
+# Get-FileHash), the same values WP22's and WP23's specs pin. A file whose
+# sha256 differs stops the run (check T1).
+inputs:
+  coco_main_sha256:      A3EF5EADDA1A116BD0B2D0BCC8BAFE8ACB691BBC108747FFC89EDDDEF310356B   # seavision.json (= v3_split spec)
+  coco_fathomnet_sha256: FD45E26BCE1513585795E50DD88DF47C9567A012DEFE1A3A167F7EBAFB4F9B4D   # seavision_fathomnet.json (= v3_split spec)
+  records_crops_sha256:  F093151A573AE558ACF12363962F87A3E2B332A7A0FD3066F49AA5A9C1121A43   # splits/v3/records/records_crops.csv.gz (= v3_draws spec); OzFish species for T6
+  # Files in this repo, hashed with line endings normalised and trailing
+  # newlines removed (sha256 of b.replace(b'\r\n', b'\n').rstrip(b'\n')), so a
+  # CRLF checkout gives the same value.
+  repo_files:
+    fixed_species:                                     # the 69 fixed species (WP22), for T6
+      path: experiments/v3_split/published/fixed_species.csv
+      sha256_normalised: F6EEA68C185BCA39431D2E6EDFF3CB3C333AB3D641659E2440897CCF9E7EF29E
+    audit_substitutions:                               # WP6a fault-A audit: names WoRMS replaces (decision 3a: reported, not applied)
+      path: lineage_rank_substitutions.csv
+      sha256_normalised: 4669231DFB0022B1D9EE3C4DB4A54F49380190B3D8DB3AB309E02C67AAB64DBB
+    audit_unresolved:                                  # WP6a fault-A audit: names a WoRMS name look-up did not resolve (reported, not applied)
+      path: lineage_rank_unresolved.csv
+      sha256_normalised: 25443D2A403EB4377043BE4AA93FA8DCB7D43B266AC4B0A02C7BAAE515DC4914
+    audit_gaps:                                        # WP6a fault-B audit: categories with a missing core rank (cross-check in T7)
+      path: lineage_gaps.csv
+      sha256_normalised: 4348B7CEACCF1360E948D94402B82976290EDCDEA25EE55B4C7ADC26226C810F
+
+# -------------------------------------------------------------------- tree
+tree:
+  # Scope (decision 2a): every category of both collation files, one tree.
+  scope: all_categories
+  root: Biota                                          # WoRMS's own top node
+  # Levels (decision 2b): the seven ranks the lineages hold
+  # (LINEAGE_RANKS in converters/common.py), in order, top first.
+  ranks: [kingdom, phylum, class, order, family, genus, species]
+  route_ranks: [order, family, genus, species]         # the tree route's levels (method; WP25b)
+  # Source (decision 3a): each category's `rank` and `lineage`; never `name`.
+  # A lineage value is trimmed of surrounding whitespace; an empty value, a
+  # missing key and a key outside `ranks` count as absent.
+  lineage_field: lineage
+  rank_field: rank
+  # Placeholders (decision 1): a lineage value ending with this text (any
+  # case, after trimming) is a container, not a taxon: removed, and its rank
+  # counted as missing (Open Tree Taxonomy; Rees and Cranston, 2017).
+  placeholder_suffix: incertae sedis
+  # Missing ranks (decision 1): every rank in `ranks` above a category's
+  # finest present rank that is missing (a genuine gap or a removed
+  # placeholder) gets a node of its own for each child, named from the
+  # nearest present taxon below it (Taxallnomy; Sakamoto and Ortega, 2021).
+  fill: per_child
+  # Node identity (decision 3b). Real nodes keep their WoRMS name. A filled
+  # node's name is in square brackets, which no WoRMS name in the collation
+  # contains (checked, T4).
+  node_id: "{rank}:{name}"
+  filled_name: "[{rank} of {below}]"                   # e.g. order:[order of Labridae]
+  fill_reasons: [placeholder, gap]
+  # Placement (decision 2c): a category sits at the node of its finest rank
+  # present in its lineage (after removing placeholders); for a category at
+  # a rank in `ranks`, that is its own rank (else T2 fails). Categories at
+  # other ranks (subfamily, suborder, subspecies ...) sit at their finest
+  # rank present: Scarinae at family Labridae.
+  placement: finest_rank_present
+  # Conflicts (decision 3b): a node reached from two different parents, or a
+  # filled node reached with two different reasons or removed placeholders,
+  # or two categories of the same rank at one node, stops the build and is
+  # listed. Nothing is fixed silently.
+  on_conflict: stop
+  # The WP6a fault-A names (decision 3a): reported in fault_a_report.csv,
+  # never applied (changing a lineage is a change to the collation).
+  fault_a: report
+
+# ---------------------------------------------------------------- expected
+# Known answers from the composition counts (decision 3, evidence), confirmed
+# against the collation itself by a here-string on 7 December before this
+# file was committed. The build checks the tree against them (T6, T7) and
+# stops on any difference.
+expected:
+  categories: 2841
+  nodes_by_rank: {root: 1, kingdom: 3, phylum: 23, class: 52, order: 226, family: 679, genus: 1268, species: 1635}
+  filled_nodes:                                        # by rank and reason; 41 in all
+    order:  {placeholder: 27, gap: 6}
+    family: {placeholder: 1, gap: 3}
+    class:  {gap: 3}
+    phylum: {gap: 1}
+  categories_by_node_rank: {phylum: 24, class: 50, order: 103, family: 277, genus: 751, species: 1636}
+  categories_with_placeholder: 357
+  gapped_categories: 20                                # and equal to audit_gaps' category ids
+  placeholder_names: [Caenogastropoda incertae sedis, Carangaria incertae sedis, Enteropneusta incertae sedis,
+                      Eupercaria incertae sedis, Hexasterophora incertae sedis, Ovalentaria incertae sedis,
+                      Sceptrulophora incertae sedis]
+  fixed_species: {species: 69, order_nodes: 13, family_nodes: 17, genus_nodes: 39}
+  ozfish_species: {species: 545, order_nodes: 38, filled_order_nodes: 14}
+  fault_a_names: {substitution: 1, unresolved: 11}
+
+# ------------------------------------------------------------------ checks
+# Run on the files as written, before the tree is used; any failure means the
+# tree is not written (decision 3c). Each is shown in the tests to fail on a
+# tree broken for it.
+checks:
+  T1: inputs equal their pins
+  T2: every category placed exactly once, at its own rank where that is in `ranks`, else at its finest rank present
+  T3: one parent per node (the root none); every path from the root runs through `ranks` in order, none missing
+  T4: no name at two ranks among real nodes; no real name contains '[' or ']'
+  T5: no placeholder name left; every filled node has exactly one child, a reason in fill_reasons and, for a placeholder, the name removed
+  T6: every OzFish species and every fixed species has an order, family and genus node; counts equal `expected`
+  T7: counts recounted from the written files by a separate route equal `expected`; gapped categories equal audit_gaps
+  T8: two builds from the same inputs give identical files
+
+# ----------------------------------------------------------------- outputs
+# Decision 4. Rows in a fixed order; UTF-8; LF line endings; no index column.
+outputs:
+  nodes:                                               # nodes.csv, sorted by rank (root first, then `ranks` order), then node_id
+    columns: [node_id, rank, name, parent_id, filled, fill_reason, removed_placeholder, aphia_id]
+  categories:                                          # categories.csv, sorted by category_id
+    columns: [category_id, name, rank, node_id, node_rank]
+  fault_a:                                             # fault_a_report.csv, sorted by status, rank, name
+    columns: [status, lineage_rank, name, accepted_name, accepted_aphia, n_categories, n_crops, node_id]
+  manifest: tree_manifest.json                         # commit, clean-tree flag, spec and input sha256, counts, check results
+  published: [nodes.csv, categories.csv]               # copied to experiments/v3_tree/published/ (equal to the working files)
