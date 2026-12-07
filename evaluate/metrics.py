@@ -1,4 +1,8 @@
-"""Macro recall at each taxonomic level, constrained and unconstrained.
+"""Scoring. WP8 (below, unchanged): macro recall at each taxonomic level,
+constrained and unconstrained. v3 (schedule WP25; the section "v3 scoring"
+further down): the search's score, area and tie rule.
+
+WP8: macro recall at each taxonomic level, constrained and unconstrained.
 
 Every level is read off ONE classifier over species (decided 5 October
 2026): the predicted label at a level is that level's ancestor of the
@@ -89,3 +93,193 @@ def score_all(scores, query_species, tax):
         out.append({"level": lv, "mode": "constrained", "macro_recall": r,
                     "n_classes": n, "n_queries": int(elig.sum())})
     return out
+
+
+# ============================================================ v3 scoring
+# Schedule WP25; project doc "WP25 config decisions", decisions 1, 5 and 6;
+# experiments/v3_search/spec.yaml `score` and `ties`.
+#
+# Classes are indices 0 .. C-1 (ascending AphiaID), as in classify.py's v3
+# rules; `ranked` is classify.ranked's output (classes in order, ties already
+# broken).
+
+
+class MetricsError(Exception):
+    pass
+
+
+def area_weights(ks):
+    """Weights w with area = sum(w * recall at each k): the trapezoidal rule
+    on ln k, divided by ln(k_max / k_min) (spec score.area; at k = 1, 5, 20,
+    50: 0.2057, 0.3829, 0.2943, 0.1171)."""
+    ks = np.asarray(ks, np.float64)
+    if ks.ndim != 1 or len(ks) < 2 or (ks < 1).any() or \
+            (np.diff(ks) <= 0).any():
+        raise MetricsError(f"ks must be increasing, >= 1, at least two: {ks}")
+    x = np.log(ks)
+    gap = np.diff(x)
+    w = np.zeros(len(ks))
+    w[:-1] += gap / 2
+    w[1:] += gap / 2
+    return w / (x[-1] - x[0])
+
+
+def area(values, ks):
+    """Area for recall values by k (last axis in the order of ks)."""
+    v = np.asarray(values, np.float64)
+    if v.shape[-1] != len(ks):
+        raise MetricsError(f"{v.shape[-1]} values for {len(ks)} ks")
+    return v @ area_weights(ks)
+
+
+def species_recall(ranked, true, deployment, C, top=1,
+                   weighting="deployment"):
+    """Recall of each class at top `top` -> float64 [C], NaN for a class
+    with no queries.
+
+    weighting "deployment" (the score; decision 1): within a class, recall in
+    each of its query deployments (its correct queries there over its
+    queries there), averaged with equal weight over those deployments.
+    "crop": correct queries over queries (stored, never used to choose)."""
+    ranked = np.asarray(ranked)
+    true = np.asarray(true)
+    dep = np.asarray(deployment)
+    if ranked.ndim != 2 or ranked.shape[1] < top or top < 1:
+        raise MetricsError(f"ranked {ranked.shape} cannot give top {top}")
+    if not (len(ranked) == len(true) == len(dep)) or len(true) == 0:
+        raise MetricsError("ranked, true and deployment differ in length")
+    if not np.issubdtype(true.dtype, np.integer) or true.min() < 0 or \
+            true.max() >= C:
+        raise MetricsError(f"true classes must be integers in 0..{C - 1}")
+    if ranked[:, :top].min() < 0 or ranked[:, :top].max() >= C:
+        raise MetricsError(f"ranked classes outside 0..{C - 1}")
+    if weighting not in ("deployment", "crop"):
+        raise MetricsError(f"weighting {weighting!r}")
+    hit = (ranked[:, :top] == true[:, None]).any(1).astype(np.float64)
+    n = np.bincount(true, minlength=C).astype(np.float64)
+    out = np.full(C, np.nan)
+    if weighting == "crop":
+        h = np.bincount(true, weights=hit, minlength=C)
+        has = n > 0
+        out[has] = h[has] / n[has]
+        return out
+    _, d = np.unique(dep, return_inverse=True)
+    pair = true.astype(np.int64) * (d.max() + 1) + d
+    upair, inv = np.unique(pair, return_inverse=True)
+    rec = (np.bincount(inv, weights=hit) / np.bincount(inv))
+    cls = upair // (d.max() + 1)
+    sums = np.bincount(cls, weights=rec, minlength=C)
+    cnt = np.bincount(cls, minlength=C)
+    has = cnt > 0
+    out[has] = sums[has] / cnt[has]
+    return out
+
+
+def macro_recall(per_class, allow_missing=False):
+    """Mean over classes (every class counts equally). A class with no
+    queries (NaN) is refused unless allow_missing (the additional scores,
+    where the scored species vary by k)."""
+    r = np.asarray(per_class, np.float64)
+    miss = np.isnan(r)
+    if miss.all() or (miss.any() and not allow_missing):
+        raise MetricsError(f"{int(miss.sum())} classes without queries")
+    return float(r[~miss].mean())
+
+
+def score_configuration(results, ks, n_draws, C):
+    """Everything decision 5 stores for one configuration.
+
+    results[(draw, k)] = (ranked [nq, >= 3], true [nq], deployment [nq]),
+    for draws 0 .. n_draws-1 and every k. ->
+      species_balanced, species_crop   [draws, ks, C]
+      macro_balanced, macro_crop       [draws, ks]
+      top3_balanced                    [draws, ks]  (macro, top 3)
+      areas_balanced, areas_crop       [draws]
+      mean_/sd_balanced, mean_/sd_crop (SD over draws, n - 1)"""
+    need = {(d, k) for d in range(n_draws) for k in ks}
+    if set(results) != need:
+        raise MetricsError("results must hold exactly every (draw, k)")
+    shape = (n_draws, len(ks))
+    sb = np.empty(shape + (C,))
+    sc = np.empty(shape + (C,))
+    t3 = np.empty(shape)
+    for d in range(n_draws):
+        for j, k in enumerate(ks):
+            ranked, true, dep = results[(d, k)]
+            sb[d, j] = species_recall(ranked, true, dep, C, 1, "deployment")
+            sc[d, j] = species_recall(ranked, true, dep, C, 1, "crop")
+            t3[d, j] = macro_recall(species_recall(ranked, true, dep, C, 3,
+                                                   "deployment"))
+    mb = np.array([[macro_recall(sb[d, j]) for j in range(len(ks))]
+                   for d in range(n_draws)])
+    mc = np.array([[macro_recall(sc[d, j]) for j in range(len(ks))]
+                   for d in range(n_draws)])
+    ab, ac = area(mb, ks), area(mc, ks)
+    return {"species_balanced": sb, "species_crop": sc,
+            "macro_balanced": mb, "macro_crop": mc, "top3_balanced": t3,
+            "areas_balanced": ab, "areas_crop": ac,
+            "mean_balanced": float(ab.mean()),
+            "sd_balanced": float(ab.std(ddof=1)),
+            "mean_crop": float(ac.mean()), "sd_crop": float(ac.std(ddof=1))}
+
+
+def paired_tie(best, other, threshold_se=2.0):
+    """Decision 6: d = best - other per draw; tied if mean(d) < threshold_se
+    * SD(d) / sqrt(n), SD with n - 1; identical in every draw is tied."""
+    b = np.asarray(best, np.float64)
+    o = np.asarray(other, np.float64)
+    if b.shape != o.shape or b.ndim != 1 or len(b) < 2:
+        raise MetricsError("per-draw areas must be paired, at least two")
+    d = b - o
+    if (d == 0).all():
+        return True
+    se = d.std(ddof=1) / np.sqrt(len(d))
+    return bool(d.mean() < threshold_se * se)
+
+
+def best_n(trials, n=1, n_draws=10, threshold_se=2.0):
+    """Decision 6 on a list of scored trials, each a dict with `id` (the
+    configuration id), `order` (trial number: the earlier wins equal means)
+    and `areas` (the n_draws balanced areas). A configuration scored more
+    than once counts once (its earliest trial), and its areas must be
+    identical each time (exact reruns, decision 4d).
+
+    -> (kept, tied): the n best by mean area (equal means: lower order),
+    and the others tied with the n-th by the paired rule (reported, never
+    carried). n = 1: the winner and its ties; n = 3: step 2's readouts, or
+    the three backbones."""
+    first = {}
+    for t in trials:
+        a = np.asarray(t["areas"], np.float64)
+        if a.shape != (n_draws,) or not np.isfinite(a).all():
+            raise MetricsError(f"trial {t['order']}: areas {a.shape}, "
+                               f"need {n_draws} finite")
+        f = first.get(t["id"])
+        if f is None or t["order"] < f["order"]:
+            if f is not None and not np.array_equal(a, f["_a"]):
+                raise MetricsError(f"configuration {t['id']} scored twice "
+                                   "with different areas")
+            first[t["id"]] = {**t, "_a": a}
+        elif not np.array_equal(a, f["_a"]):
+            raise MetricsError(f"configuration {t['id']} scored twice with "
+                               "different areas")
+    distinct = sorted(first.values(), key=lambda t: (-t["_a"].mean(),
+                                                     t["order"]))
+    if len(distinct) < n:
+        raise MetricsError(f"{len(distinct)} distinct configurations, "
+                           f"need {n}")
+    kept = distinct[:n]
+    last = kept[-1]["_a"]
+    tied = [t for t in distinct[n:] if paired_tie(last, t["_a"],
+                                                  threshold_se)]
+
+    def clean(ts):
+        return [{k: v for k, v in t.items() if k != "_a"} for t in ts]
+    return clean(kept), clean(tied)
+
+
+def select(trials, n_draws=10, threshold_se=2.0):
+    """The winner (highest mean balanced area; equal means: earliest trial)
+    and the configurations tied with it. -> (winner, tied)."""
+    kept, tied = best_n(trials, 1, n_draws, threshold_se)
+    return kept[0], tied
