@@ -1,5 +1,9 @@
-"""Classifiers. Both return a score matrix [queries, species]; everything
-about taxonomic levels happens afterwards, in metrics.py, from that matrix.
+"""Classifiers. Every rule returns a score matrix [queries, species];
+everything about taxonomic levels happens afterwards, in metrics.py, from
+that matrix.
+
+WP8 (below, unchanged): nearest prototype by cosine and a linear probe.
+v3 (schedule WP25; the section "v3 rules" further down): the search's rules.
 
 Nearest prototype (the primary rule): features L2-normalised, a species'
 prototype is the normalised mean of its normalised references, score =
@@ -62,3 +66,406 @@ def probe_scores(ref, ref_y, query, n_classes, dev):
         opt.step(closure)
     with torch.no_grad():
         return (q @ w.T + b).cpu().numpy()
+
+
+# =============================================================== v3 rules
+# Schedule WP25; project doc "WP25 config decisions", decision 4;
+# experiments/v3_search/spec.yaml `rules`, `blend`, `seeds`, `determinism`.
+#
+# Inputs are processed vectors (evaluate/processing.py: L2-normalised last).
+# Labels are class indices 0 .. C-1, the classes in ascending AphiaID order
+# (the caller's job), so "lowest index" below is "lowest AphiaID". Torch
+# arithmetic is float32 on the given device; scikit-learn's LDA is float64 on
+# the CPU. Every rule returns a numpy score matrix [queries, C], higher
+# better; `probabilities` turns a rule's scores into probabilities for the
+# blend, and `ranked` orders the classes with the spec's tie rule.
+
+import hashlib
+import os
+
+RULES = ("prototype", "lda", "probe", "mlp", "knn", "labelprop", "zeroshot")
+
+
+class ClassifyError(Exception):
+    pass
+
+
+def deterministic():
+    """Deterministic algorithms, TF32 off (spec `determinism`). Call once per
+    process, before any CUDA work: cuBLAS reads its workspace setting when
+    CUDA starts."""
+    os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
+    torch.use_deterministic_algorithms(True)
+    torch.backends.fp32_precision = "ieee"
+    torch.backends.cudnn.benchmark = False
+
+
+def _f32(x, dev):
+    return torch.as_tensor(np.ascontiguousarray(x), dtype=torch.float32,
+                           device=dev)
+
+
+def _labels(y, C):
+    """Check labels; -> (int64 array, counts per class)."""
+    y = np.asarray(y)
+    if y.ndim != 1 or len(y) == 0 or not np.issubdtype(y.dtype, np.integer):
+        raise ClassifyError("labels must be a non-empty 1-d integer array")
+    if y.min() < 0 or y.max() >= C:
+        raise ClassifyError(f"labels outside 0..{C - 1}")
+    counts = np.bincount(y, minlength=C)
+    if (counts == 0).any():
+        raise ClassifyError(f"classes without references: "
+                            f"{np.flatnonzero(counts == 0).tolist()}")
+    return y.astype(np.int64), counts
+
+
+def _onehot(y, C, dev, dtype=torch.float32):
+    """[n, C] one-hot (matrix products instead of scatter or index_add,
+    which have no deterministic CUDA version)."""
+    eye = torch.eye(C, dtype=dtype, device=dev)
+    return eye[torch.as_tensor(y, dtype=torch.int64, device=dev)]
+
+
+def nearest_prototype(ref, y, query, C, dev="cpu"):
+    """Minus the squared Euclidean distance from each query to each class
+    mean (spec rules.prototype; SimpleShot, BioCLIP's few-shot code, Snell
+    et al. 2017). Not WP8's rule (cosine to the re-normalised mean)."""
+    y, counts = _labels(y, C)
+    R, Q = _f32(ref, dev), _f32(query, dev)
+    M = (_onehot(y, C, dev).T @ R) / _f32(counts, dev)[:, None]
+    d2 = ((Q * Q).sum(1, keepdim=True) - 2.0 * (Q @ M.T)
+          + (M * M).sum(1)[None, :])
+    return (-d2).cpu().numpy()
+
+
+def shrinkage_lda(ref, y, query, C, dev="cpu"):
+    """scikit-learn's LinearDiscriminantAnalysis, lsqr, Ledoit-Wolf
+    shrinkage, equal priors (spec rules.lda); decision function out. With one
+    reference per class there is no within-class spread: nearest prototype
+    (decision 4a)."""
+    y, counts = _labels(y, C)
+    if (counts == 1).all():
+        return nearest_prototype(ref, y, query, C, dev)
+    if (counts < 2).any():
+        raise ClassifyError("LDA needs one reference per class throughout, "
+                            "or at least two per class")
+    from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
+    lda = LinearDiscriminantAnalysis(solver="lsqr", shrinkage="auto",
+                                     priors=np.full(C, 1.0 / C))
+    lda.fit(np.asarray(ref, np.float64), y)
+    s = lda.decision_function(np.asarray(query, np.float64))
+    if s.ndim == 1:                      # two classes: log-odds of class 1
+        s = np.stack([np.zeros_like(s), s], 1)
+    return s
+
+
+def probe_fit(ref, y, C, penalty, dev="cpu", max_iter=1000, tol=1e-4):
+    """Multinomial logistic regression in scikit-learn's form (spec
+    rules.probe): minimises mean cross-entropy + ||W||^2 / (2 * penalty * n)
+    (scikit-learn 1.9.1's scaled objective; the intercept unpenalised), by
+    full-batch L-BFGS from zero, stopping when max |gradient| <= tol, after
+    max_iter iterations, or when the loss stops changing (torch's
+    tolerance_change, 1e-9). -> (W [d, C], b [C]) torch float32."""
+    y, _ = _labels(y, C)
+    R = _f32(ref, dev)
+    Y = _onehot(y, C, dev)
+    n, d = R.shape
+    lam = 1.0 / (penalty * n)
+    W = torch.zeros(d, C, device=dev, requires_grad=True)
+    b = torch.zeros(C, device=dev, requires_grad=True)
+    opt = torch.optim.LBFGS([W, b], lr=1, max_iter=max_iter,
+                            tolerance_grad=tol, history_size=10,
+                            line_search_fn="strong_wolfe")
+
+    def closure():
+        opt.zero_grad()
+        logp = torch.log_softmax(R @ W + b, 1)
+        loss = -(Y * logp).sum() / n + 0.5 * lam * (W * W).sum()
+        loss.backward()
+        return loss
+    with torch.enable_grad():
+        opt.step(closure)
+    return W.detach(), b.detach()
+
+
+def linear_probe(ref, y, query, C, penalty, dev="cpu"):
+    """Logits of the probe at one penalty (C = 0.1, 1, 10)."""
+    W, b = probe_fit(ref, y, C, penalty, dev)
+    return (_f32(query, dev) @ W + b).cpu().numpy()
+
+
+def mlp_seed(seed, job, draw, k):
+    """The MLP's seed (spec seeds.mlp): the first 8 bytes of
+    sha256('{seed}|mlp|{job}|{draw}|{k}'), big-endian. The same for every
+    configuration at a given draw and k (decision 4d)."""
+    h = hashlib.sha256(f"{seed}|mlp|{job}|{draw}|{k}".encode()).digest()
+    return int.from_bytes(h[:8], "big")
+
+
+def _mlp_train(ref, y, C, probe, width, alpha, seed, dev="cpu",
+               dtype=torch.float32, *, init=None, next_perm=None,
+               probe_term=True, zero_start=True, max_passes=200, lr=1e-3,
+               beta1=0.9, beta2=0.999, eps=1e-8, tol=1e-4,
+               n_iter_no_change=10):
+    """Train the network added to the probe. -> (params, passes).
+
+    scikit-learn MLPClassifier's training, reproduced (1.9.1): Glorot-uniform
+    first layer and intercept; minibatches of min(200, n) over an order
+    reshuffled each pass (the new order is the old one permuted); Adam as
+    scikit-learn writes it (epsilon outside the bias correction, unlike
+    torch.optim.Adam); per batch, mean cross-entropy + alpha/2 * ||W||^2 /
+    batch size, weights only; a pass's loss is the batch losses (with
+    scikit-learn's clipped probabilities) weighted by batch size; stop after
+    max_passes, or once the loss has failed to fall by tol for more than
+    n_iter_no_change passes. Randomness from one CPU generator seeded with
+    `seed` (identical on any device): first-layer weights, then intercept,
+    then one permutation per pass.
+
+    `init`, `next_perm`, `probe_term=False` and `zero_start=False` exist for
+    the tests (reproducing MLPClassifier); the search uses the defaults."""
+    y, _ = _labels(y, C)
+    R = torch.as_tensor(np.ascontiguousarray(ref), dtype=dtype, device=dev)
+    Y = _onehot(y, C, dev, dtype)
+    n, d = R.shape
+    if probe_term:
+        Wp, bp = probe
+        base = R @ Wp.to(dtype) + bp.to(dtype)
+    else:
+        base = torch.zeros(n, C, dtype=dtype, device=dev)
+    g = torch.Generator(device="cpu")
+    g.manual_seed(seed)
+
+    def uniform(shape, bound):
+        return (torch.rand(shape, generator=g, dtype=torch.float64) * 2 - 1
+                ) * bound
+
+    if init is not None:
+        P = [torch.as_tensor(init[k], dtype=dtype, device=dev).clone()
+             for k in ("W1", "b1", "W2", "b2")]
+    else:
+        b1 = float(np.sqrt(6.0 / (d + width)))
+        P = [uniform((d, width), b1), uniform((width,), b1)]
+        if zero_start:
+            P += [torch.zeros(width, C, dtype=torch.float64),
+                  torch.zeros(C, dtype=torch.float64)]
+        else:
+            b2 = float(np.sqrt(6.0 / (width + C)))
+            P += [uniform((width, C), b2), uniform((C,), b2)]
+        P = [p.to(dtype=dtype, device=dev) for p in P]
+    m = [torch.zeros_like(p) for p in P]
+    v = [torch.zeros_like(p) for p in P]
+    batch = min(200, n)
+    clip = float(torch.finfo(dtype).eps)
+    order = torch.arange(n, device=dev)
+    best, count, t, passes = float("inf"), 0, 0, 0
+    for _ in range(max_passes):
+        perm = (torch.as_tensor(next_perm(n), dtype=torch.int64)
+                if next_perm else torch.randperm(n, generator=g))
+        order = order[perm.to(dev)]
+        acc = torch.zeros((), dtype=torch.float64, device=dev)
+        for start in range(0, n, batch):
+            idx = order[start:start + batch]
+            nb = len(idx)
+            for p in P:
+                p.requires_grad_(True)
+            W1, c1, W2, c2 = P
+            with torch.enable_grad():
+                out = base[idx] + torch.relu(R[idx] @ W1 + c1) @ W2 + c2
+                pen = 0.5 * alpha * ((W1 * W1).sum() + (W2 * W2).sum()) / nb
+                loss = -(Y[idx] * torch.log_softmax(out, 1)).sum() / nb + pen
+                grads = torch.autograd.grad(loss, P)
+            with torch.no_grad():
+                prob = torch.softmax(out, 1).clamp(clip, 1 - clip)
+                shown = -(Y[idx] * torch.log(prob)).sum() / nb + pen
+                acc += shown.to(torch.float64) * nb
+                t += 1
+                step = lr * np.sqrt(1 - beta2 ** t) / (1 - beta1 ** t)
+                for i, gr in enumerate(grads):
+                    m[i] = beta1 * m[i] + (1 - beta1) * gr
+                    v[i] = beta2 * v[i] + (1 - beta2) * gr * gr
+                    P[i] = P[i].detach() - step * m[i] / (v[i].sqrt() + eps)
+        passes += 1
+        pass_loss = float(acc / n)
+        if pass_loss > best - tol:
+            count += 1
+        else:
+            count = 0
+        if pass_loss < best:
+            best = pass_loss
+        if count > n_iter_no_change:
+            break
+    return [p.detach() for p in P], passes
+
+
+def mlp_on_probe(ref, y, query, C, probe, width_fraction, alpha, seed,
+                 dev="cpu"):
+    """Logits of the probe (C = 1, fitted and fixed) plus a one-hidden-layer
+    ReLU network whose output layer starts at zero (spec rules.mlp; decision
+    4b(ii)); width = width_fraction * d (d/4 or d)."""
+    d = np.shape(ref)[1]
+    width = d * width_fraction
+    if width != int(width) or width < 1:
+        raise ClassifyError(f"width {width_fraction} * {d} is not a whole "
+                            "number")
+    (W1, c1, W2, c2), _ = _mlp_train(ref, y, C, probe, int(width), alpha,
+                                     seed, dev)
+    Q = _f32(query, dev)
+    Wp, bp = probe
+    return (Q @ Wp + bp + torch.relu(Q @ W1 + c1) @ W2 + c2).cpu().numpy()
+
+
+def soft_knn(ref, y, query, C, T, neighbours=20, dev="cpu"):
+    """Weighted k-NN vote (spec rules.knn; Wu et al. 2018, as DINO): each
+    query's `neighbours` most similar references by cosine vote for their
+    class with weight exp(cos / T). Weights are computed as exp((cos -
+    cos_max) / T) in float64, so T = 0.007 cannot overflow; every query's
+    votes are scaled by the same factor, which changes no ranking and no
+    normalised vote. Neighbours by a stable sort (equal cosines: lower
+    reference index first)."""
+    y, _ = _labels(y, C)
+    R = normalise(_f32(ref, dev))
+    Q = normalise(_f32(query, dev))
+    m = min(neighbours, len(R))
+    sim, idx = torch.sort(Q @ R.T, dim=1, descending=True, stable=True)
+    sim, idx = sim[:, :m].double(), idx[:, :m]
+    w = torch.exp((sim - sim[:, :1]) / T)
+    votes = (w.unsqueeze(2) * _onehot(y, C, dev, torch.float64)[idx]).sum(1)
+    return votes.cpu().numpy()
+
+
+class LabelGraph:
+    """The label-propagation graph over every crop of the partition scored
+    (spec rules.labelprop; Iscen et al. 2019): each node linked to its K
+    most similar other nodes by cosine (stable sort), weight max(cos, 0) **
+    gamma; W + W^T; S = D^-1/2 W D^-1/2 (a node of degree 0 keeps a zero
+    row). Built once per configuration: it does not depend on the draw.
+    Dense: about 2 GB of float32 for the 23,452 validation crops."""
+
+    def __init__(self, pool, K, gamma=3, dev="cpu", chunk=2048):
+        X = normalise(_f32(pool, dev))
+        n = len(X)
+        if not 1 <= K < n:
+            raise ClassifyError(f"K = {K} with {n} nodes")
+        W = torch.zeros(n, n, device=dev)
+        for s in range(0, n, chunk):
+            e = min(s + chunk, n)
+            rows = torch.arange(s, e, device=dev)
+            sim = X[s:e] @ X.T
+            sim[rows - s, rows] = -float("inf")          # no self-links
+            val, idx = torch.sort(sim, dim=1, descending=True, stable=True)
+            W[s:e].scatter_(1, idx[:, :K], val[:, :K].clamp_min(0) ** gamma)
+        W = W + W.T
+        deg = W.sum(1)
+        dinv = torch.where(deg > 0, deg.clamp_min(1e-30).rsqrt(),
+                           torch.zeros_like(deg))
+        self.S = dinv[:, None] * W * dinv[None, :]
+        self.n, self.dev = n, dev
+
+    def propagate(self, ref_nodes, y, query_nodes, C, alpha=0.99, iters=20):
+        """Solve (I - alpha S) Z = Y by conjugate gradient, exactly `iters`
+        iterations from Z = 0, every class column at once; Y one-hot on the
+        reference nodes. -> Z on the query nodes [queries, C]."""
+        y, _ = _labels(y, C)
+        ref_nodes = np.asarray(ref_nodes, np.int64)
+        query_nodes = np.asarray(query_nodes, np.int64)
+        if len(set(ref_nodes.tolist())) != len(ref_nodes) or \
+                len(ref_nodes) != len(y):
+            raise ClassifyError("reference nodes must be distinct, one per "
+                                "label")
+        for a in (ref_nodes, query_nodes):
+            if len(a) and (a.min() < 0 or a.max() >= self.n):
+                raise ClassifyError("node index outside the graph")
+        dev = self.dev
+        Y = torch.zeros(self.n, C, device=dev)
+        Y[torch.as_tensor(ref_nodes, device=dev)] = _onehot(y, C, dev)
+        Z = torch.zeros_like(Y)
+        r = Y.clone()
+        p = r.clone()
+        rs = (r * r).sum(0)
+        for _ in range(iters):
+            Ap = p - alpha * (self.S @ p)
+            den = (p * Ap).sum(0)
+            a = torch.where(den > 0, rs / den.clamp_min(1e-30),
+                            torch.zeros_like(den))
+            Z = Z + a * p
+            r = r - a * Ap
+            rs_new = (r * r).sum(0)
+            beta = torch.where(rs > 0, rs_new / rs.clamp_min(1e-30),
+                               torch.zeros_like(rs))
+            p = r + beta * p
+            rs = rs_new
+        return Z[torch.as_tensor(query_nodes, device=dev)].cpu().numpy()
+
+
+def zero_shot(query_final, text):
+    """Cosine of each query's text-side vector (processing.text_side: the
+    view-averaged `final` vector, never centred or whitened) to each class's
+    text vector [C, d] (spec rules.zeroshot)."""
+    q = np.asarray(query_final, np.float64)
+    t = np.asarray(text, np.float64)
+    q = q / np.maximum(np.linalg.norm(q, axis=1, keepdims=True), 1e-12)
+    t = t / np.maximum(np.linalg.norm(t, axis=1, keepdims=True), 1e-12)
+    return q @ t.T
+
+
+def _softmax(x):
+    x = np.asarray(x, np.float64)
+    e = np.exp(x - x.max(1, keepdims=True))
+    return e / e.sum(1, keepdims=True)
+
+
+def _row_normalise(x):
+    x = np.asarray(x, np.float64)
+    s = x.sum(1, keepdims=True)
+    return np.where(s > 0, x / np.where(s > 0, s, 1), 1.0 / x.shape[1])
+
+
+def probabilities(rule, scores, scale=None):
+    """A rule's scores as probabilities over the classes (spec
+    blend.probabilities; decision 4c(iii)). `scale` is the backbone's own
+    logit scale (exp of the checkpoint's logit_scale), needed by zeroshot
+    and prototype."""
+    s = np.asarray(scores, np.float64)
+    if not np.isfinite(s).all():
+        raise ClassifyError("scores not finite")
+    if rule in ("zeroshot", "prototype") and scale is None:
+        raise ClassifyError(f"{rule} probabilities need the logit scale")
+    if rule == "zeroshot":
+        return _softmax(scale * s)
+    if rule == "prototype":            # scores are -d^2; d^2 = 2 - 2 cos
+        return _softmax(0.5 * scale * s)
+    if rule in ("lda", "probe", "mlp"):
+        return _softmax(s)
+    if rule == "knn":
+        return _row_normalise(s)
+    if rule == "labelprop":
+        # the exact solution is non-negative; 20 CG iterations can leave
+        # small negative values, which are clipped. All zero: uniform.
+        return _row_normalise(np.clip(s, 0, None))
+    raise ClassifyError(f"rule {rule!r}")
+
+
+def blend(p_image, p_text, w):
+    """(1 - w) * image probabilities + w * text probabilities: the weighted
+    sum rule (Kittler et al. 1998; spec blend), w in [0, 1]."""
+    if not 0 <= w <= 1:
+        raise ClassifyError(f"blend weight {w}")
+    a, b = np.asarray(p_image, np.float64), np.asarray(p_text, np.float64)
+    if a.shape != b.shape:
+        raise ClassifyError("image and text probabilities differ in shape")
+    return (1 - w) * a + w * b
+
+
+def ranked(scores, prototype_scores, top=None):
+    """Classes in order for every query: highest score first; exact ties by
+    the nearest-prototype score, then by the lowest class index (lowest
+    AphiaID; spec rules.ties). -> int64 [queries, top or C]."""
+    s = np.asarray(scores)
+    p = np.asarray(prototype_scores)
+    if s.shape != p.shape or s.ndim != 2:
+        raise ClassifyError("scores and prototype scores differ in shape")
+    if not (np.isfinite(s).all() and np.isfinite(p).all()):
+        raise ClassifyError("scores not finite")
+    idx = np.broadcast_to(np.arange(s.shape[1]), s.shape)
+    order = np.lexsort((idx, -p, -s), axis=1)
+    return order if top is None else order[:, :top]
