@@ -13,8 +13,23 @@ a score. Decisions and their evidence, with full references: project doc
 | `spec.yaml` | **What** the tree is. Committed before any WP16 code. Never edited once the tree is built: a change is a new version (`v3.1`). |
 | `run.yaml` | Where from and where to. The only file with machine paths; it never changes what is produced. |
 | `README.md` | This file. |
-| `build.py` | The run (code in `evaluate/taxonomy.py`; to come). |
-| `published/` | `nodes.csv` and `categories.csv` as built (to come), so the tree the results used travels with the code. |
+| `build.py` | The run (code in `evaluate/taxonomy.py`; tests in `tests/test_tree.py`). |
+| `published/` | `nodes.csv` and `categories.csv` as built, copied by `build.py` and then committed, so the tree the results used travels with the code. |
+
+## Running
+
+    python experiments/v3_tree/build.py                  # build, check, publish
+    python experiments/v3_tree/build.py --publish-only   # copy an already built tree
+
+`build.py` refuses uncommitted changes, an input whose sha256 differs from
+the spec, an existing output (a change is a new version, `v3.1`) and a
+non-empty `published/`. The tree is written to `<out>.part`, checked
+(T1–T8) and renamed to `<out>` only if every check passes; otherwise the
+reasons go to `<out>.failed.json` and nothing is kept. It then copies
+`nodes.csv` and `categories.csv` into `published/` and compares their bytes
+with the built files; commit them. Other code reads the tree only through
+`evaluate.taxonomy.load()`, which checks every file against
+`tree_manifest.json` and refuses a tree whose checks did not all pass.
 
 ## Why a rule is needed
 

@@ -13,6 +13,8 @@ methods cannot drift between them. Each module does one thing:
   classify  nearest prototype, and a linear probe (WP8); the v3 search's
             rules (WP25)
   processing  v3 embedding processing: views, centring, whitening (WP25)
+  taxonomy  the v3 taxonomy tree from the WoRMS lineages: placeholders
+            dissolved, missing ranks filled per child (WP16)
   metrics   macro recall per taxonomic level, constrained and unconstrained
   leakage   the deployment-leakage diagnostic
   run_eval  the driver: one long results table per extraction run
