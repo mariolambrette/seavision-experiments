@@ -11,6 +11,7 @@ decisions 1–8. References are given in full there.
 |---|---|
 | `spec.yaml` | **What** is searched and how it is scored. Committed before any WP25 code. Editable until WP26's first trial (WP25b adds the tree route, the Optuna settings and resume; the text manifest is pinned once extracted); frozen from then: a change is a new version (`v3.1`) in its own output folder (decision 7a). |
 | `run.yaml` | Where from and where to. The only file with machine paths; it never changes what is produced. |
+| `run.py` | Thin entry script: scores the step-1 configuration of a backbone (`--step1 --backbone <name>`) or one configuration file (`--config cfg.json`), records it as the backbone's next trial and rewrites `trials_index.csv`. The work is in `evaluate/search.py`. WP25b adds the Optuna driver. |
 | `README.md` | This file. |
 
 `PENDING` in `spec.yaml` marks a value still to be decided in WP25b or taken
@@ -62,11 +63,28 @@ processing fields and exists only for the text backbones; `native` only for
 SigLIP 2. Its sha256 is its id; a configuration already scored is reused,
 not recomputed. A missing, extra or out-of-range field is refused.
 
+```json
+{"backbone": "clip_laion2b", "readout": "cls@17", "geometry": "average",
+ "enhancement": "none", "tta": "mirror", "centring": "survey",
+ "scaling": "whitening", "rule": {"name": "probe", "C": 1.0},
+ "route": "direct"}
+```
+
+`rule` is `{"name": ...}` plus its own settings, each a value from
+`spec.yaml` and of one type: `probe` `C`, `mlp` `width_fraction` and
+`alpha`, `knn` `T` (floats); `labelprop` `K` (a whole number). So `1` and
+`1.0` cannot both name a setting, and one configuration has one id
+(`evaluate.search.canonical`: keys sorted, no spaces, ASCII).
+
+**Refused for now** (project doc, 7 December 2026): zero-shot and the blend,
+until the text extraction exists and `text_manifest_sha256` is set; the tree
+route, until WP25b.
+
 ## Output (`run.yaml` `out`)
 
 ```
 results/v3_search/<backbone>/
-  trials/<trial>_<config id>.json   one per trial (written as .part, then renamed)
+  trials/<trial>_<config id>.json   one per trial, trial number in 5 digits (written as .part, then renamed)
   trials_index.csv                  computed from the JSON files
   search_manifest.json              commit, spec and input hashes, versions, GPU, counts, timings, winner, ties, checks
   winner/                           the winner's full record (decision 5)
