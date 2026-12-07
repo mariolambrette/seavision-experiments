@@ -1,0 +1,2842 @@
+category_id,name,rank,node_id,node_rank
+51,Mollusca,Phylum,phylum:Mollusca,phylum
+55,Polyplacophora,Class,class:Polyplacophora,class
+57,Neoloricata,Subclass,class:Polyplacophora,class
+101,Gastropoda,Class,class:Gastropoda,class
+104,Scaphopoda,Class,class:Scaphopoda,class
+105,Bivalvia,Class,class:Bivalvia,class
+111,Fissurellidae,Family,family:Fissurellidae,family
+113,Patellidae,Family,family:Patellidae,family
+135,Eulimidae,Family,family:Eulimidae,family
+141,Calyptraeidae,Family,family:Calyptraeidae,family
+146,Neogastropoda,Order,order:Neogastropoda,order
+149,Buccinidae,Family,family:Buccinidae,family
+151,Nassariidae,Family,family:Nassariidae,family
+152,Turridae,Family,family:Turridae,family
+164,Gymnosomata,Suborder,order:Pteropoda,order
+167,Sacoglossa,Superorder,class:Gastropoda,class
+177,Polyceridae,Family,family:Polyceridae,family
+183,Tritoniidae,Family,family:Tritoniidae,family
+189,Aeolidioidea,Superfamily,order:Nudibranchia,order
+192,Aeolidiidae,Family,family:Aeolidiidae,family
+211,Mytilidae,Family,family:Mytilidae,family
+213,Pectinidae,Family,family:Pectinidae,family
+411,Aplacophora,Superclass,phylum:Mollusca,phylum
+558,Porifera,Phylum,phylum:Porifera,phylum
+793,Platyhelminthes,Phylum,phylum:Platyhelminthes,phylum
+882,Annelida,Phylum,phylum:Annelida,phylum
+883,Polychaeta,Class,class:Polychaeta,class
+892,Phyllodocida,Order,order:Phyllodocida,order
+900,Terebellida,Order,order:Terebellida,order
+901,Sabellida,Order,order:Sabellida,order
+920,Acrocirridae,Family,family:Acrocirridae,family
+932,Alciopini,Tribe,family:Phyllodocidae,family
+939,Polynoidae,Family,family:Polynoidae,family
+958,Tomopteridae,Family,family:Tomopteridae,family
+959,Typhloscolecidae,Family,family:Typhloscolecidae,family
+960,Amphinomidae,Family,family:Amphinomidae,family
+976,Flabelligeridae,Family,family:Flabelligeridae,family
+979,Sabellariidae,Family,family:Sabellariidae,family
+982,Terebellidae,Family,family:Terebellidae,family
+983,Trichobranchidae,Family,family:Trichobranchidae,family
+985,Sabellidae,Family,family:Sabellidae,family
+988,Serpulidae,Family,family:Serpulidae,family
+1065,Arthropoda,Phylum,phylum:Arthropoda,phylum
+1066,Crustacea,Subphylum,phylum:Arthropoda,phylum
+1071,Malacostraca,Class,class:Malacostraca,class
+1078,Ostracoda,Class,class:Ostracoda,class
+1080,Copepoda,Class,class:Copepoda,class
+1082,Cirripedia,Subclass,class:Thecostraca,class
+1086,Eumalacostraca,Subclass,class:Malacostraca,class
+1090,Peracarida,Superorder,class:Malacostraca,class
+1107,Thoracica,Infraclass,class:Thecostraca,class
+1128,Euphausiacea,Order,order:Euphausiacea,order
+1130,Decapoda,Order,order:Decapoda,order
+1131,Isopoda,Order,order:Isopoda,order
+1135,Amphipoda,Order,order:Amphipoda,order
+1207,Gammaridea,Suborder,order:Amphipoda,order
+1248,Ctenophora,Phylum,phylum:Ctenophora,phylum
+1251,Cydippida,Order,order:Cydippida,order
+1258,Lobata,Order,order:Lobata,order
+1261,Beroida,Order,order:Beroida,order
+1267,Cnidaria,Phylum,phylum:Cnidaria,phylum
+1268,Sipuncula,Order,order:Sipuncula,order
+1269,Echiura,Subclass,class:Polychaeta,class
+1292,Anthozoa,Subphylum,phylum:Cnidaria,phylum
+1302,Pycnogonida,Class,class:Pycnogonida,class
+1337,Hydrozoa,Class,class:Hydrozoa,class
+1340,Hexacorallia,Class,class:Hexacorallia,class
+1341,Octocorallia,Class,class:Octocorallia,class
+1360,Actiniaria,Order,order:Actiniaria,order
+1361,Ceriantharia,Order,order:Ceriantharia,order
+1362,Corallimorpharia,Order,order:Corallimorpharia,order
+1363,Scleractinia,Order,order:Scleractinia,order
+1371,Siphonophorae,Order,order:Siphonophorae,order
+1567,Pycnogonidae,Family,family:Pycnogonidae,family
+1595,Candelabridae,Family,family:Candelabridae,family
+1598,Corymorphidae,Family,family:Corymorphidae,family
+1601,Hydractiniidae,Family,family:Hydractiniidae,family
+1603,Tubulariidae,Family,family:Tubulariidae,family
+1755,Pleurobranchidae,Family,family:Pleurobranchidae,family
+1762,Nudibranchia,Order,order:Nudibranchia,order
+1778,Limidae,Family,family:Limidae,family
+1789,Phoronida,Phylum,phylum:Phoronida,phylum
+1803,Brachiopoda,Phylum,phylum:Brachiopoda,phylum
+1806,Echinodermata,Phylum,phylum:Echinodermata,phylum
+1818,Hemichordata,Phylum,phylum:Hemichordata,phylum
+1820,Enteropneusta,Class,class:Enteropneusta,class
+1821,Chordata,Phylum,phylum:Chordata,phylum
+1829,Agnatha,Infraphylum,phylum:Chordata,phylum
+1839,Ascidiacea,Class,class:Ascidiacea,class
+2041,Hirudinea,Subclass,class:Clitellata,class
+2081,Chaetognatha,Phylum,phylum:Chaetognatha,phylum
+2094,Solenogastres,Class,class:Solenogastres,class
+7173,Lottiidae,Family,family:Lottiidae,family
+9904,Dorididae,Family,family:Dorididae,family
+10189,Myxini,Class,class:Myxini,class
+10194,Actinopterygii,Gigaclass,phylum:Chordata,phylum
+10210,Carcharhiniformes,Order,order:Carcharhiniformes,order
+10216,Rajiformes,Order,order:Rajiformes,order
+10217,Chimaeriformes,Order,order:Chimaeriformes,order
+10295,Anguilliformes,Order,order:Anguilliformes,order
+10304,Osmeriformes,Order,order:Osmeriformes,order
+10313,Gadiformes,Order,order:Gadiformes,order
+10314,Ophidiiformes,Order,order:Ophidiiformes,order
+10316,Lophiiformes,Order,order:Lophiiformes,order
+10331,Pleuronectiformes,Order,order:Pleuronectiformes,order
+11014,Perciformes,Order,order:Perciformes,order
+11707,Cephalopoda,Class,class:Cephalopoda,class
+11713,Sepiida,Order,order:Sepiida,order
+11718,Octopoda,Order,order:Octopoda,order
+11733,Incirrata,Suborder,order:Octopoda,order
+11740,Enoploteuthidae,Family,family:Enoploteuthidae,family
+11743,Gonatidae,Family,family:Gonatidae,family
+11774,Cranchiidae,Family,family:Cranchiidae,family
+11776,Cirroteuthidae,Family,family:Cirroteuthidae,family
+11782,Octopodidae,Family,family:Octopodidae,family
+13551,Anthoathecata,Order,order:Anthoathecata,order
+13552,Leptothecata,Order,order:Leptothecata,order
+13703,Thecosomata,Order,order:Thecosomata,order
+13794,Asellota,Suborder,order:Isopoda,order
+14355,Stomatopoda,Order,order:Stomatopoda,order
+14665,Mitrocomidae,Family,family:Mitrocomidae,family
+14672,Octopodoidea,Superfamily,order:Octopoda,order
+14712,Heterobranchia,Subclass,class:Gastropoda,class
+16349,Narcomedusae,Order,order:Narcomedusae,order
+16350,Trachymedusae,Order,order:Trachymedusae,order
+16842,Rhopalonematidae,Family,family:Rhopalonematidae,family
+16846,Aeginidae,Family,family:Aeginidae,family
+16848,Solmarisidae,Family,family:Solmarisidae,family
+19494,Hydroidolina,Subclass,class:Hydrozoa,class
+22549,Antipatharia,Order,order:Antipatharia,order
+22585,Platyctenida,Order,order:Platyctenida,order
+22612,Hexactinellida,Class,class:Hexactinellida,class
+22617,Colossendeidae,Family,family:Colossendeidae,family
+22632,Solemyidae,Family,family:Solemyidae,family
+22742,Psamminidae,Family,family:Psamminidae,family
+22754,Trachylinae,Subclass,class:Hydrozoa,class
+23022,Cypraeidae,Family,family:Cypraeidae,family
+23140,Vesicomyidae,Family,family:Vesicomyidae,family
+100653,Actiniidae,Family,family:Actiniidae,family
+100654,Actinoscyphiidae,Family,family:Actinoscyphiidae,family
+100655,Actinostolidae,Family,family:Actinostolidae,family
+100665,Edwardsiidae,Family,family:Edwardsiidae,family
+100667,Halcampidae,Family,family:Halcampidae,family
+100672,Hormathiidae,Family,family:Hormathiidae,family
+100682,Arachnactidae,Family,family:Arachnactidae,family
+100684,Cerianthidae,Family,family:Cerianthidae,family
+100685,Corallimorphidae,Family,family:Corallimorphidae,family
+100688,Epizoanthidae,Family,family:Epizoanthidae,family
+100689,Parazoanthidae,Family,family:Parazoanthidae,family
+100690,Zoanthidae,Family,family:Zoanthidae,family
+100691,Actinernus,Genus,genus:Actinernus,genus
+100698,Bolocera,Genus,genus:Bolocera,genus
+100701,Condylactis,Genus,genus:Condylactis,genus
+100702,Cribrinopsis,Genus,genus:Cribrinopsis,genus
+100706,Urticina,Genus,genus:Urticina,genus
+100707,Actinoscyphia,Genus,genus:Actinoscyphia,genus
+100709,Actinostola,Genus,genus:Actinostola,genus
+100713,Parasicyonis,Genus,genus:Parasicyonis,genus
+100715,Sicyonis,Genus,genus:Sicyonis,genus
+100716,Stomphia,Genus,genus:Stomphia,genus
+100720,Alicia,Genus,genus:Alicia,genus
+100731,Edwardsiella,Genus,genus:Edwardsiella,genus
+100743,Halcampoides,Genus,genus:Halcampoides,genus
+100753,Amphianthus,Genus,genus:Amphianthus,genus
+100757,Hormathia,Genus,genus:Hormathia,genus
+100762,Phelliactis,Genus,genus:Phelliactis,genus
+100764,Iosactis,Genus,genus:Iosactis,genus
+100769,Liponema,Genus,genus:Liponema,genus
+100778,Arachnactis,Genus,genus:Arachnactis,genus
+100782,Cerianthus,Genus,genus:Cerianthus,genus
+100784,Corallimorphus,Genus,genus:Corallimorphus,genus
+100969,Iosactis vagabunda,Species,species:Iosactis vagabunda,species
+101361,Caprellidae,Family,family:Caprellidae,family
+101363,Amathillopsidae,Family,family:Amathillopsidae,family
+101378,Dexaminidae,Family,family:Dexaminidae,family
+101389,Ischyroceridae,Family,family:Ischyroceridae,family
+101395,Lysianassidae,Family,family:Lysianassidae,family
+101404,Pleustidae,Family,family:Pleustidae,family
+101405,Podoceridae,Family,family:Podoceridae,family
+101417,Hyperiidae,Family,family:Hyperiidae,family
+101418,Lanceolidae,Family,family:Lanceolidae,family
+101444,Amathillopsis,Genus,genus:Amathillopsis,genus
+101506,Epimeria,Genus,genus:Epimeria,genus
+101793,Cystisoma,Genus,genus:Cystisoma,genus
+101804,Phronima,Genus,genus:Phronima,genus
+101810,Scina,Genus,genus:Scina,genus
+103272,Phronima sedentaria,Species,species:Phronima sedentaria,species
+103302,Antipathes,Genus,genus:Antipathes,genus
+103303,Aphanipathes,Genus,genus:Aphanipathes,genus
+103304,Bathypathes,Genus,genus:Bathypathes,genus
+103305,Leiopathes,Genus,genus:Leiopathes,genus
+103306,Parantipathes,Genus,genus:Parantipathes,genus
+103307,Schizopathes,Genus,genus:Schizopathes,genus
+103308,Stichopathes,Genus,genus:Stichopathes,genus
+103323,Bathypathes patula,Species,species:Bathypathes patula,species
+103324,Bathypathes tenuis,Species,species:Bathypathes tenuis,species
+103328,Parantipathes larix,Species,species:Parantipathes larix,species
+103354,Fritillariidae,Family,family:Fritillariidae,family
+103356,Oikopleuridae,Family,family:Oikopleuridae,family
+103358,Fritillaria,Genus,genus:Fritillaria,genus
+103362,Bathochordaeus,Genus,genus:Bathochordaeus,genus
+103365,Mesochordaeus,Genus,genus:Mesochordaeus,genus
+103367,Oikopleura,Genus,genus:Oikopleura,genus
+103394,Bathochordaeus charon,Species,species:Bathochordaeus charon,species
+103395,Bathochordaeus stygius,Species,species:Bathochordaeus stygius,species
+103439,Didemnidae,Family,family:Didemnidae,family
+103446,Octacnemidae,Family,family:Octacnemidae,family
+103449,Pyuridae,Family,family:Pyuridae,family
+103450,Styelidae,Family,family:Styelidae,family
+103456,Didemnum,Genus,genus:Didemnum,genus
+103483,Ascidia,Genus,genus:Ascidia,genus
+103497,Corynascidia,Genus,genus:Corynascidia,genus
+103501,Octacnemus,Genus,genus:Octacnemus,genus
+103502,Situla,Genus,genus:Situla,genus
+103517,Culeolus,Genus,genus:Culeolus,genus
+103530,Cnemidocarpa,Genus,genus:Cnemidocarpa,genus
+103732,Ciona intestinalis,Species,species:Ciona intestinalis,species
+103870,Cnemidocarpa finmarkiensis,Species,species:Cnemidocarpa finmarkiensis,species
+104040,Terebratulina,Genus,genus:Terebratulina,genus
+104298,Euchirella bitumida,Species,species:Euchirella bitumida,species
+105415,Eukrohnia fowleri,Species,species:Eukrohnia fowleri,species
+105431,Caecosagitta macrocephala,Species,species:Caecosagitta macrocephala,species
+105445,Pseudosagitta maxima,Species,species:Pseudosagitta maxima,species
+105693,Scyliorhinidae,Family,family:Scyliorhinidae,family
+105697,Rhinochimaeridae,Family,family:Rhinochimaeridae,family
+105705,Ginglymostomatidae,Family,family:Ginglymostomatidae,family
+105719,Carcharhinus,Genus,genus:Carcharhinus,genus
+105727,Apristurus,Genus,genus:Apristurus,genus
+105734,Hydrolagus,Genus,genus:Hydrolagus,genus
+105761,Bathyraja,Genus,genus:Bathyraja,genus
+105775,Etmopterus,Genus,genus:Etmopterus,genus
+105788,Carcharhinus brevipinna,Species,species:Carcharhinus brevipinna,species
+105789,Carcharhinus falciformis,Species,species:Carcharhinus falciformis,species
+105795,Carcharhinus melanopterus,Species,species:Carcharhinus melanopterus,species
+105797,Carcharhinus plumbeus,Species,species:Carcharhinus plumbeus,species
+105799,Galeocerdo cuvier,Species,species:Galeocerdo cuvier,species
+105801,Prionace glauca,Species,species:Prionace glauca,species
+105814,Scyliorhinus canicula,Species,species:Scyliorhinus canicula,species
+105816,Sphyrna lewini,Species,species:Sphyrna lewini,species
+105817,Sphyrna mokarran,Species,species:Sphyrna mokarran,species
+105829,Harriotta raleighana,Species,species:Harriotta raleighana,species
+105833,Hexanchus griseus,Species,species:Hexanchus griseus,species
+105835,Alopias superciliosus,Species,species:Alopias superciliosus,species
+105844,Odontaspis ferox,Species,species:Odontaspis ferox,species
+105863,Amblyraja hyperborea,Species,species:Amblyraja hyperborea,species
+106038,Scalpellomorpha,Order,order:Scalpellomorpha,order
+106041,Balanoidea,Superfamily,order:Balanomorpha,order
+106050,Poecilasmatidae,Family,family:Poecilasmatidae,family
+106055,Scalpellidae,Family,family:Scalpellidae,family
+106070,Archaeobalaninae,Subfamily,family:Balanidae,family
+106088,Oxynaspis,Genus,genus:Oxynaspis,genus
+106095,Heteralepas,Genus,genus:Heteralepas,genus
+106317,Beroidae,Family,family:Beroidae,family
+106344,Hormiphora,Genus,genus:Hormiphora,genus
+106346,Pleurobrachia,Genus,genus:Pleurobrachia,genus
+106350,Bolinopsis,Genus,genus:Bolinopsis,genus
+106353,Deiopea,Genus,genus:Deiopea,genus
+106358,Beroe cucumis,Species,species:Beroe cucumis,species
+106360,Beroe forskalii,Species,species:Beroe forskalii,species
+106361,Beroe gracilis,Species,species:Beroe gracilis,species
+106393,Bolinopsis infundibulum,Species,species:Bolinopsis infundibulum,species
+106669,Dendrobranchiata,Suborder,order:Decapoda,order
+106671,Anomura,Infraorder,order:Decapoda,order
+106673,Brachyura,Infraorder,order:Decapoda,order
+106674,Caridea,Infraorder,order:Decapoda,order
+106683,Penaeoidea,Superfamily,order:Decapoda,order
+106684,Sergestoidea,Superfamily,order:Decapoda,order
+106685,Galatheoidea,Superfamily,order:Decapoda,order
+106687,Paguroidea,Superfamily,order:Decapoda,order
+106700,Majoidea,Superfamily,order:Decapoda,order
+106725,Aristeidae,Family,family:Aristeidae,family
+106731,Sergestidae,Family,family:Sergestidae,family
+106732,Chirostylidae,Family,family:Chirostylidae,family
+106733,Galatheidae,Family,family:Galatheidae,family
+106736,Diogenidae,Family,family:Diogenidae,family
+106737,Lithodidae,Family,family:Lithodidae,family
+106738,Paguridae,Family,family:Paguridae,family
+106739,Parapaguridae,Family,family:Parapaguridae,family
+106741,Nephropidae,Family,family:Nephropidae,family
+106744,Homolidae,Family,family:Homolidae,family
+106747,Calappidae,Family,family:Calappidae,family
+106749,Cancridae,Family,family:Cancridae,family
+106760,Majidae,Family,family:Majidae,family
+106761,Parthenopidae,Family,family:Parthenopidae,family
+106782,Crangonidae,Family,family:Crangonidae,family
+106783,Glyphocrangonidae,Family,family:Glyphocrangonidae,family
+106789,Pandalidae,Family,family:Pandalidae,family
+106800,Callianassidae,Family,family:Callianassidae,family
+106807,Aristeus,Genus,genus:Aristeus,genus
+106811,Benthesicymus,Genus,genus:Benthesicymus,genus
+106812,Benthonectes,Genus,genus:Benthonectes,genus
+106825,Hymenopenaeus,Genus,genus:Hymenopenaeus,genus
+106831,Eumunida,Genus,genus:Eumunida,genus
+106833,Uroptychus,Genus,genus:Uroptychus,genus
+106835,Munida,Genus,genus:Munida,genus
+106836,Munidopsis,Genus,genus:Munidopsis,genus
+106845,Lithodes,Genus,genus:Lithodes,genus
+106848,Paralomis,Genus,genus:Paralomis,genus
+106854,Pagurus,Genus,genus:Pagurus,genus
+106858,Parapagurus,Genus,genus:Parapagurus,genus
+106860,Sympagurus,Genus,genus:Sympagurus,genus
+106867,Homola,Genus,genus:Homola,genus
+106869,Paromola,Genus,genus:Paromola,genus
+106898,Chionoecetes,Genus,genus:Chionoecetes,genus
+106913,Rochinia,Genus,genus:Rochinia,genus
+106917,Chaceon,Genus,genus:Chaceon,genus
+106930,Portunus,Genus,genus:Portunus,genus
+106956,Progeryon,Genus,genus:Progeryon,genus
+106986,Eualus,Genus,genus:Eualus,genus
+106989,Lebbeus,Genus,genus:Lebbeus,genus
+107001,Rimicaris,Genus,genus:Rimicaris,genus
+107004,Bathypalaemonella,Genus,genus:Bathypalaemonella,genus
+107014,Glyphocrangon,Genus,genus:Glyphocrangon,genus
+107015,Nematocarcinus,Genus,genus:Nematocarcinus,genus
+107018,Acanthephyra,Genus,genus:Acanthephyra,genus
+107021,Hymenodora,Genus,genus:Hymenodora,genus
+107025,Notostomus,Genus,genus:Notostomus,genus
+107027,Systellaspis,Genus,genus:Systellaspis,genus
+107042,Heterocarpus,Genus,genus:Heterocarpus,genus
+107044,Pandalus,Genus,genus:Pandalus,genus
+107046,Plesionika,Genus,genus:Plesionika,genus
+107052,Pasiphaea,Genus,genus:Pasiphaea,genus
+107090,Benthesicymus laciniatus,Species,species:Benthesicymus laciniatus,species
+107111,Penaeopsis serrata,Species,species:Penaeopsis serrata,species
+107171,Munidopsis antonii,Species,species:Munidopsis antonii,species
+107172,Munidopsis bairdii,Species,species:Munidopsis bairdii,species
+107183,Munidopsis subsquamosa,Species,species:Munidopsis subsquamosa,species
+107232,Pagurus bernhardus,Species,species:Pagurus bernhardus,species
+107253,Homarus gammarus,Species,species:Homarus gammarus,species
+107276,Cancer pagurus,Species,species:Cancer pagurus,species
+107521,Lebbeus polaris,Species,species:Lebbeus polaris,species
+107644,Heterocarpus ensifer,Species,species:Heterocarpus ensifer,species
+107646,Heterocarpus laevigatus,Species,species:Heterocarpus laevigatus,species
+109476,Gyrodinium,Genus,genus:Gyrodinium,genus
+109566,Prorocentrum,Genus,genus:Prorocentrum,genus
+110344,Bonelliida,Suborder,order:Echiuroidea,order
+110347,Bonelliidae,Family,family:Bonelliidae,family
+110363,Bonellia viridis,Species,species:Bonellia viridis,species
+110671,Euphausiidae,Family,family:Euphausiidae,family
+110673,Euphausia,Genus,genus:Euphausia,genus
+110722,Cheilostomatida,Order,order:Cheilostomatida,order
+110955,Phidolopora,Genus,genus:Phidolopora,genus
+111592,Watersipora subtorquata,Species,species:Watersipora subtorquata,species
+112300,Bathysiphon,Genus,genus:Bathysiphon,genus
+115088,Phaeocystis,Genus,genus:Phaeocystis,genus
+116994,Aegina,Genus,genus:Aegina,genus
+116996,Aeginura,Genus,genus:Aeginura,genus
+116998,Aequorea,Genus,genus:Aequorea,genus
+117030,Clytia,Genus,genus:Clytia,genus
+117058,Branchiocerianthus,Genus,genus:Branchiocerianthus,genus
+117059,Corymorpha,Genus,genus:Corymorpha,genus
+117070,Sarsia,Genus,genus:Sarsia,genus
+117072,Cunina,Genus,genus:Cunina,genus
+117074,Solmissus,Genus,genus:Solmissus,genus
+117082,Eutima,Genus,genus:Eutima,genus
+117083,Eutonina,Genus,genus:Eutonina,genus
+117095,Euphysa,Genus,genus:Euphysa,genus
+117098,Geryonia,Genus,genus:Geryonia,genus
+117105,Hydrodendron,Genus,genus:Hydrodendron,genus
+117108,Halicreas,Genus,genus:Halicreas,genus
+117110,Halitrephes,Genus,genus:Halitrephes,genus
+117143,Ptychogena,Genus,genus:Ptychogena,genus
+117152,Melicertum,Genus,genus:Melicertum,genus
+117161,Mitrocoma,Genus,genus:Mitrocoma,genus
+117164,Octogonade,Genus,genus:Octogonade,genus
+117183,Leuckartiara,Genus,genus:Leuckartiara,genus
+117209,Ptychogastria,Genus,genus:Ptychogastria,genus
+117212,Aglantha,Genus,genus:Aglantha,genus
+117218,Pantachogon,Genus,genus:Pantachogon,genus
+117222,Sminthea,Genus,genus:Sminthea,genus
+117239,Solmaris,Genus,genus:Solmaris,genus
+117241,Crypthelia,Genus,genus:Crypthelia,genus
+117243,Lepidopora,Genus,genus:Lepidopora,genus
+117246,Stylaster,Genus,genus:Stylaster,genus
+117248,Modeeria,Genus,genus:Modeeria,genus
+117263,Aegina citrea,Species,species:Aegina citrea,species
+117264,Aegina rosea,Species,species:Aegina rosea,species
+117266,Aeginura grimaldii,Species,species:Aeginura grimaldii,species
+117267,Solmundella bitentaculata,Species,species:Solmundella bitentaculata,species
+117270,Aequorea forskalea,Species,species:Aequorea forskalea,species
+117504,Solmissus incisa,Species,species:Solmissus incisa,species
+117517,Eutonina indicans,Species,species:Eutonina indicans,species
+117567,Geryonia proboscidalis,Species,species:Geryonia proboscidalis,species
+117612,Hydrodendron gorgonoide,Species,species:Hydrodendron gorgonoide,species
+117615,Botrynema brucei,Species,species:Botrynema brucei,species
+117619,Haliscera bigelowi,Species,species:Haliscera bigelowi,species
+117620,Haliscera conica,Species,species:Haliscera conica,species
+117622,Halitrephes maasi,Species,species:Halitrephes maasi,species
+117728,Ptychogena lactea,Species,species:Ptychogena lactea,species
+117743,Melicertum octocostatum,Species,species:Melicertum octocostatum,species
+117757,Octogonade mediterranea,Species,species:Octogonade mediterranea,species
+117799,Pandea rubra,Species,species:Pandea rubra,species
+117846,Ptychogastria polaris,Species,species:Ptychogastria polaris,species
+117849,Aglantha digitale,Species,species:Aglantha digitale,species
+117854,Colobonema sericeum,Species,species:Colobonema sericeum,species
+117856,Crossota rufobrunnea,Species,species:Crossota rufobrunnea,species
+117860,Pantachogon haeckeli,Species,species:Pantachogon haeckeli,species
+117868,Tetrorchis erythrogaster,Species,species:Tetrorchis erythrogaster,species
+117970,Modeeria rotunda,Species,species:Modeeria rotunda,species
+118256,Ischnomesidae,Family,family:Ischnomesidae,family
+118264,Munnopsidae,Family,family:Munnopsidae,family
+118272,Aegidae,Family,family:Aegidae,family
+118273,Cirolanidae,Family,family:Cirolanidae,family
+118280,Arcturidae,Family,family:Arcturidae,family
+118283,Idoteidae,Family,family:Idoteidae,family
+118342,Munneurycope,Genus,genus:Munneurycope,genus
+118343,Munnopsurus,Genus,genus:Munnopsurus,genus
+118377,Munnopsis,Genus,genus:Munnopsis,genus
+118378,Paramunnopsis,Genus,genus:Paramunnopsis,genus
+118632,Munneurycope murrayi,Species,species:Munneurycope murrayi,species
+119822,Mysidae,Family,family:Mysidae,family
+119842,Boreomysis,Genus,genus:Boreomysis,genus
+123080,Asteroidea,Class,class:Asteroidea,class
+123081,Crinoidea,Class,class:Crinoidea,class
+123082,Echinoidea,Class,class:Echinoidea,class
+123083,Holothuroidea,Class,class:Holothuroidea,class
+123084,Ophiuroidea,Class,class:Ophiuroidea,class
+123085,Brisingida,Order,order:Brisingida,order
+123086,Forcipulatida,Order,order:Forcipulatida,order
+123088,Paxillosida,Order,order:Paxillosida,order
+123090,Valvatida,Order,order:Valvatida,order
+123093,Comatulida,Order,order:Comatulida,order
+123095,Isocrinida,Order,order:Isocrinida,order
+123112,Elasipodida,Order,order:Elasipodida,order
+123119,Brisingidae,Family,family:Brisingidae,family
+123120,Freyellidae,Family,family:Freyellidae,family
+123121,Asteriidae,Family,family:Asteriidae,family
+123124,Pedicellasteridae,Family,family:Pedicellasteridae,family
+123125,Zoroasteridae,Family,family:Zoroasteridae,family
+123126,Benthopectinidae,Family,family:Benthopectinidae,family
+123127,Astropectinidae,Family,family:Astropectinidae,family
+123130,Porcellanasteridae,Family,family:Porcellanasteridae,family
+123135,Goniasteridae,Family,family:Goniasteridae,family
+123141,Myxasteridae,Family,family:Myxasteridae,family
+123142,Pterasteridae,Family,family:Pterasteridae,family
+123143,Solasteridae,Family,family:Solasteridae,family
+123144,Bathycrinidae,Family,family:Bathycrinidae,family
+123146,Phrynocrinidae,Family,family:Phrynocrinidae,family
+123148,Antedonidae,Family,family:Antedonidae,family
+123149,Atelecrinidae,Family,family:Atelecrinidae,family
+123151,Pentametrocrinidae,Family,family:Pentametrocrinidae,family
+123152,Thalassometridae,Family,family:Thalassometridae,family
+123155,Hyocrinidae,Family,family:Hyocrinidae,family
+123158,Cidaridae,Family,family:Cidaridae,family
+123160,Echinidae,Family,family:Echinidae,family
+123163,Diadematidae,Family,family:Diadematidae,family
+123184,Stichopodidae,Family,family:Stichopodidae,family
+123185,Synallactidae,Family,family:Synallactidae,family
+123187,Cucumariidae,Family,family:Cucumariidae,family
+123189,Psolidae,Family,family:Psolidae,family
+123190,Deimatidae,Family,family:Deimatidae,family
+123191,Elpidiidae,Family,family:Elpidiidae,family
+123192,Laetmogonidae,Family,family:Laetmogonidae,family
+123194,Psychropotidae,Family,family:Psychropotidae,family
+123198,Ophioleucidae,Family,family:Ophioleucidae,family
+123200,Ophiuridae,Family,family:Ophiuridae,family
+123203,Gorgonocephalidae,Family,family:Gorgonocephalidae,family
+123204,Ophiacanthidae,Family,family:Ophiacanthidae,family
+123210,Brisinga,Genus,genus:Brisinga,genus
+123213,Novodinia,Genus,genus:Novodinia,genus
+123216,Freyastera,Genus,genus:Freyastera,genus
+123217,Freyella,Genus,genus:Freyella,genus
+123225,Sclerasterias,Genus,genus:Sclerasterias,genus
+123232,Coronaster,Genus,genus:Coronaster,genus
+123237,Zoroaster,Genus,genus:Zoroaster,genus
+123239,Benthopecten,Genus,genus:Benthopecten,genus
+123240,Cheiraster,Genus,genus:Cheiraster,genus
+123245,Astropecten,Genus,genus:Astropecten,genus
+123248,Dytaster,Genus,genus:Dytaster,genus
+123250,Leptychaster,Genus,genus:Leptychaster,genus
+123254,Plutonaster,Genus,genus:Plutonaster,genus
+123272,Radiaster,Genus,genus:Radiaster,genus
+123276,Henricia,Genus,genus:Henricia,genus
+123280,Anseropoda,Genus,genus:Anseropoda,genus
+123288,Nepanthia,Genus,genus:Nepanthia,genus
+123291,Ceramaster,Genus,genus:Ceramaster,genus
+123293,Evoplosoma,Genus,genus:Evoplosoma,genus
+123297,Hippasteria,Genus,genus:Hippasteria,genus
+123298,Mediaster,Genus,genus:Mediaster,genus
+123303,Plinthaster,Genus,genus:Plinthaster,genus
+123304,Pseudarchaster,Genus,genus:Pseudarchaster,genus
+123305,Sphaeriodiscus,Genus,genus:Sphaeriodiscus,genus
+123314,Ophidiaster,Genus,genus:Ophidiaster,genus
+123330,Pythonaster,Genus,genus:Pythonaster,genus
+123333,Hymenaster,Genus,genus:Hymenaster,genus
+123335,Pteraster,Genus,genus:Pteraster,genus
+123336,Crossaster,Genus,genus:Crossaster,genus
+123337,Lophaster,Genus,genus:Lophaster,genus
+123338,Solaster,Genus,genus:Solaster,genus
+123339,Bathycrinus,Genus,genus:Bathycrinus,genus
+123347,Porphyrocrinus,Genus,genus:Porphyrocrinus,genus
+123362,Pentametrocrinus,Genus,genus:Pentametrocrinus,genus
+123363,Thaumatocrinus,Genus,genus:Thaumatocrinus,genus
+123367,Cyathidium,Genus,genus:Cyathidium,genus
+123374,Habrocidaris,Genus,genus:Habrocidaris,genus
+123382,Stereocidaris,Genus,genus:Stereocidaris,genus
+123383,Stylocidaris,Genus,genus:Stylocidaris,genus
+123390,Strongylocentrotus,Genus,genus:Strongylocentrotus,genus
+123392,Aspidodiadema,Genus,genus:Aspidodiadema,genus
+123393,Plesiodiadema,Genus,genus:Plesiodiadema,genus
+123396,Araeosoma,Genus,genus:Araeosoma,genus
+123401,Phormosoma,Genus,genus:Phormosoma,genus
+123402,Sperosoma,Genus,genus:Sperosoma,genus
+123403,Tromikosoma,Genus,genus:Tromikosoma,genus
+123404,Caenopedina,Genus,genus:Caenopedina,genus
+123411,Salenocidaris,Genus,genus:Salenocidaris,genus
+123427,Brisaster,Genus,genus:Brisaster,genus
+123458,Parastichopus,Genus,genus:Parastichopus,genus
+123460,Bathyplotes,Genus,genus:Bathyplotes,genus
+123461,Benthothuria,Genus,genus:Benthothuria,genus
+123465,Mesothuria,Genus,genus:Mesothuria,genus
+123466,Paelopatides,Genus,genus:Paelopatides,genus
+123471,Synallactes,Genus,genus:Synallactes,genus
+123508,Oneirophanta,Genus,genus:Oneirophanta,genus
+123512,Elpidia,Genus,genus:Elpidia,genus
+123515,Peniagone,Genus,genus:Peniagone,genus
+123520,Scotoplanes,Genus,genus:Scotoplanes,genus
+123524,Laetmogone,Genus,genus:Laetmogone,genus
+123525,Pannychia,Genus,genus:Pannychia,genus
+123526,Enypniastes,Genus,genus:Enypniastes,genus
+123529,Benthodytes,Genus,genus:Benthodytes,genus
+123532,Psychropotes,Genus,genus:Psychropotes,genus
+123569,Ophiosphalma,Genus,genus:Ophiosphalma,genus
+123578,Asteronyx,Genus,genus:Asteronyx,genus
+123581,Asteroschema,Genus,genus:Asteroschema,genus
+123582,Ophiocreas,Genus,genus:Ophiocreas,genus
+123586,Gorgonocephalus,Genus,genus:Gorgonocephalus,genus
+123601,Ophioplinthaca,Genus,genus:Ophioplinthaca,genus
+123605,Ophiothamnus,Genus,genus:Ophiothamnus,genus
+123631,Ophiomyxa,Genus,genus:Ophiomyxa,genus
+123776,Asterias rubens,Species,species:Asterias rubens,species
+124002,Tremaster mirabilis,Species,species:Tremaster mirabilis,species
+124043,Hippasteria phrygiana,Species,species:Hippasteria phrygiana,species
+124154,Crossaster papposus,Species,species:Crossaster papposus,species
+124257,Cidaris cidaris,Species,species:Cidaris cidaris,species
+124597,Abyssocucumis abyssorum,Species,species:Abyssocucumis abyssorum,species
+124713,Psolus squamatus,Species,species:Psolus squamatus,species
+124723,Amperima rosea,Species,species:Amperima rosea,species
+124738,Peniagone gracilis,Species,species:Peniagone gracilis,species
+124757,Laetmogone wyvillethomsoni,Species,species:Laetmogone wyvillethomsoni,species
+124774,Psychropotes depressa,Species,species:Psychropotes depressa,species
+124778,Psychropotes longicauda,Species,species:Psychropotes longicauda,species
+124779,Psychropotes semperiana,Species,species:Psychropotes semperiana,species
+124913,Ophiura albida,Species,species:Ophiura albida,species
+124951,Asteronyx loveni,Species,species:Asteronyx loveni,species
+124956,Ophiocreas oedipus,Species,species:Ophiocreas oedipus,species
+124969,Gorgonocephalus eucnemis,Species,species:Gorgonocephalus eucnemis,species
+125269,Alcyoniidae,Family,family:Alcyoniidae,family
+125270,Clavulariidae,Family,family:Clavulariidae,family
+125273,Chrysogorgiidae,Family,family:Chrysogorgiidae,family
+125274,Ellisellidae,Family,family:Ellisellidae,family
+125275,Gorgoniidae,Family,family:Gorgoniidae,family
+125276,Isididae,Family,family:Isididae,family
+125277,Plexauridae,Family,family:Plexauridae,family
+125278,Primnoidae,Family,family:Primnoidae,family
+125280,Coralliidae,Family,family:Coralliidae,family
+125284,Alcyonium,Genus,genus:Alcyonium,genus
+125285,Anthomastus,Genus,genus:Anthomastus,genus
+125286,Clavularia,Genus,genus:Clavularia,genus
+125293,Acanthogorgia,Genus,genus:Acanthogorgia,genus
+125294,Chrysogorgia,Genus,genus:Chrysogorgia,genus
+125295,Iridogorgia,Genus,genus:Iridogorgia,genus
+125296,Metallogorgia,Genus,genus:Metallogorgia,genus
+125297,Radicipes,Genus,genus:Radicipes,genus
+125299,Nicella,Genus,genus:Nicella,genus
+125300,Viminella,Genus,genus:Viminella,genus
+125301,Eunicella,Genus,genus:Eunicella,genus
+125302,Leptogorgia,Genus,genus:Leptogorgia,genus
+125303,Acanella,Genus,genus:Acanella,genus
+125305,Isidella,Genus,genus:Isidella,genus
+125306,Keratoisis,Genus,genus:Keratoisis,genus
+125307,Lepidisis,Genus,genus:Lepidisis,genus
+125308,Bebryce,Genus,genus:Bebryce,genus
+125310,Muriceides,Genus,genus:Muriceides,genus
+125314,Swiftia,Genus,genus:Swiftia,genus
+125317,Callogorgia,Genus,genus:Callogorgia,genus
+125318,Candidella,Genus,genus:Candidella,genus
+125319,Narella,Genus,genus:Narella,genus
+125320,Paracalyptrophora,Genus,genus:Paracalyptrophora,genus
+125323,Thouarella,Genus,genus:Thouarella,genus
+125325,Corallium,Genus,genus:Corallium,genus
+125326,Paragorgia,Genus,genus:Paragorgia,genus
+125355,Metallogorgia melanotrichos,Species,species:Metallogorgia melanotrichos,species
+125413,Thouarella (Euthouarella) hilgendorfi,Species,species:Thouarella (Euthouarella) hilgendorfi,species
+125418,Paragorgia arborea,Species,species:Paragorgia arborea,species
+125432,Nemichthyidae,Family,family:Nemichthyidae,family
+125434,Ophichthidae,Family,family:Ophichthidae,family
+125436,Synaphobranchidae,Family,family:Synaphobranchidae,family
+125438,Atherinidae,Family,family:Atherinidae,family
+125447,Paralepididae,Family,family:Paralepididae,family
+125449,Synodontidae,Family,family:Synodontidae,family
+125458,Holocentridae,Family,family:Holocentridae,family
+125471,Macrouridae,Family,family:Macrouridae,family
+125474,Moridae,Family,family:Moridae,family
+125484,Antennariidae,Family,family:Antennariidae,family
+125498,Myctophidae,Family,family:Myctophidae,family
+125500,Halosauridae,Family,family:Halosauridae,family
+125503,Bythitidae,Family,family:Bythitidae,family
+125505,Ophidiidae,Family,family:Ophidiidae,family
+125507,Alepocephalidae,Family,family:Alepocephalidae,family
+125509,Bathylagidae,Family,family:Bathylagidae,family
+125511,Microstomatidae,Family,family:Microstomatidae,family
+125515,Acanthuridae,Family,family:Acanthuridae,family
+125518,Apogonidae,Family,family:Apogonidae,family
+125519,Blenniidae,Family,family:Blenniidae,family
+125522,Callionymidae,Family,family:Callionymidae,family
+125523,Carangidae,Family,family:Carangidae,family
+125529,Chiasmodontidae,Family,family:Chiasmodontidae,family
+125535,Epigonidae,Family,family:Epigonidae,family
+125537,Gobiidae,Family,family:Gobiidae,family
+125538,Haemulidae,Family,family:Haemulidae,family
+125541,Labridae,Family,family:Labridae,family
+125547,Mullidae,Family,family:Mullidae,family
+125553,Pomacentridae,Family,family:Pomacentridae,family
+125561,Serranidae,Family,family:Serranidae,family
+125571,Trichiuridae,Family,family:Trichiuridae,family
+125575,Zoarcidae,Family,family:Zoarcidae,family
+125576,Bothidae,Family,family:Bothidae,family
+125579,Pleuronectidae,Family,family:Pleuronectidae,family
+125588,Agonidae,Family,family:Agonidae,family
+125594,Psychrolutidae,Family,family:Psychrolutidae,family
+125595,Scorpaenidae,Family,family:Scorpaenidae,family
+125596,Sebastidae,Family,family:Sebastidae,family
+125601,Gonostomatidae,Family,family:Gonostomatidae,family
+125610,Monacanthidae,Family,family:Monacanthidae,family
+125611,Ostraciidae,Family,family:Ostraciidae,family
+125621,Chlopsis,Genus,genus:Chlopsis,genus
+125623,Bathyuroconger,Genus,genus:Bathyuroconger,genus
+125625,Gnathophis,Genus,genus:Gnathophis,genus
+125636,Gymnothorax,Genus,genus:Gymnothorax,genus
+125639,Nemichthys,Genus,genus:Nemichthys,genus
+125640,Facciolella,Genus,genus:Facciolella,genus
+125643,Venefica,Genus,genus:Venefica,genus
+125647,Ophichthus,Genus,genus:Ophichthus,genus
+125650,Serrivomer,Genus,genus:Serrivomer,genus
+125654,Ilyophis,Genus,genus:Ilyophis,genus
+125656,Synaphobranchus,Genus,genus:Synaphobranchus,genus
+125664,Chlorophthalmus,Genus,genus:Chlorophthalmus,genus
+125669,Bathypterois,Genus,genus:Bathypterois,genus
+125675,Lestidiops,Genus,genus:Lestidiops,genus
+125681,Benthalbella,Genus,genus:Benthalbella,genus
+125683,Scopelarchus,Genus,genus:Scopelarchus,genus
+125686,Synodus,Genus,genus:Synodus,genus
+125705,Gephyroberyx,Genus,genus:Gephyroberyx,genus
+125706,Hoplostethus,Genus,genus:Hoplostethus,genus
+125707,Cetomimus,Genus,genus:Cetomimus,genus
+125748,Coryphaenoides,Genus,genus:Coryphaenoides,genus
+125750,Gadomus,Genus,genus:Gadomus,genus
+125751,Hymenocephalus,Genus,genus:Hymenocephalus,genus
+125754,Nezumia,Genus,genus:Nezumia,genus
+125763,Antimora,Genus,genus:Antimora,genus
+125765,Gadella,Genus,genus:Gadella,genus
+125768,Lepidion,Genus,genus:Lepidion,genus
+125770,Physiculus,Genus,genus:Physiculus,genus
+125796,Chaunax,Genus,genus:Chaunax,genus
+125803,Melanocetus,Genus,genus:Melanocetus,genus
+125804,Dibranchus,Genus,genus:Dibranchus,genus
+125805,Chaenophryne,Genus,genus:Chaenophryne,genus
+125835,Neoscopelus,Genus,genus:Neoscopelus,genus
+125837,Aldrovandia,Genus,genus:Aldrovandia,genus
+125839,Halosaurus,Genus,genus:Halosaurus,genus
+125843,Barathronus,Genus,genus:Barathronus,genus
+125849,Cataetyx,Genus,genus:Cataetyx,genus
+125855,Barathrites,Genus,genus:Barathrites,genus
+125856,Bassozetus,Genus,genus:Bassozetus,genus
+125858,Benthocometes,Genus,genus:Benthocometes,genus
+125861,Lamprogrammus,Genus,genus:Lamprogrammus,genus
+125862,Monomitopus,Genus,genus:Monomitopus,genus
+125865,Spectrunculus,Genus,genus:Spectrunculus,genus
+125868,Alepocephalus,Genus,genus:Alepocephalus,genus
+125888,Bathylagus,Genus,genus:Bathylagus,genus
+125908,Acanthurus,Genus,genus:Acanthurus,genus
+125913,Apogon,Genus,genus:Apogon,genus
+125932,Synchiropus,Genus,genus:Synchiropus,genus
+125937,Decapterus,Genus,genus:Decapterus,genus
+125944,Seriola,Genus,genus:Seriola,genus
+125954,Chaetodon,Genus,genus:Chaetodon,genus
+125961,Centrodraco,Genus,genus:Centrodraco,genus
+125967,Epigonus,Genus,genus:Epigonus,genus
+125988,Gobius,Genus,genus:Gobius,genus
+126045,Chromis,Genus,genus:Chromis,genus
+126064,Scomberomorus,Genus,genus:Scomberomorus,genus
+126068,Epinephelus,Genus,genus:Epinephelus,genus
+126069,Mycteroperca,Genus,genus:Mycteroperca,genus
+126070,Serranus,Genus,genus:Serranus,genus
+126071,Siganus,Genus,genus:Siganus,genus
+126072,Sillago,Genus,genus:Sillago,genus
+126095,Aphanopus,Genus,genus:Aphanopus,genus
+126103,Lycenchelys,Genus,genus:Lycenchelys,genus
+126104,Lycodes,Genus,genus:Lycodes,genus
+126107,Pachycara,Genus,genus:Pachycara,genus
+126113,Symphurus,Genus,genus:Symphurus,genus
+126134,Polymixia,Genus,genus:Polymixia,genus
+126140,Oncorhynchus,Genus,genus:Oncorhynchus,genus
+126156,Careproctus,Genus,genus:Careproctus,genus
+126161,Paraliparis,Genus,genus:Paraliparis,genus
+126170,Pontinus,Genus,genus:Pontinus,genus
+126175,Sebastes,Genus,genus:Sebastes,genus
+126177,Setarches,Genus,genus:Setarches,genus
+126187,Cyclothone,Genus,genus:Cyclothone,genus
+126198,Polyipnus,Genus,genus:Polyipnus,genus
+126199,Sternoptyx,Genus,genus:Sternoptyx,genus
+126202,Astronesthes,Genus,genus:Astronesthes,genus
+126205,Chauliodus,Genus,genus:Chauliodus,genus
+126242,Antigonia,Genus,genus:Antigonia,genus
+126284,Bathyuroconger vicinus,Species,species:Bathyuroconger vicinus,species
+126323,Histiobranchus bathybius,Species,species:Histiobranchus bathybius,species
+126324,Ilyophis arx,Species,species:Ilyophis arx,species
+126325,Ilyophis blachei,Species,species:Ilyophis blachei,species
+126327,Simenchelys parasitica,Species,species:Simenchelys parasitica,species
+126333,Alepisaurus ferox,Species,species:Alepisaurus ferox,species
+126343,Bathypterois grallator,Species,species:Bathypterois grallator,species
+126370,Bathysaurus mollis,Species,species:Bathysaurus mollis,species
+126371,Saurida undosquamis,Species,species:Saurida undosquamis,species
+126393,Anoplogaster cornuta,Species,species:Anoplogaster cornuta,species
+126394,Beryx decadactylus,Species,species:Beryx decadactylus,species
+126395,Beryx splendens,Species,species:Beryx splendens,species
+126400,Sargocentron rubrum,Species,species:Sargocentron rubrum,species
+126402,Hoplostethus atlanticus,Species,species:Hoplostethus atlanticus,species
+126406,Cetostoma regani,Species,species:Cetostoma regani,species
+126436,Gadus morhua,Species,species:Gadus morhua,species
+126437,Melanogrammus aeglefinus,Species,species:Melanogrammus aeglefinus,species
+126438,Merlangius merlangus,Species,species:Merlangius merlangus,species
+126446,Trisopterus minutus,Species,species:Trisopterus minutus,species
+126461,Molva molva,Species,species:Molva molva,species
+126491,Laemonema robustum,Species,species:Laemonema robustum,species
+126540,Chaunax suttkusi,Species,species:Chaunax suttkusi,species
+126634,Neoscopelus macrolepidotus,Species,species:Neoscopelus macrolepidotus,species
+126637,Aldrovandia affinis,Species,species:Aldrovandia affinis,species
+126638,Aldrovandia phalacra,Species,species:Aldrovandia phalacra,species
+126660,Thalassobathia pelagica,Species,species:Thalassobathia pelagica,species
+126678,Spectrunculus grandis,Species,species:Spectrunculus grandis,species
+126792,Callionymus lyra,Species,species:Callionymus lyra,species
+126802,Caranx crysos,Species,species:Caranx crysos,species
+126804,Caranx latus,Species,species:Caranx latus,species
+126805,Caranx lugubris,Species,species:Caranx lugubris,species
+126807,Decapterus macarellus,Species,species:Decapterus macarellus,species
+126809,Elagatis bipinnulata,Species,species:Elagatis bipinnulata,species
+126813,Selar boops,Species,species:Selar boops,species
+126816,Seriola dumerili,Species,species:Seriola dumerili,species
+126817,Seriola fasciata,Species,species:Seriola fasciata,species
+126818,Seriola rivoliana,Species,species:Seriola rivoliana,species
+126848,Echeneis naucrates,Species,species:Echeneis naucrates,species
+126867,Ruvettus pretiosus,Species,species:Ruvettus pretiosus,species
+126989,Upeneus moluccensis,Species,species:Upeneus moluccensis,species
+127005,Priacanthus arenatus,Species,species:Priacanthus arenatus,species
+127006,Rachycentron canadum,Species,species:Rachycentron canadum,species
+127063,Pagrus pagrus,Species,species:Pagrus pagrus,species
+127121,Pachycara bulbiceps,Species,species:Pachycara bulbiceps,species
+127139,Limanda limanda,Species,species:Limanda limanda,species
+127143,Pleuronectes platessa,Species,species:Pleuronectes platessa,species
+127164,Cyema atrum,Species,species:Cyema atrum,species
+127203,Myoxocephalus scorpius,Species,species:Myoxocephalus scorpius,species
+127258,Setarches guentheri,Species,species:Setarches guentheri,species
+127288,Cyclothone pallida,Species,species:Cyclothone pallida,species
+127307,Argyropelecus affinis,Species,species:Argyropelecus affinis,species
+127314,Sternoptyx diaphana,Species,species:Sternoptyx diaphana,species
+127397,Balistes vetula,Species,species:Balistes vetula,species
+127399,Canthidermis sufflamen,Species,species:Canthidermis sufflamen,species
+127403,Diodon hystrix,Species,species:Diodon hystrix,species
+127405,Mola mola,Species,species:Mola mola,species
+127407,Aluterus monoceros,Species,species:Aluterus monoceros,species
+127411,Canthigaster rostrata,Species,species:Canthigaster rostrata,species
+127420,Grammicolepis brachiusculus,Species,species:Grammicolepis brachiusculus,species
+127425,Cyttopsis rosea,Species,species:Cyttopsis rosea,species
+127522,Gigantocypris,Genus,genus:Gigantocypris,genus
+128480,Anthoptilidae,Family,family:Anthoptilidae,family
+128481,Funiculinidae,Family,family:Funiculinidae,family
+128483,Kophobelemnidae,Family,family:Kophobelemnidae,family
+128484,Pennatulidae,Family,family:Pennatulidae,family
+128485,Protoptilidae,Family,family:Protoptilidae,family
+128488,Virgulariidae,Family,family:Virgulariidae,family
+128489,Anthoptilum,Genus,genus:Anthoptilum,genus
+128490,Funiculina,Genus,genus:Funiculina,genus
+128492,Kophobelemnon,Genus,genus:Kophobelemnon,genus
+128495,Pennatula,Genus,genus:Pennatula,genus
+128497,Distichoptilum,Genus,genus:Distichoptilum,genus
+128498,Protoptilum,Genus,genus:Protoptilum,genus
+128502,Stylatula,Genus,genus:Stylatula,genus
+128503,Virgularia,Genus,genus:Virgularia,genus
+128504,Anthoptilum grandiflorum,Species,species:Anthoptilum grandiflorum,species
+128511,Kophobelemnon macrospinosum,Species,species:Kophobelemnon macrospinosum,species
+128517,Pennatula phosphorea,Species,species:Pennatula phosphorea,species
+128524,Distichoptilum gracile,Species,species:Distichoptilum gracile,species
+128531,Umbellula lindahli,Species,species:Umbellula lindahli,species
+128722,Sapphirina,Genus,genus:Sapphirina,genus
+129096,Siboglinidae,Family,family:Siboglinidae,family
+129107,Lamellibrachia,Genus,genus:Lamellibrachia,genus
+129148,Rhynchonereella,Genus,genus:Rhynchonereella,genus
+129187,Hermodice,Genus,genus:Hermodice,genus
+129405,Paradiopatra,Genus,genus:Paradiopatra,genus
+129491,Harmothoe,Genus,genus:Harmothoe,genus
+129528,Euchone,Genus,genus:Euchone,genus
+129582,Spirobranchus,Genus,genus:Spirobranchus,genus
+129715,Tomopteris,Genus,genus:Tomopteris,genus
+130219,Pelagobia longicirrata,Species,species:Pelagobia longicirrata,species
+131562,Tomopteris nisseni,Species,species:Tomopteris nisseni,species
+131598,Haplosclerida,Order,order:Haplosclerida,order
+131599,Poecilosclerida,Order,order:Poecilosclerida,order
+131644,Cladorhizidae,Family,family:Cladorhizidae,family
+131664,Geodiidae,Family,family:Geodiidae,family
+131665,Pachastrellidae,Family,family:Pachastrellidae,family
+131673,Polymastiidae,Family,family:Polymastiidae,family
+131684,Hyalonematidae,Family,family:Hyalonematidae,family
+131685,Pheronematidae,Family,family:Pheronematidae,family
+131688,Euretidae,Family,family:Euretidae,family
+131689,Farreidae,Family,family:Farreidae,family
+131690,Tretodictyidae,Family,family:Tretodictyidae,family
+131692,Euplectellidae,Family,family:Euplectellidae,family
+131694,Rossellidae,Family,family:Rossellidae,family
+131818,Spongosorites,Genus,genus:Spongosorites,genus
+131852,Oceanapia,Genus,genus:Oceanapia,genus
+131893,Asbestopluma,Genus,genus:Asbestopluma,genus
+131894,Chondrocladia,Genus,genus:Chondrocladia,genus
+131895,Cladorhiza,Genus,genus:Cladorhiza,genus
+131907,Mycale,Genus,genus:Mycale,genus
+132005,Geodia,Genus,genus:Geodia,genus
+132016,Poecillastra,Genus,genus:Poecillastra,genus
+132019,Thenea,Genus,genus:Thenea,genus
+132046,Polymastia,Genus,genus:Polymastia,genus
+132080,Corallistes,Genus,genus:Corallistes,genus
+132086,Leiodermatium,Genus,genus:Leiodermatium,genus
+132096,Hyalonema,Genus,genus:Hyalonema,genus
+132102,Chonelasma,Genus,genus:Chonelasma,genus
+132104,Eurete,Genus,genus:Eurete,genus
+132105,Periphragella,Genus,genus:Periphragella,genus
+132107,Farrea,Genus,genus:Farrea,genus
+132109,Auloplax,Genus,genus:Auloplax,genus
+132110,Hexactinella,Genus,genus:Hexactinella,genus
+132112,Caulophacus,Genus,genus:Caulophacus,genus
+132114,Euplectella,Genus,genus:Euplectella,genus
+132115,Hertwigia,Genus,genus:Hertwigia,genus
+132117,Regadrella,Genus,genus:Regadrella,genus
+132123,Bathydorus,Genus,genus:Bathydorus,genus
+132125,Lanuginella,Genus,genus:Lanuginella,genus
+134106,Thenea muricata,Species,species:Thenea muricata,species
+134391,Farrea occa,Species,species:Farrea occa,species
+134586,Colossendeis,Genus,genus:Colossendeis,genus
+135073,Caryophylliidae,Family,family:Caryophylliidae,family
+135074,Dendrophylliidae,Family,family:Dendrophylliidae,family
+135075,Flabellidae,Family,family:Flabellidae,family
+135079,Pocilloporidae,Family,family:Pocilloporidae,family
+135085,Caryophyllia,Genus,genus:Caryophyllia,genus
+135088,Coenocyathus,Genus,genus:Coenocyathus,genus
+135093,Desmophyllum,Genus,genus:Desmophyllum,genus
+135102,Stephanocyathus,Genus,genus:Stephanocyathus,genus
+135108,Balanophyllia,Genus,genus:Balanophyllia,genus
+135110,Dendrophyllia,Genus,genus:Dendrophyllia,genus
+135111,Eguchipsammia,Genus,genus:Eguchipsammia,genus
+135112,Enallopsammia,Genus,genus:Enallopsammia,genus
+135115,Javania,Genus,genus:Javania,genus
+135119,Fungiacyathus,Genus,genus:Fungiacyathus,genus
+135136,Caryophyllia (Caryophyllia) atlantica,Species,species:Caryophyllia (Caryophyllia) atlantica,species
+135159,Desmophyllum dianthus,Species,species:Desmophyllum dianthus,species
+135190,Enallopsammia rostrata,Species,species:Enallopsammia rostrata,species
+135205,Fungiacyathus (Bathyactis) marenzelleri,Species,species:Fungiacyathus (Bathyactis) marenzelleri,species
+135209,Madrepora oculata,Species,species:Madrepora oculata,species
+135220,Scyphozoa,Class,class:Scyphozoa,class
+135248,Atolla,Genus,genus:Atolla,genus
+135250,Nausithoe,Genus,genus:Nausithoe,genus
+135251,Paraphyllina,Genus,genus:Paraphyllina,genus
+135261,Chrysaora,Genus,genus:Chrysaora,genus
+135264,Deepstaria,Genus,genus:Deepstaria,genus
+135267,Poralia,Genus,genus:Poralia,genus
+135280,Atolla parva,Species,species:Atolla parva,species
+135281,Atolla vanhoeffeni,Species,species:Atolla vanhoeffeni,species
+135282,Atolla wyvillei,Species,species:Atolla wyvillei,species
+135294,Periphylla periphylla,Species,species:Periphylla periphylla,species
+135306,Aurelia aurita,Species,species:Aurelia aurita,species
+135307,Deepstaria enigmatica,Species,species:Deepstaria enigmatica,species
+135309,Phacellophora camtschatica,Species,species:Phacellophora camtschatica,species
+135310,Poralia rufescens,Species,species:Poralia rufescens,species
+135311,Stygiomedusa gigantea,Species,species:Stygiomedusa gigantea,species
+135333,Calycophorae,Suborder,order:Siphonophorae,order
+135335,Physonectae,Suborder,order:Siphonophorae,order
+135337,Clausophyidae,Family,family:Clausophyidae,family
+135340,Prayidae,Family,family:Prayidae,family
+135344,Agalmatidae,Family,family:Agalmatidae,family
+135350,Rhodaliidae,Family,family:Rhodaliidae,family
+135356,Chuniphyes,Genus,genus:Chuniphyes,genus
+135357,Clausophyes,Genus,genus:Clausophyes,genus
+135358,Crystallophyes,Genus,genus:Crystallophyes,genus
+135365,Lensia,Genus,genus:Lensia,genus
+135369,Vogtia,Genus,genus:Vogtia,genus
+135371,Desmophyes,Genus,genus:Desmophyes,genus
+135372,Lilyopsis,Genus,genus:Lilyopsis,genus
+135379,Rosacea,Genus,genus:Rosacea,genus
+135381,Sphaeronectes,Genus,genus:Sphaeronectes,genus
+135385,Agalma,Genus,genus:Agalma,genus
+135386,Cordagalma,Genus,genus:Cordagalma,genus
+135387,Erenna,Genus,genus:Erenna,genus
+135388,Frillagalma,Genus,genus:Frillagalma,genus
+135389,Halistemma,Genus,genus:Halistemma,genus
+135390,Lychnagalma,Genus,genus:Lychnagalma,genus
+135391,Marrus,Genus,genus:Marrus,genus
+135392,Nanomia,Genus,genus:Nanomia,genus
+135393,Apolemia,Genus,genus:Apolemia,genus
+135396,Forskalia,Genus,genus:Forskalia,genus
+135398,Bargmannia,Genus,genus:Bargmannia,genus
+135408,Chuniphyes moserae,Species,species:Chuniphyes moserae,species
+135409,Chuniphyes multidentata,Species,species:Chuniphyes multidentata,species
+135412,Clausophyes moserae,Species,species:Clausophyes moserae,species
+135414,Crystallophyes amygdalina,Species,species:Crystallophyes amygdalina,species
+135425,Lensia achilles,Species,species:Lensia achilles,species
+135426,Lensia conoidea,Species,species:Lensia conoidea,species
+135436,Lensia multicristata,Species,species:Lensia multicristata,species
+135452,Vogtia serrata,Species,species:Vogtia serrata,species
+135457,Desmophyes annectens,Species,species:Desmophyes annectens,species
+135461,Nectadamas diomedeae,Species,species:Nectadamas diomedeae,species
+135463,Nectopyramis natans,Species,species:Nectopyramis natans,species
+135466,Praya dubia,Species,species:Praya dubia,species
+135487,Erenna richardi,Species,species:Erenna richardi,species
+135488,Frillagalma vityazi,Species,species:Frillagalma vityazi,species
+135490,Halistemma rubrum,Species,species:Halistemma rubrum,species
+135492,Lychnagalma utricularia,Species,species:Lychnagalma utricularia,species
+135494,Marrus orthocanna,Species,species:Marrus orthocanna,species
+135495,Nanomia bijuga,Species,species:Nanomia bijuga,species
+135502,Forskalia formosa,Species,species:Forskalia formosa,species
+135504,Physophora hydrostatica,Species,species:Physophora hydrostatica,species
+135506,Bargmannia elongata,Species,species:Bargmannia elongata,species
+135507,Bargmannia lata,Species,species:Bargmannia lata,species
+136999,Cheloniidae,Family,family:Cheloniidae,family
+137133,Uria aalge,Species,species:Uria aalge,species
+137206,Chelonia mydas,Species,species:Chelonia mydas,species
+137207,Eretmochelys imbricata,Species,species:Eretmochelys imbricata,species
+137212,Doliolida,Order,order:Doliolida,order
+137213,Pyrosomatida,Order,order:Pyrosomatida,order
+137214,Salpida,Order,order:Salpida,order
+137215,Doliolidae,Family,family:Doliolidae,family
+137217,Salpidae,Family,family:Salpidae,family
+137219,Dolioletta,Genus,genus:Dolioletta,genus
+137224,Pyrosoma,Genus,genus:Pyrosoma,genus
+137227,Cyclosalpa,Genus,genus:Cyclosalpa,genus
+137237,Thetys,Genus,genus:Thetys,genus
+137250,Pyrosoma atlanticum,Species,species:Pyrosoma atlanticum,species
+137272,Salpa fusiformis,Species,species:Salpa fusiformis,species
+137273,Salpa maxima,Species,species:Salpa maxima,species
+137281,Thetys vagina,Species,species:Thetys vagina,species
+137630,Aeolidia,Genus,genus:Aeolidia,genus
+137691,Bathydoris,Genus,genus:Bathydoris,genus
+137694,Bathyteuthis,Genus,genus:Bathyteuthis,genus
+137701,Buccinum,Genus,genus:Buccinum,genus
+137710,Neptunea,Genus,genus:Neptunea,genus
+137751,Clio,Genus,genus:Clio,genus
+137752,Creseis,Genus,genus:Creseis,genus
+137777,Chiroteuthis,Genus,genus:Chiroteuthis,genus
+137782,Chromodoris,Genus,genus:Chromodoris,genus
+137791,Cirrothauma,Genus,genus:Cirrothauma,genus
+137793,Clione,Genus,genus:Clione,genus
+137797,Thliptodon,Genus,genus:Thliptodon,genus
+137813,Conus,Genus,genus:Conus,genus
+137827,Phymorhynchus,Genus,genus:Phymorhynchus,genus
+137848,Galiteuthis,Genus,genus:Galiteuthis,genus
+137849,Helicocranchia,Genus,genus:Helicocranchia,genus
+137853,Taonius,Genus,genus:Taonius,genus
+137873,Corolla,Genus,genus:Corolla,genus
+137928,Elysia,Genus,genus:Elysia,genus
+137929,Thuridilla,Genus,genus:Thuridilla,genus
+137930,Abralia,Genus,genus:Abralia,genus
+137931,Abraliopsis,Genus,genus:Abraliopsis,genus
+138009,Pterotrachea,Genus,genus:Pterotrachea,genus
+138036,Gonatus,Genus,genus:Gonatus,genus
+138074,Histioteuthis,Genus,genus:Histioteuthis,genus
+138124,Acesta,Genus,genus:Acesta,genus
+138214,Bathymodiolus,Genus,genus:Bathymodiolus,genus
+138257,Notobranchaea,Genus,genus:Notobranchaea,genus
+138265,Bathypolypus,Genus,genus:Bathypolypus,genus
+138293,Grimpoteuthis,Genus,genus:Grimpoteuthis,genus
+138294,Opisthoteuthis,Genus,genus:Opisthoteuthis,genus
+138318,Delectopecten,Genus,genus:Delectopecten,genus
+138327,Peracle,Genus,genus:Peracle,genus
+138363,Pleurobranchaea,Genus,genus:Pleurobranchaea,genus
+138366,Pneumodermopsis,Genus,genus:Pneumodermopsis,genus
+138477,Sepia,Genus,genus:Sepia,genus
+138518,Spondylus,Genus,genus:Spondylus,genus
+138580,Tritonia,Genus,genus:Tritonia,genus
+138584,Calliostoma,Genus,genus:Calliostoma,genus
+138657,Vesicomya,Genus,genus:Vesicomya,genus
+138849,Japetella diaphana,Species,species:Japetella diaphana,species
+138878,Buccinum undatum,Species,species:Buccinum undatum,species
+139032,Clio cuspidata,Species,species:Clio cuspidata,species
+139033,Clio pyramidata,Species,species:Clio pyramidata,species
+139035,Creseis virgula,Species,species:Creseis virgula,species
+139047,Hyalocylis striata,Species,species:Hyalocylis striata,species
+139178,Clione limacina,Species,species:Clione limacina,species
+139492,Corolla spectabilis,Species,species:Corolla spectabilis,species
+140573,Notobranchaea macdonaldi,Species,species:Notobranchaea macdonaldi,species
+141444,Sepia officinalis,Species,species:Sepia officinalis,species
+141887,Vampyroteuthis infernalis,Species,species:Vampyroteuthis infernalis,species
+143770,Zosteraceae,Family,family:Zosteraceae,family
+146121,Psolus,Genus,genus:Psolus,genus
+146142,Bryozoa,Phylum,phylum:Bryozoa,phylum
+146420,Tunicata,Subphylum,phylum:Chordata,phylum
+146421,Appendicularia,Class,class:Appendicularia,class
+146534,Balticina,Genus,genus:Balticina,genus
+146762,Nephtheidae,Family,family:Nephtheidae,family
+146953,Gersemia,Genus,genus:Gersemia,genus
+147028,Nebaliacea,Suborder,order:Leptostraca,order
+148414,Chirostylus,Genus,genus:Chirostylus,genus
+148759,Paelopatides confundens,Species,species:Paelopatides confundens,species
+148773,Scotoplanes globosa,Species,species:Scotoplanes globosa,species
+148777,Pelagothuria natatrix,Species,species:Pelagothuria natatrix,species
+149668,Mysida,Order,order:Mysida,order
+150637,Eutrigla gurnardus,Species,species:Eutrigla gurnardus,species
+151169,Trachinotus blochii,Species,species:Trachinotus blochii,species
+151413,Pinguipedidae,Family,family:Pinguipedidae,family
+151443,Opistognathidae,Family,family:Opistognathidae,family
+151739,Zoarcoidei,Suborder,order:Perciformes,order
+151787,Scarinae,Subfamily,family:Labridae,family
+151826,Ilyophinae,Subfamily,family:Synaphobranchidae,family
+152391,Nemertea,Phylum,phylum:Nemertea,phylum
+152565,Pseudostichopus mollis,Species,species:Pseudostichopus mollis,species
+152686,Stenosemus,Genus,genus:Stenosemus,genus
+153091,Cirroteuthis,Genus,genus:Cirroteuthis,genus
+153683,Stolonifera,Suborder,order:Ctenostomatida,order
+153879,Raphitomidae,Family,family:Raphitomidae,family
+154232,Macrourinae,Subfamily,family:Macrouridae,family
+154247,Scorpaenoidei,Suborder,order:Perciformes,order
+154408,Sebastolobinae,Subfamily,family:Sebastidae,family
+154417,Cottoidei,Suborder,order:Perciformes,order
+154721,Balistes capriscus,Species,species:Balistes capriscus,species
+154756,Poecilopsettinae,Subfamily,family:Pleuronectidae,family
+154974,Canalipalpata,Infraclass,class:Polychaeta,class
+156705,Kumba,Genus,genus:Kumba,genus
+156706,Arothron,Genus,genus:Arothron,genus
+157018,Graneledone,Genus,genus:Graneledone,genus
+158030,Bateidae,Family,family:Bateidae,family
+158161,Eumedusa,Genus,genus:Eumedusa,genus
+158217,Actinernus nobilis,Species,species:Actinernus nobilis,species
+158512,Apristurus brunneus,Species,species:Apristurus brunneus,species
+158584,Gymnothorax moringa,Species,species:Gymnothorax moringa,species
+158585,Gymnothorax saxicola,Species,species:Gymnothorax saxicola,species
+158586,Muraena retifera,Species,species:Muraena retifera,species
+158646,Ophichthus puncticeps,Species,species:Ophichthus puncticeps,species
+158656,Diastobranchus capensis,Species,species:Diastobranchus capensis,species
+158665,Synaphobranchus affinis,Species,species:Synaphobranchus affinis,species
+158723,Holtbyrnia innesi,Species,species:Holtbyrnia innesi,species
+158746,Ventrifossa,Genus,genus:Ventrifossa,genus
+158763,Luciobrotula,Genus,genus:Luciobrotula,genus
+158774,Porogadus,Genus,genus:Porogadus,genus
+158777,Typhlonus nasus,Species,species:Typhlonus nasus,species
+158807,Haemulon aurolineatum,Species,species:Haemulon aurolineatum,species
+158813,Halichoeres,Genus,genus:Halichoeres,genus
+158814,Halichoeres bathyphilus,Species,species:Halichoeres bathyphilus,species
+158815,Halichoeres bivittatus,Species,species:Halichoeres bivittatus,species
+158822,Lachnolaimus maximus,Species,species:Lachnolaimus maximus,species
+158864,Bathytyphlops marionae,Species,species:Bathytyphlops marionae,species
+158875,Syacium,Genus,genus:Syacium,genus
+158952,Coryphaenoides armatus,Species,species:Coryphaenoides armatus,species
+158959,Coryphaenoides leptolepis,Species,species:Coryphaenoides leptolepis,species
+158991,Urophycis regia,Species,species:Urophycis regia,species
+158993,Diplacanthopoma,Genus,genus:Diplacanthopoma,genus
+158998,Acanthonus armatus,Species,species:Acanthonus armatus,species
+159061,Bassogigas,Genus,genus:Bassogigas,genus
+159129,Dicrolene,Genus,genus:Dicrolene,genus
+159133,Lamprogrammus brunswigi,Species,species:Lamprogrammus brunswigi,species
+159230,Liopropoma eukrines,Species,species:Liopropoma eukrines,species
+159231,Mycteroperca bonaci,Species,species:Mycteroperca bonaci,species
+159233,Mycteroperca phenax,Species,species:Mycteroperca phenax,species
+159236,Serranus subligarius,Species,species:Serranus subligarius,species
+159238,Archosargus probatocephalus,Species,species:Archosargus probatocephalus,species
+159240,Calamus,Genus,genus:Calamus,genus
+159241,Calamus bajonado,Species,species:Calamus bajonado,species
+159243,Calamus nodosus,Species,species:Calamus nodosus,species
+159259,Tylosurus crocodilus,Species,species:Tylosurus crocodilus,species
+159282,Holacanthus,Genus,genus:Holacanthus,genus
+159284,Holacanthus bermudensis,Species,species:Holacanthus bermudensis,species
+159287,Pomacanthus arcuatus,Species,species:Pomacanthus arcuatus,species
+159289,Abudefduf sexfasciatus,Species,species:Abudefduf sexfasciatus,species
+159295,Pristigenys alta,Species,species:Pristigenys alta,species
+159299,Scarus,Genus,genus:Scarus,genus
+159342,Scomberomorus maculatus,Species,species:Scomberomorus maculatus,species
+159346,Centropristis ocyurus,Species,species:Centropristis ocyurus,species
+159347,Centropristis philadelphica,Species,species:Centropristis philadelphica,species
+159350,Diplectrum formosum,Species,species:Diplectrum formosum,species
+159351,Epinephelus adscensionis,Species,species:Epinephelus adscensionis,species
+159354,Epinephelus morio,Species,species:Epinephelus morio,species
+159376,Holocentrus,Genus,genus:Holocentrus,genus
+159378,Holocentrus adscensionis,Species,species:Holocentrus adscensionis,species
+159383,Myripristis,Genus,genus:Myripristis,genus
+159398,Ostichthys,Genus,genus:Ostichthys,genus
+159399,Ostichthys trachypoma,Species,species:Ostichthys trachypoma,species
+159402,Caulolatilus cyanops,Species,species:Caulolatilus cyanops,species
+159403,Caulolatilus chrysops,Species,species:Caulolatilus chrysops,species
+159404,Caulolatilus microps,Species,species:Caulolatilus microps,species
+159422,Upeneus parvus,Species,species:Upeneus parvus,species
+159425,Barbourisia rufa,Species,species:Barbourisia rufa,species
+159463,Anoplopoma fimbria,Species,species:Anoplopoma fimbria,species
+159486,Xanthichthys ringens,Species,species:Xanthichthys ringens,species
+159491,Aluterus scriptus,Species,species:Aluterus scriptus,species
+159499,Monacanthus tuckeri,Species,species:Monacanthus tuckeri,species
+159559,Pterois volitans,Species,species:Pterois volitans,species
+159564,Scorpaena plumieri,Species,species:Scorpaena plumieri,species
+159566,Ectreposebastes imus,Species,species:Ectreposebastes imus,species
+159582,Acanthurus lineatus,Species,species:Acanthurus lineatus,species
+159591,Ariomma,Genus,genus:Ariomma,genus
+159629,Alectis ciliaris,Species,species:Alectis ciliaris,species
+159649,Selene vomer,Species,species:Selene vomer,species
+159650,Seriola zonata,Species,species:Seriola zonata,species
+159658,Uraspis secunda,Species,species:Uraspis secunda,species
+159661,Chaetodon capistratus,Species,species:Chaetodon capistratus,species
+159662,Chaetodon ocellatus,Species,species:Chaetodon ocellatus,species
+159663,Chaetodon striatus,Species,species:Chaetodon striatus,species
+159664,Dysalotus,Genus,genus:Dysalotus,genus
+159703,Chaetodipterus faber,Species,species:Chaetodipterus faber,species
+159746,Opistognathus,Genus,genus:Opistognathus,genus
+159788,Etelis,Genus,genus:Etelis,genus
+159791,Lutjanus,Genus,genus:Lutjanus,genus
+159792,Lutjanus analis,Species,species:Lutjanus analis,species
+159793,Lutjanus apodus,Species,species:Lutjanus apodus,species
+159795,Lutjanus campechanus,Species,species:Lutjanus campechanus,species
+159797,Lutjanus griseus,Species,species:Lutjanus griseus,species
+159799,Lutjanus mahogoni,Species,species:Lutjanus mahogoni,species
+159800,Lutjanus synagris,Species,species:Lutjanus synagris,species
+159801,Lutjanus vivanus,Species,species:Lutjanus vivanus,species
+159804,Pristipomoides,Genus,genus:Pristipomoides,genus
+159807,Rhomboplites aurorubens,Species,species:Rhomboplites aurorubens,species
+159810,Stenotomus caprinus,Species,species:Stenotomus caprinus,species
+160732,Echinothurioida,Order,order:Echinothurioida,order
+160734,Echinothuriidae,Family,family:Echinothuriidae,family
+160752,Pilematechinus,Genus,genus:Pilematechinus,genus
+160784,Aporocidaris milleri,Species,species:Aporocidaris milleri,species
+162684,Antiopella,Genus,genus:Antiopella,genus
+163752,Zenometridae,Family,family:Zenometridae,family
+164811,Demospongiae,Class,class:Demospongiae,class
+165937,Spongosorites siliquaria,Species,species:Spongosorites siliquaria,species
+169106,Pyloderma,Genus,genus:Pyloderma,genus
+169507,Stelodoryx,Genus,genus:Stelodoryx,genus
+171415,Hyalonema (Corynonema),Subgenus,genus:Hyalonema,genus
+171425,Hyalonema (Corynonema) populiferum,Species,species:Hyalonema (Corynonema) populiferum,species
+171508,Hyalonema (Oonema) bianchoratum,Species,species:Hyalonema (Oonema) bianchoratum,species
+171579,Poliopogon,Genus,genus:Poliopogon,genus
+171590,Semperella,Genus,genus:Semperella,genus
+171611,Euryplegma,Genus,genus:Euryplegma,genus
+171623,Tretopleura,Genus,genus:Tretopleura,genus
+171632,Aphrocallistes vastus,Species,species:Aphrocallistes vastus,species
+171634,Heterochone,Genus,genus:Heterochone,genus
+171636,Heterochone calyx,Species,species:Heterochone calyx,species
+171644,Stereochlamis,Genus,genus:Stereochlamis,genus
+171658,Chonelasmatinae,Subfamily,family:Euretidae,family
+171678,Pleurochorium,Genus,genus:Pleurochorium,genus
+171711,Gymnorete,Genus,genus:Gymnorete,genus
+171713,Heterorete,Genus,genus:Heterorete,genus
+171715,Lefroyella,Genus,genus:Lefroyella,genus
+171731,Asceptrulum,Genus,genus:Asceptrulum,genus
+171733,Aspidoscopulia,Genus,genus:Aspidoscopulia,genus
+171758,Farrea occa occa,Subspecies,species:Farrea occa,species
+171779,Lonchiphora,Genus,genus:Lonchiphora,genus
+171808,Psilocalyx wilsoni,Species,species:Psilocalyx wilsoni,species
+171809,Sclerothamnopsis,Genus,genus:Sclerothamnopsis,genus
+171810,Sclerothamnopsis compressa,Species,species:Sclerothamnopsis compressa,species
+171812,Sclerothamnus,Genus,genus:Sclerothamnus,genus
+171834,Lyssacinosida,Order,order:Lyssacinosida,order
+171836,Bolosominae,Subfamily,family:Euplectellidae,family
+171837,Bolosoma,Genus,genus:Bolosoma,genus
+171842,Hyalostylus,Genus,genus:Hyalostylus,genus
+171844,Saccocalyx,Genus,genus:Saccocalyx,genus
+171845,Saccocalyx pedunculatus,Species,species:Saccocalyx pedunculatus,species
+171848,Corbitellinae,Subfamily,family:Euplectellidae,family
+171849,Amphidiscella,Genus,genus:Amphidiscella,genus
+171852,Atlantisella,Genus,genus:Atlantisella,genus
+171854,Corbitella,Genus,genus:Corbitella,genus
+171858,Dictyaulus,Genus,genus:Dictyaulus,genus
+171860,Dictyocalyx,Genus,genus:Dictyocalyx,genus
+171883,Walteria,Genus,genus:Walteria,genus
+171884,Walteria flemmingii,Species,species:Walteria flemmingii,species
+171885,Walteria leuckarti,Species,species:Walteria leuckarti,species
+171888,Euplectellinae,Subfamily,family:Euplectellidae,family
+171932,Placopegma,Genus,genus:Placopegma,genus
+171955,Lophocalyx,Genus,genus:Lophocalyx,genus
+171966,Acanthascus,Genus,genus:Acanthascus,genus
+171972,Acanthascus (Rhabdocalyptus),Subgenus,genus:Acanthascus,genus
+171991,Acanthascus (Staurocalyptus),Subgenus,genus:Acanthascus,genus
+172005,Acanthascus (Staurocalyptus) solidus,Species,species:Acanthascus (Staurocalyptus) solidus,species
+172068,Crateromorpha,Genus,genus:Crateromorpha,genus
+172589,Peribolaster,Genus,genus:Peribolaster,genus
+172639,Ophioleuce,Genus,genus:Ophioleuce,genus
+172963,Bathyphellia australis,Species,species:Bathyphellia australis,species
+173124,Isosicyonis,Genus,genus:Isosicyonis,genus
+173875,Psathyrometra,Genus,genus:Psathyrometra,genus
+174046,Peniagone vitrea,Species,species:Peniagone vitrea,species
+174485,Anuropus,Genus,genus:Anuropus,genus
+174738,Benthocodon,Genus,genus:Benthocodon,genus
+174833,Zonophryxus,Genus,genus:Zonophryxus,genus
+177050,Eurytheneidae,Family,family:Eurytheneidae,family
+177688,Telesto,Genus,genus:Telesto,genus
+177833,Calyptrophora,Genus,genus:Calyptrophora,genus
+178019,Poraniopsis,Genus,genus:Poraniopsis,genus
+178069,Astroceramus,Genus,genus:Astroceramus,genus
+178136,Rosaster,Genus,genus:Rosaster,genus
+178195,Tamaria,Genus,genus:Tamaria,genus
+178680,Dipsacaster,Genus,genus:Dipsacaster,genus
+178776,Ampheraster,Genus,genus:Ampheraster,genus
+179636,Echinothrix,Genus,genus:Echinothrix,genus
+179653,Echinometridae,Family,family:Echinometridae,family
+180729,Scypholanceola,Genus,genus:Scypholanceola,genus
+180861,Shinkailepas,Genus,genus:Shinkailepas,genus
+181385,Cranchia,Genus,genus:Cranchia,genus
+181386,Cranchia scabra,Species,species:Cranchia scabra,species
+181410,Spilocuma,Genus,genus:Spilocuma,genus
+182835,Neobythites,Genus,genus:Neobythites,genus
+183341,Peniagone papillata,Species,species:Peniagone papillata,species
+183494,Articulata,Subclass,class:Crinoidea,class
+184559,Abyssocladia,Genus,genus:Abyssocladia,genus
+196095,Acroporidae,Family,family:Acroporidae,family
+196100,Fungiidae,Family,family:Fungiidae,family
+196143,Epialtidae,Family,family:Epialtidae,family
+196169,Nidaliidae,Family,family:Nidaliidae,family
+196172,Charitometridae,Family,family:Charitometridae,family
+196178,Laganidae,Family,family:Laganidae,family
+196223,Euryalidae,Family,family:Euryalidae,family
+196325,Pleurotomariidae,Family,family:Pleurotomariidae,family
+196537,Erenna cornuta,Species,species:Erenna cornuta,species
+196538,Physophora gilmeri,Species,species:Physophora gilmeri,species
+196675,Craseoa,Genus,genus:Craseoa,genus
+196677,Gymnopraia,Genus,genus:Gymnopraia,genus
+196986,Bathybembix,Genus,genus:Bathybembix,genus
+197392,Propeamussium meridionale,Species,species:Propeamussium meridionale,species
+203834,Montipora,Genus,genus:Montipora,genus
+203850,Calotomus,Genus,genus:Calotomus,genus
+203953,Bathycongrus,Genus,genus:Bathycongrus,genus
+203973,Rexea,Genus,genus:Rexea,genus
+203986,Eleutherobia,Genus,genus:Eleutherobia,genus
+204022,Pycnocraspedum,Genus,genus:Pycnocraspedum,genus
+204051,Pterois,Genus,genus:Pterois,genus
+204083,Parapercis,Genus,genus:Parapercis,genus
+204183,Stethojulis,Genus,genus:Stethojulis,genus
+204195,Euplexaura,Genus,genus:Euplexaura,genus
+204246,Ptereleotris,Genus,genus:Ptereleotris,genus
+204256,Pomacentrus,Genus,genus:Pomacentrus,genus
+204443,Megalasma,Genus,genus:Megalasma,genus
+204769,Pteropsaron,Genus,genus:Pteropsaron,genus
+204781,Ecsenius,Genus,genus:Ecsenius,genus
+204972,Cirrhilabrus,Genus,genus:Cirrhilabrus,genus
+205015,Plectropomus,Genus,genus:Plectropomus,genus
+205127,Calibelemnon,Genus,genus:Calibelemnon,genus
+205227,Oxycheilinus,Genus,genus:Oxycheilinus,genus
+205273,Diomedea,Genus,genus:Diomedea,genus
+205290,Odontanthias,Genus,genus:Odontanthias,genus
+205324,Scleronephthya,Genus,genus:Scleronephthya,genus
+205380,Calliaster,Genus,genus:Calliaster,genus
+205415,Melichthys,Genus,genus:Melichthys,genus
+205418,Hoplolatilus,Genus,genus:Hoplolatilus,genus
+205457,Nemipterus,Genus,genus:Nemipterus,genus
+205464,Astrophiura,Genus,genus:Astrophiura,genus
+205513,Distichopora,Genus,genus:Distichopora,genus
+205515,Pseudochromis,Genus,genus:Pseudochromis,genus
+205649,Haplomacrourus,Genus,genus:Haplomacrourus,genus
+205723,Amphiprion,Genus,genus:Amphiprion,genus
+205753,Tridacna,Genus,genus:Tridacna,genus
+205764,Labropsis,Genus,genus:Labropsis,genus
+205768,Kuronezumia,Genus,genus:Kuronezumia,genus
+205817,Lophiodes,Genus,genus:Lophiodes,genus
+205984,Orphnurgus,Genus,genus:Orphnurgus,genus
+206034,Solanderia,Genus,genus:Solanderia,genus
+206047,Calocarcinus,Genus,genus:Calocarcinus,genus
+206059,Lethrinus,Genus,genus:Lethrinus,genus
+206169,Paracaesio,Genus,genus:Paracaesio,genus
+206192,Brisingaster,Genus,genus:Brisingaster,genus
+206307,Pyramodon,Genus,genus:Pyramodon,genus
+206311,Iniistius,Genus,genus:Iniistius,genus
+206334,Halieutopsis,Genus,genus:Halieutopsis,genus
+206379,Centropyge,Genus,genus:Centropyge,genus
+206458,Hipposcarus,Genus,genus:Hipposcarus,genus
+206485,Porites,Genus,genus:Porites,genus
+206516,Amblyeleotris,Genus,genus:Amblyeleotris,genus
+206565,Rhizopsammia,Genus,genus:Rhizopsammia,genus
+206578,Plectranthias,Genus,genus:Plectranthias,genus
+206596,Phyllidiella,Genus,genus:Phyllidiella,genus
+206650,Halieutaea,Genus,genus:Halieutaea,genus
+206711,Trichonotus,Genus,genus:Trichonotus,genus
+206731,Samariscus,Genus,genus:Samariscus,genus
+206895,Eptatretus,Genus,genus:Eptatretus,genus
+208914,Pseudocheilinus octotaenia,Species,species:Pseudocheilinus octotaenia,species
+208915,Pseudocheilinus hexataenia,Species,species:Pseudocheilinus hexataenia,species
+208917,Pseudocheilinus evanidus,Species,species:Pseudocheilinus evanidus,species
+209219,Scolopsis bilineata,Species,species:Scolopsis bilineata,species
+209373,Cheilodipterus macrodon,Species,species:Cheilodipterus macrodon,species
+210440,Plesionika alcocki,Species,species:Plesionika alcocki,species
+211773,Pygoplites diacanthus,Species,species:Pygoplites diacanthus,species
+211774,Centropyge multispinis,Species,species:Centropyge multispinis,species
+211780,Centropyge bicolor,Species,species:Centropyge bicolor,species
+211787,Apolemichthys trimaculatus,Species,species:Apolemichthys trimaculatus,species
+211793,Genicanthus lamarck,Species,species:Genicanthus lamarck,species
+212047,Sphyraena forsteri,Species,species:Sphyraena forsteri,species
+212049,Sphyraena qenie,Species,species:Sphyraena qenie,species
+212056,Sphyraena obtusata,Species,species:Sphyraena obtusata,species
+212061,Lethrinus lentjan,Species,species:Lethrinus lentjan,species
+212062,Lethrinus miniatus,Species,species:Lethrinus miniatus,species
+212063,Lethrinus harak,Species,species:Lethrinus harak,species
+212066,Lethrinus erythracanthus,Species,species:Lethrinus erythracanthus,species
+212069,Lethrinus olivaceus,Species,species:Lethrinus olivaceus,species
+212071,Lethrinus microdon,Species,species:Lethrinus microdon,species
+212074,Lethrinus erythropterus,Species,species:Lethrinus erythropterus,species
+212076,Lethrinus variegatus,Species,species:Lethrinus variegatus,species
+212077,Lethrinus rubrioperculatus,Species,species:Lethrinus rubrioperculatus,species
+212078,Lethrinus genivittatus,Species,species:Lethrinus genivittatus,species
+212079,Lethrinus xanthochilus,Species,species:Lethrinus xanthochilus,species
+212081,Lethrinus nebulosus,Species,species:Lethrinus nebulosus,species
+212085,Lethrinus obsoletus,Species,species:Lethrinus obsoletus,species
+212207,Thalassoma hebraicum,Species,species:Thalassoma hebraicum,species
+212209,Thalassoma lunare,Species,species:Thalassoma lunare,species
+212211,Thalassoma quinquevittatum,Species,species:Thalassoma quinquevittatum,species
+212216,Thalassoma amblycephalum,Species,species:Thalassoma amblycephalum,species
+212217,Thalassoma hardwicke,Species,species:Thalassoma hardwicke,species
+212242,Amanses scopas,Species,species:Amanses scopas,species
+212256,Albula vulpes,Species,species:Albula vulpes,species
+212544,Etelis coruscans,Species,species:Etelis coruscans,species
+212545,Etelis carbunculus,Species,species:Etelis carbunculus,species
+212546,Aprion virescens,Species,species:Aprion virescens,species
+212549,Anyperodon leucogrammicus,Species,species:Anyperodon leucogrammicus,species
+212783,Amphiprion clarkii,Species,species:Amphiprion clarkii,species
+212797,Chromis nigroanalis,Species,species:Chromis nigroanalis,species
+212798,Chromis opercularis,Species,species:Chromis opercularis,species
+212810,Chromis ternatensis,Species,species:Chromis ternatensis,species
+212811,Chromis viridis,Species,species:Chromis viridis,species
+212812,Chromis atripectoralis,Species,species:Chromis atripectoralis,species
+212815,Chromis cinerascens,Species,species:Chromis cinerascens,species
+212817,Chromis weberi,Species,species:Chromis weberi,species
+212843,Dascyllus aruanus,Species,species:Dascyllus aruanus,species
+212844,Dascyllus reticulatus,Species,species:Dascyllus reticulatus,species
+212846,Dascyllus trimaculatus,Species,species:Dascyllus trimaculatus,species
+212852,Plectroglyphidodon leucozona,Species,species:Plectroglyphidodon leucozona,species
+212855,Plectroglyphidodon dickii,Species,species:Plectroglyphidodon dickii,species
+212859,Plectroglyphidodon johnstonianus,Species,species:Plectroglyphidodon johnstonianus,species
+212862,Abudefduf sparoides,Species,species:Abudefduf sparoides,species
+212879,Abudefduf vaigiensis,Species,species:Abudefduf vaigiensis,species
+212885,Abudefduf bengalensis,Species,species:Abudefduf bengalensis,species
+212964,Pomacentrus sulfureus,Species,species:Pomacentrus sulfureus,species
+212993,Pomacentrus caeruleus,Species,species:Pomacentrus caeruleus,species
+213175,Hyporhamphus dussumieri,Species,species:Hyporhamphus dussumieri,species
+213289,Acanthaster planci,Species,species:Acanthaster planci,species
+213301,Fromia monilis,Species,species:Fromia monilis,species
+213383,Echinometra mathaei,Species,species:Echinometra mathaei,species
+213656,Pterocaesio tile,Species,species:Pterocaesio tile,species
+213657,Pterocaesio digramma,Species,species:Pterocaesio digramma,species
+213662,Pterocaesio chrysozona,Species,species:Pterocaesio chrysozona,species
+214557,Triaenodon obesus,Species,species:Triaenodon obesus,species
+214615,Ophioplinthaca rudis,Species,species:Ophioplinthaca rudis,species
+217337,Carcharhinus amblyrhynchos,Species,species:Carcharhinus amblyrhynchos,species
+217352,Carcharhinus albimarginatus,Species,species:Carcharhinus albimarginatus,species
+217355,Loxodon macrorhinus,Species,species:Loxodon macrorhinus,species
+217356,Negaprion acutidens,Species,species:Negaprion acutidens,species
+217422,Taeniura lymma,Species,species:Taeniura lymma,species
+217452,Sardinops sagax,Species,species:Sardinops sagax,species
+217469,Echidna nebulosa,Species,species:Echidna nebulosa,species
+217502,Gymnothorax javanicus,Species,species:Gymnothorax javanicus,species
+217557,Nettastoma parviceps,Species,species:Nettastoma parviceps,species
+217625,Chanos chanos,Species,species:Chanos chanos,species
+217659,Plotosus lineatus,Species,species:Plotosus lineatus,species
+217778,Nezumia propinqua,Species,species:Nezumia propinqua,species
+217797,Brotula multibarbata,Species,species:Brotula multibarbata,species
+217856,Chaunax penicillatus,Species,species:Chaunax penicillatus,species
+217857,Chaunax umbrinus,Species,species:Chaunax umbrinus,species
+217915,Myripristis kuntee,Species,species:Myripristis kuntee,species
+217927,Myripristis berndti,Species,species:Myripristis berndti,species
+217938,Pristilepis oligolepis,Species,species:Pristilepis oligolepis,species
+217940,Sargocentron caudimaculatum,Species,species:Sargocentron caudimaculatum,species
+217947,Sargocentron diadema,Species,species:Sargocentron diadema,species
+217950,Sargocentron spiniferum,Species,species:Sargocentron spiniferum,species
+217954,Sargocentron tiere,Species,species:Sargocentron tiere,species
+217960,Neocyttus acanthorhynchus,Species,species:Neocyttus acanthorhynchus,species
+217964,Aulostomus chinensis,Species,species:Aulostomus chinensis,species
+217966,Fistularia commersonii,Species,species:Fistularia commersonii,species
+218168,Aethaloperca rogaa,Species,species:Aethaloperca rogaa,species
+218174,Cephalopholis argus,Species,species:Cephalopholis argus,species
+218180,Cephalopholis spiloparaea,Species,species:Cephalopholis spiloparaea,species
+218181,Cephalopholis urodeta,Species,species:Cephalopholis urodeta,species
+218183,Cephalopholis sonnerati,Species,species:Cephalopholis sonnerati,species
+218184,Cephalopholis miniata,Species,species:Cephalopholis miniata,species
+218197,Epinephelus polyphekadion,Species,species:Epinephelus polyphekadion,species
+218200,Epinephelus coioides,Species,species:Epinephelus coioides,species
+218202,Epinephelus macrospilos,Species,species:Epinephelus macrospilos,species
+218204,Epinephelus areolatus,Species,species:Epinephelus areolatus,species
+218205,Epinephelus tauvina,Species,species:Epinephelus tauvina,species
+218206,Epinephelus malabaricus,Species,species:Epinephelus malabaricus,species
+218207,Epinephelus fasciatus,Species,species:Epinephelus fasciatus,species
+218216,Epinephelus rivulatus,Species,species:Epinephelus rivulatus,species
+218218,Epinephelus fuscoguttatus,Species,species:Epinephelus fuscoguttatus,species
+218219,Epinephelus faveatus,Species,species:Epinephelus faveatus,species
+218224,Epinephelus lanceolatus,Species,species:Epinephelus lanceolatus,species
+218228,Epinephelus merra,Species,species:Epinephelus merra,species
+218232,Epinephelus hexagonatus,Species,species:Epinephelus hexagonatus,species
+218237,Epinephelus multinotatus,Species,species:Epinephelus multinotatus,species
+218244,Epinephelus spilotoceps,Species,species:Epinephelus spilotoceps,species
+218252,Epinephelus quoyanus,Species,species:Epinephelus quoyanus,species
+218255,Gracila albomarginata,Species,species:Gracila albomarginata,species
+218260,Plectropomus laevis,Species,species:Plectropomus laevis,species
+218261,Plectropomus leopardus,Species,species:Plectropomus leopardus,species
+218263,Plectropomus areolatus,Species,species:Plectropomus areolatus,species
+218267,Plectropomus maculatus,Species,species:Plectropomus maculatus,species
+218275,Pseudanthias cooperi,Species,species:Pseudanthias cooperi,species
+218278,Pseudanthias squamipinnis,Species,species:Pseudanthias squamipinnis,species
+218304,Variola louti,Species,species:Variola louti,species
+218305,Variola albimarginata,Species,species:Variola albimarginata,species
+218350,Terapon jarbua,Species,species:Terapon jarbua,species
+218360,Priacanthus hamrur,Species,species:Priacanthus hamrur,species
+218361,Priacanthus blochii,Species,species:Priacanthus blochii,species
+218374,Hoplolatilus cuniculus,Species,species:Hoplolatilus cuniculus,species
+218377,Malacanthus latovittatus,Species,species:Malacanthus latovittatus,species
+218378,Malacanthus brevirostris,Species,species:Malacanthus brevirostris,species
+218383,Alepes vari,Species,species:Alepes vari,species
+218384,Atule mate,Species,species:Atule mate,species
+218411,Caranx papuensis,Species,species:Caranx papuensis,species
+218414,Caranx ignobilis,Species,species:Caranx ignobilis,species
+218419,Caranx melampygus,Species,species:Caranx melampygus,species
+218427,Decapterus russelli,Species,species:Decapterus russelli,species
+218429,Gnathanodon speciosus,Species,species:Gnathanodon speciosus,species
+218431,Parastromateus niger,Species,species:Parastromateus niger,species
+218432,Scomberoides commersonnianus,Species,species:Scomberoides commersonnianus,species
+218434,Scomberoides lysan,Species,species:Scomberoides lysan,species
+218438,Seriolina nigrofasciata,Species,species:Seriolina nigrofasciata,species
+218440,Trachinotus baillonii,Species,species:Trachinotus baillonii,species
+218468,Aphareus rutilans,Species,species:Aphareus rutilans,species
+218470,Aphareus furca,Species,species:Aphareus furca,species
+218473,Lutjanus russellii,Species,species:Lutjanus russellii,species
+218474,Lutjanus monostigma,Species,species:Lutjanus monostigma,species
+218475,Lutjanus fulvus,Species,species:Lutjanus fulvus,species
+218479,Lutjanus bohar,Species,species:Lutjanus bohar,species
+218480,Lutjanus gibbus,Species,species:Lutjanus gibbus,species
+218481,Lutjanus malabaricus,Species,species:Lutjanus malabaricus,species
+218482,Lutjanus kasmira,Species,species:Lutjanus kasmira,species
+218483,Lutjanus vitta,Species,species:Lutjanus vitta,species
+218485,Lutjanus lemniscatus,Species,species:Lutjanus lemniscatus,species
+218490,Lutjanus fulviflamma,Species,species:Lutjanus fulviflamma,species
+218494,Lutjanus rivulatus,Species,species:Lutjanus rivulatus,species
+218495,Lutjanus lutjanus,Species,species:Lutjanus lutjanus,species
+218497,Lutjanus quinquelineatus,Species,species:Lutjanus quinquelineatus,species
+218499,Lutjanus sebae,Species,species:Lutjanus sebae,species
+218500,Macolor macularis,Species,species:Macolor macularis,species
+218501,Macolor niger,Species,species:Macolor niger,species
+218510,Pristipomoides argyrogrammicus,Species,species:Pristipomoides argyrogrammicus,species
+218512,Pristipomoides auricilla,Species,species:Pristipomoides auricilla,species
+218514,Pristipomoides zonatus,Species,species:Pristipomoides zonatus,species
+218536,Diagramma pictum,Species,species:Diagramma pictum,species
+218539,Plectorhinchus gibbosus,Species,species:Plectorhinchus gibbosus,species
+218545,Plectorhinchus vittatus,Species,species:Plectorhinchus vittatus,species
+218549,Plectorhinchus flavomaculatus,Species,species:Plectorhinchus flavomaculatus,species
+218574,Gnathodentex aureolineatus,Species,species:Gnathodentex aureolineatus,species
+218579,Gymnocranius grandoculis,Species,species:Gymnocranius grandoculis,species
+218584,Monotaxis grandoculis,Species,species:Monotaxis grandoculis,species
+218590,Argyrops spinifer,Species,species:Argyrops spinifer,species
+218647,Mulloidichthys flavolineatus,Species,species:Mulloidichthys flavolineatus,species
+218648,Mulloidichthys vanicolensis,Species,species:Mulloidichthys vanicolensis,species
+218656,Parupeneus pleurostigma,Species,species:Parupeneus pleurostigma,species
+218658,Parupeneus indicus,Species,species:Parupeneus indicus,species
+218660,Parupeneus barberinus,Species,species:Parupeneus barberinus,species
+218665,Parupeneus cyclostomus,Species,species:Parupeneus cyclostomus,species
+218689,Upeneus tragula,Species,species:Upeneus tragula,species
+218700,Pempheris oualensis,Species,species:Pempheris oualensis,species
+218704,Pempheris adusta,Species,species:Pempheris adusta,species
+218706,Kyphosus vaigiensis,Species,species:Kyphosus vaigiensis,species
+218707,Kyphosus bigibbus,Species,species:Kyphosus bigibbus,species
+218708,Kyphosus cinerascens,Species,species:Kyphosus cinerascens,species
+218710,Platax teira,Species,species:Platax teira,species
+218713,Platax batavianus,Species,species:Platax batavianus,species
+218717,Chaetodon ulietensis,Species,species:Chaetodon ulietensis,species
+218719,Chaetodon trifascialis,Species,species:Chaetodon trifascialis,species
+218722,Chaetodon guttatissimus,Species,species:Chaetodon guttatissimus,species
+218725,Chaetodon oxycephalus,Species,species:Chaetodon oxycephalus,species
+218726,Chaetodon falcula,Species,species:Chaetodon falcula,species
+218730,Chaetodon auriga,Species,species:Chaetodon auriga,species
+218731,Chaetodon madagaskariensis,Species,species:Chaetodon madagaskariensis,species
+218733,Chaetodon lunula,Species,species:Chaetodon lunula,species
+218734,Chaetodon lineolatus,Species,species:Chaetodon lineolatus,species
+218735,Chaetodon bennetti,Species,species:Chaetodon bennetti,species
+218738,Chaetodon kleinii,Species,species:Chaetodon kleinii,species
+218740,Chaetodon speculum,Species,species:Chaetodon speculum,species
+218741,Chaetodon trifasciatus,Species,species:Chaetodon trifasciatus,species
+218743,Chaetodon melannotus,Species,species:Chaetodon melannotus,species
+218744,Chaetodon citrinellus,Species,species:Chaetodon citrinellus,species
+218749,Chaetodon selene,Species,species:Chaetodon selene,species
+218752,Chaetodon meyeri,Species,species:Chaetodon meyeri,species
+218753,Chaetodon unimaculatus,Species,species:Chaetodon unimaculatus,species
+218759,Forcipiger longirostris,Species,species:Forcipiger longirostris,species
+218760,Forcipiger flavissimus,Species,species:Forcipiger flavissimus,species
+218762,Hemitaurichthys zoster,Species,species:Hemitaurichthys zoster,species
+218764,Heniochus monoceros,Species,species:Heniochus monoceros,species
+218765,Heniochus acuminatus,Species,species:Heniochus acuminatus,species
+218766,Heniochus singularius,Species,species:Heniochus singularius,species
+218779,Amblyglyphidodon leucogaster,Species,species:Amblyglyphidodon leucogaster,species
+218783,Chrysiptera glauca,Species,species:Chrysiptera glauca,species
+218784,Chrysiptera biocellata,Species,species:Chrysiptera biocellata,species
+218833,Neoglyphidodon melas,Species,species:Neoglyphidodon melas,species
+218837,Neopomacentrus azysron,Species,species:Neopomacentrus azysron,species
+218847,Stegastes albifasciatus,Species,species:Stegastes albifasciatus,species
+218849,Stegastes nigricans,Species,species:Stegastes nigricans,species
+218853,Cirrhitichthys oxycephalus,Species,species:Cirrhitichthys oxycephalus,species
+218854,Cirrhitichthys falco,Species,species:Cirrhitichthys falco,species
+218855,Cirrhitichthys aprinus,Species,species:Cirrhitichthys aprinus,species
+218864,Cyprinocirrhites polyactis,Species,species:Cyprinocirrhites polyactis,species
+218866,Paracirrhites arcatus,Species,species:Paracirrhites arcatus,species
+218867,Paracirrhites forsteri,Species,species:Paracirrhites forsteri,species
+218916,Anampses geographicus,Species,species:Anampses geographicus,species
+218918,Anampses twistii,Species,species:Anampses twistii,species
+218920,Anampses caeruleopunctatus,Species,species:Anampses caeruleopunctatus,species
+218921,Anampses lineatus,Species,species:Anampses lineatus,species
+218923,Anampses meleagrides,Species,species:Anampses meleagrides,species
+218931,Bodianus diana,Species,species:Bodianus diana,species
+218932,Bodianus bilunulatus,Species,species:Bodianus bilunulatus,species
+218933,Bodianus axillaris,Species,species:Bodianus axillaris,species
+218940,Cheilinus fasciatus,Species,species:Cheilinus fasciatus,species
+218941,Cheilinus chlorourus,Species,species:Cheilinus chlorourus,species
+218944,Cheilinus trilobatus,Species,species:Cheilinus trilobatus,species
+218945,Cheilinus undulatus,Species,species:Cheilinus undulatus,species
+218947,Cheilinus oxycephalus,Species,species:Cheilinus oxycephalus,species
+218948,Cheilio inermis,Species,species:Cheilio inermis,species
+218951,Choerodon schoenleinii,Species,species:Choerodon schoenleinii,species
+218954,Cirrhilabrus exquisitus,Species,species:Cirrhilabrus exquisitus,species
+218957,Coris aygula,Species,species:Coris aygula,species
+218959,Coris caudimacula,Species,species:Coris caudimacula,species
+218960,Coris gaimard,Species,species:Coris gaimard,species
+218972,Epibulus insidiator,Species,species:Epibulus insidiator,species
+218975,Gomphosus varius,Species,species:Gomphosus varius,species
+218976,Gomphosus caeruleus,Species,species:Gomphosus caeruleus,species
+218979,Halichoeres zeylonicus,Species,species:Halichoeres zeylonicus,species
+218984,Halichoeres cosmetus,Species,species:Halichoeres cosmetus,species
+218985,Halichoeres hortulanus,Species,species:Halichoeres hortulanus,species
+218986,Halichoeres nebulosus,Species,species:Halichoeres nebulosus,species
+218990,Halichoeres scapularis,Species,species:Halichoeres scapularis,species
+218991,Halichoeres marginatus,Species,species:Halichoeres marginatus,species
+218995,Halichoeres nigrescens,Species,species:Halichoeres nigrescens,species
+218998,Hemigymnus melapterus,Species,species:Hemigymnus melapterus,species
+218999,Hemigymnus fasciatus,Species,species:Hemigymnus fasciatus,species
+219001,Hologymnosus doliatus,Species,species:Hologymnosus doliatus,species
+219003,Hologymnosus annulatus,Species,species:Hologymnosus annulatus,species
+219004,Iniistius pavo,Species,species:Iniistius pavo,species
+219013,Labrichthys unilineatus,Species,species:Labrichthys unilineatus,species
+219014,Labroides dimidiatus,Species,species:Labroides dimidiatus,species
+219015,Labroides bicolor,Species,species:Labroides bicolor,species
+219016,Labropsis xanthonota,Species,species:Labropsis xanthonota,species
+219028,Macropharyngodon meleagris,Species,species:Macropharyngodon meleagris,species
+219035,Novaculichthys taeniourus,Species,species:Novaculichthys taeniourus,species
+219039,Oxycheilinus bimaculatus,Species,species:Oxycheilinus bimaculatus,species
+219046,Pseudodax moluccanus,Species,species:Pseudodax moluccanus,species
+219052,Pteragogus flagellifer,Species,species:Pteragogus flagellifer,species
+219058,Stethojulis albovittata,Species,species:Stethojulis albovittata,species
+219061,Stethojulis strigiventer,Species,species:Stethojulis strigiventer,species
+219063,Stethojulis interrupta,Species,species:Stethojulis interrupta,species
+219074,Bolbometopon muricatum,Species,species:Bolbometopon muricatum,species
+219076,Calotomus carolinus,Species,species:Calotomus carolinus,species
+219080,Chlorurus capistratoides,Species,species:Chlorurus capistratoides,species
+219082,Chlorurus sordidus,Species,species:Chlorurus sordidus,species
+219086,Chlorurus strongylocephalus,Species,species:Chlorurus strongylocephalus,species
+219090,Hipposcarus harid,Species,species:Hipposcarus harid,species
+219091,Leptoscarus vaigiensis,Species,species:Leptoscarus vaigiensis,species
+219093,Scarus prasiognathos,Species,species:Scarus prasiognathos,species
+219098,Scarus tricolor,Species,species:Scarus tricolor,species
+219110,Scarus caudofasciatus,Species,species:Scarus caudofasciatus,species
+219111,Scarus oviceps,Species,species:Scarus oviceps,species
+219113,Scarus frenatus,Species,species:Scarus frenatus,species
+219114,Scarus scaber,Species,species:Scarus scaber,species
+219124,Scarus rubroviolaceus,Species,species:Scarus rubroviolaceus,species
+219125,Scarus psittacus,Species,species:Scarus psittacus,species
+219127,Scarus ghobban,Species,species:Scarus ghobban,species
+219129,Scarus niger,Species,species:Scarus niger,species
+219144,Parapercis xanthozona,Species,species:Parapercis xanthozona,species
+219154,Parapercis nebulosa,Species,species:Parapercis nebulosa,species
+219159,Parapercis hexophtalma,Species,species:Parapercis hexophtalma,species
+219242,Aspidontus taeniatus,Species,species:Aspidontus taeniatus,species
+219334,Plagiotremus rhinorhynchos,Species,species:Plagiotremus rhinorhynchos,species
+219335,Plagiotremus tapeinosoma,Species,species:Plagiotremus tapeinosoma,species
+219599,Valenciennea strigata,Species,species:Valenciennea strigata,species
+219608,Gunnellichthys curiosus,Species,species:Gunnellichthys curiosus,species
+219616,Ptereleotris microlepis,Species,species:Ptereleotris microlepis,species
+219617,Ptereleotris heteroptera,Species,species:Ptereleotris heteroptera,species
+219620,Ptereleotris grammica,Species,species:Ptereleotris grammica,species
+219621,Ptereleotris monoptera,Species,species:Ptereleotris monoptera,species
+219622,Ptereleotris evides,Species,species:Ptereleotris evides,species
+219624,Acanthurus leucopareius,Species,species:Acanthurus leucopareius,species
+219625,Acanthurus olivaceus,Species,species:Acanthurus olivaceus,species
+219626,Acanthurus nigricauda,Species,species:Acanthurus nigricauda,species
+219628,Acanthurus leucosternon,Species,species:Acanthurus leucosternon,species
+219629,Acanthurus leucocheilus,Species,species:Acanthurus leucocheilus,species
+219630,Acanthurus triostegus,Species,species:Acanthurus triostegus,species
+219632,Acanthurus tennentii,Species,species:Acanthurus tennentii,species
+219634,Acanthurus xanthopterus,Species,species:Acanthurus xanthopterus,species
+219637,Acanthurus bariene,Species,species:Acanthurus bariene,species
+219638,Acanthurus nigricans,Species,species:Acanthurus nigricans,species
+219640,Acanthurus nigrofuscus,Species,species:Acanthurus nigrofuscus,species
+219641,Acanthurus dussumieri,Species,species:Acanthurus dussumieri,species
+219646,Acanthurus thompsoni,Species,species:Acanthurus thompsoni,species
+219648,Acanthurus pyroferus,Species,species:Acanthurus pyroferus,species
+219651,Acanthurus mata,Species,species:Acanthurus mata,species
+219655,Ctenochaetus binotatus,Species,species:Ctenochaetus binotatus,species
+219659,Ctenochaetus striatus,Species,species:Ctenochaetus striatus,species
+219664,Naso brachycentron,Species,species:Naso brachycentron,species
+219665,Naso lituratus,Species,species:Naso lituratus,species
+219666,Naso fageni,Species,species:Naso fageni,species
+219667,Naso hexacanthus,Species,species:Naso hexacanthus,species
+219668,Naso unicornis,Species,species:Naso unicornis,species
+219670,Naso thynnoides,Species,species:Naso thynnoides,species
+219671,Naso brevirostris,Species,species:Naso brevirostris,species
+219672,Naso vlamingii,Species,species:Naso vlamingii,species
+219673,Naso annulatus,Species,species:Naso annulatus,species
+219679,Zebrasoma scopas,Species,species:Zebrasoma scopas,species
+219683,Zebrasoma flavescens,Species,species:Zebrasoma flavescens,species
+219686,Siganus argenteus,Species,species:Siganus argenteus,species
+219692,Siganus stellatus,Species,species:Siganus stellatus,species
+219712,Gymnosarda unicolor,Species,species:Gymnosarda unicolor,species
+219713,Sarda orientalis,Species,species:Sarda orientalis,species
+219860,Symphurus strictus,Species,species:Symphurus strictus,species
+219869,Paratriacanthodes retrospinis,Species,species:Paratriacanthodes retrospinis,species
+219873,Abalistes stellatus,Species,species:Abalistes stellatus,species
+219874,Balistapus undulatus,Species,species:Balistapus undulatus,species
+219875,Balistoides viridescens,Species,species:Balistoides viridescens,species
+219876,Balistoides conspicillum,Species,species:Balistoides conspicillum,species
+219879,Melichthys vidua,Species,species:Melichthys vidua,species
+219881,Melichthys niger,Species,species:Melichthys niger,species
+219882,Melichthys indicus,Species,species:Melichthys indicus,species
+219883,Odonus niger,Species,species:Odonus niger,species
+219884,Pseudobalistes flavimarginatus,Species,species:Pseudobalistes flavimarginatus,species
+219885,Pseudobalistes fuscus,Species,species:Pseudobalistes fuscus,species
+219886,Rhinecanthus rectangulus,Species,species:Rhinecanthus rectangulus,species
+219890,Rhinecanthus aculeatus,Species,species:Rhinecanthus aculeatus,species
+219894,Sufflamen bursa,Species,species:Sufflamen bursa,species
+219897,Xanthichthys auromarginatus,Species,species:Xanthichthys auromarginatus,species
+219905,Ostracion meleagris,Species,species:Ostracion meleagris,species
+219921,Arothron nigropunctatus,Species,species:Arothron nigropunctatus,species
+219922,Arothron caeruleopunctatus,Species,species:Arothron caeruleopunctatus,species
+219925,Arothron hispidus,Species,species:Arothron hispidus,species
+219928,Arothron stellatus,Species,species:Arothron stellatus,species
+219936,Canthigaster coronata,Species,species:Canthigaster coronata,species
+219937,Canthigaster rivulata,Species,species:Canthigaster rivulata,species
+219938,Canthigaster bennetti,Species,species:Canthigaster bennetti,species
+219947,Canthigaster valentini,Species,species:Canthigaster valentini,species
+219954,Lagocephalus sceleratus,Species,species:Lagocephalus sceleratus,species
+219957,Lagocephalus lunaris,Species,species:Lagocephalus lunaris,species
+219964,Chilomycterus reticulatus,Species,species:Chilomycterus reticulatus,species
+219991,Caesio lunaris,Species,species:Caesio lunaris,species
+219994,Caesio xanthonota,Species,species:Caesio xanthonota,species
+219995,Caesio caerulaurea,Species,species:Caesio caerulaurea,species
+219996,Caesio teres,Species,species:Caesio teres,species
+220001,Pomacanthus imperator,Species,species:Pomacanthus imperator,species
+220003,Pomacanthus semicirculatus,Species,species:Pomacanthus semicirculatus,species
+220030,Nebrius ferrugineus,Species,species:Nebrius ferrugineus,species
+220055,Cantherhines fronticinctus,Species,species:Cantherhines fronticinctus,species
+220058,Cantherhines pardalis,Species,species:Cantherhines pardalis,species
+220063,Oxymonacanthus longirostris,Species,species:Oxymonacanthus longirostris,species
+220072,Pervagor janthinosoma,Species,species:Pervagor janthinosoma,species
+220083,Zanclus cornutus,Species,species:Zanclus cornutus,species
+220089,Plesiobatis daviesi,Species,species:Plesiobatis daviesi,species
+221130,Pennatula murrayi,Species,species:Pennatula murrayi,species
+221144,Brisingaster robillardi,Species,species:Brisingaster robillardi,species
+221212,Ptychogena hyperborea,Species,species:Ptychogena hyperborea,species
+221237,Crossota alba,Species,species:Crossota alba,species
+221243,Solmissus marshalli,Species,species:Solmissus marshalli,species
+221387,Meadia abyssalis,Species,species:Meadia abyssalis,species
+221388,Synaphobranchus brevidorsalis,Species,species:Synaphobranchus brevidorsalis,species
+221394,Bathypterois atricolor,Species,species:Bathypterois atricolor,species
+221420,Taractichthys steindachneri,Species,species:Taractichthys steindachneri,species
+221455,Hexatrygon bickelli,Species,species:Hexatrygon bickelli,species
+221514,Squalogadus modificatus,Species,species:Squalogadus modificatus,species
+224426,Clio andreae,Species,species:Clio andreae,species
+224570,Caenogastropoda,Subclass,class:Gastropoda,class
+226344,Boreomysis (Boreomysis) californica,Species,species:Boreomysis (Boreomysis) californica,species
+231637,Latrunculia (Latrunculia),Subgenus,genus:Latrunculia,genus
+231787,Akashiwo,Genus,genus:Akashiwo,genus
+233983,Myzostomida,Order,order:Myzostomida,order
+234107,Chaetodon sedentarius,Species,species:Chaetodon sedentarius,species
+234519,Liparidae,Family,family:Liparidae,family
+234573,Lycodapus,Genus,genus:Lycodapus,genus
+235265,Laqueus,Genus,genus:Laqueus,genus
+235590,Laqueus erythraeus,Species,species:Laqueus erythraeus,species
+236134,Albatrossia,Genus,genus:Albatrossia,genus
+236135,Albatrossia pectoralis,Species,species:Albatrossia pectoralis,species
+236591,Streetsia,Genus,genus:Streetsia,genus
+236595,Paraphronima,Genus,genus:Paraphronima,genus
+238008,Thalassocalycida,Order,order:Thalassocalycida,order
+238010,Thalassocalyce,Genus,genus:Thalassocalyce,genus
+238741,Grimalditeuthis,Genus,genus:Grimalditeuthis,genus
+238742,Grimalditeuthis bonplandii,Species,species:Grimalditeuthis bonplandii,species
+238752,Planctoteuthis,Genus,genus:Planctoteuthis,genus
+240745,Ophiodon elongatus,Species,species:Ophiodon elongatus,species
+240747,Strongylocentrotus purpuratus,Species,species:Strongylocentrotus purpuratus,species
+240764,Pycnopodia helianthoides,Species,species:Pycnopodia helianthoides,species
+241373,Apostichopus,Genus,genus:Apostichopus,genus
+241882,Holothuria (Vaneyothuria) zacae,Species,species:Holothuria (Vaneyothuria) zacae,species
+241954,Pannychia moseleyi,Species,species:Pannychia moseleyi,species
+242113,Endoxocrinus,Genus,genus:Endoxocrinus,genus
+242159,Evoplosoma forcipifera,Species,species:Evoplosoma forcipifera,species
+242160,Mediaster aequalis,Species,species:Mediaster aequalis,species
+242196,Euryalida,Order,order:Euryalida,order
+242444,Astroceras,Genus,genus:Astroceras,genus
+243097,Asteronyx longifissus,Species,species:Asteronyx longifissus,species
+243098,Asteronyx luzonicus,Species,species:Asteronyx luzonicus,species
+243169,Astrochele laevis,Species,species:Astrochele laevis,species
+243262,Gorgonocephalus dolichodactylus,Species,species:Gorgonocephalus dolichodactylus,species
+243708,Ophioleuce brevispinum,Species,species:Ophioleuce brevispinum,species
+243959,Ophioplinthaca clothilde,Species,species:Ophioplinthaca clothilde,species
+243962,Ophioplinthaca defensor,Species,species:Ophioplinthaca defensor,species
+244256,Ophiura aequalis,Species,species:Ophiura aequalis,species
+244369,Stegophiura ponderosa,Species,species:Stegophiura ponderosa,species
+246160,Acanthacaris tenuimana,Species,species:Acanthacaris tenuimana,species
+246244,Calocarides quinqueseriatus,Species,species:Calocarides quinqueseriatus,species
+246256,Ciliopagurus,Genus,genus:Ciliopagurus,genus
+246545,Paralomis birsteini,Species,species:Paralomis birsteini,species
+246674,Hyocrinida,Order,order:Hyocrinida,order
+248361,Acanthamunnopsis,Genus,genus:Acanthamunnopsis,genus
+248995,Munnicope,Genus,genus:Munnicope,genus
+249149,Paropsurus,Genus,genus:Paropsurus,genus
+249262,Rectisura,Genus,genus:Rectisura,genus
+249481,Zeuxokoma,Genus,genus:Zeuxokoma,genus
+249571,Megalodicopia,Genus,genus:Megalodicopia,genus
+250311,Clavelina huntsmani,Species,species:Clavelina huntsmani,species
+250404,Culeolus recumbens,Species,species:Culeolus recumbens,species
+250823,Megalodicopia hians,Species,species:Megalodicopia hians,species
+254363,Stenobrachius leucopsarus,Species,species:Stenobrachius leucopsarus,species
+254393,Parophrys vetulus,Species,species:Parophrys vetulus,species
+254505,Bathyagonus nigripinnis,Species,species:Bathyagonus nigripinnis,species
+254549,Careproctus melanurus,Species,species:Careproctus melanurus,species
+254579,Lumpenus sagitta,Species,species:Lumpenus sagitta,species
+254592,Lycenchelys crotalinus,Species,species:Lycenchelys crotalinus,species
+254595,Lycodes brevipes,Species,species:Lycodes brevipes,species
+254597,Lycodes diapterus,Species,species:Lycodes diapterus,species
+254772,Myxoderma,Genus,genus:Myxoderma,genus
+254794,Gilbertaster,Genus,genus:Gilbertaster,genus
+254812,Circeaster sandrae,Species,species:Circeaster sandrae,species
+254813,Circeaster pullus,Species,species:Circeaster pullus,species
+254837,Zoroaster ophiurus,Species,species:Zoroaster ophiurus,species
+254843,Rathbunaster,Genus,genus:Rathbunaster,genus
+254844,Rathbunaster californicus,Species,species:Rathbunaster californicus,species
+254848,Coronaster halicepus,Species,species:Coronaster halicepus,species
+254862,Novodinia pacifica,Species,species:Novodinia pacifica,species
+254888,Gilbertaster anacanthus,Species,species:Gilbertaster anacanthus,species
+254890,Hippasteria californica,Species,species:Hippasteria californica,species
+254894,Hippasteria imperialis,Species,species:Hippasteria imperialis,species
+255003,Zalophus californianus,Species,species:Zalophus californianus,species
+255036,Phoca vitulina richardii,Subspecies,species:Phoca vitulina,species
+255062,Stylasterias forreri,Species,species:Stylasterias forreri,species
+255065,Tarsastrocles,Genus,genus:Tarsastrocles,genus
+255066,Tarsastrocles verrilli,Species,species:Tarsastrocles verrilli,species
+255084,Myxoderma platyacanthum,Species,species:Myxoderma platyacanthum,species
+255087,Myxoderma sacculatum,Species,species:Myxoderma sacculatum,species
+258461,Torquaratoridae,Family,family:Torquaratoridae,family
+258647,Acanthamunnopsis milleri,Species,species:Acanthamunnopsis milleri,species
+261959,Paropsurus giganteus,Species,species:Paropsurus giganteus,species
+263978,Vanhoeffenura pulchra,Species,species:Vanhoeffenura pulchra,species
+264856,Bathyctenidae,Family,family:Bathyctenidae,family
+264871,Tjalfiellidae,Family,family:Tjalfiellidae,family
+264997,Lyrocteis,Genus,genus:Lyrocteis,genus
+265005,Oasisia,Genus,genus:Oasisia,genus
+265008,Osedax,Genus,genus:Osedax,genus
+265037,Tjalfiella,Genus,genus:Tjalfiella,genus
+265150,Beroe abyssicola,Species,species:Beroe abyssicola,species
+265827,Thalassocalyce inconstans,Species,species:Thalassocalyce inconstans,species
+265828,Bathocyroe fosteri,Species,species:Bathocyroe fosteri,species
+265954,Kiyohimea usagi,Species,species:Kiyohimea usagi,species
+265955,Lampocteis cruentiventer,Species,species:Lampocteis cruentiventer,species
+265979,Osedax frankpressi,Species,species:Osedax frankpressi,species
+266010,Riftia pachyptila,Species,species:Riftia pachyptila,species
+266961,Cladopathidae,Family,family:Cladopathidae,family
+266964,Schizopathidae,Family,family:Schizopathidae,family
+267045,Etmopteridae,Family,family:Etmopteridae,family
+267047,Somniosidae,Family,family:Somniosidae,family
+267127,Lycodinae,Subfamily,family:Zoarcidae,family
+267184,Abyssopathes,Genus,genus:Abyssopathes,genus
+267186,Acanthopathes,Genus,genus:Acanthopathes,genus
+267189,Acanthoptilum,Genus,genus:Acanthoptilum,genus
+267233,Antipathella,Genus,genus:Antipathella,genus
+267263,Bellonella,Genus,genus:Bellonella,genus
+267273,Botrucnidifer,Genus,genus:Botrucnidifer,genus
+267316,Chrysopathes,Genus,genus:Chrysopathes,genus
+267357,Cupressopathes,Genus,genus:Cupressopathes,genus
+267376,Dendropathes,Genus,genus:Dendropathes,genus
+267397,Dofleinia,Genus,genus:Dofleinia,genus
+267398,Dromalia,Genus,genus:Dromalia,genus
+267431,Exocoelactis,Genus,genus:Exocoelactis,genus
+267466,Halcurias,Genus,genus:Halcurias,genus
+267484,Hexapathes,Genus,genus:Hexapathes,genus
+267553,Lillipathes,Genus,genus:Lillipathes,genus
+267578,Marianactis,Genus,genus:Marianactis,genus
+267656,Orstomisis,Genus,genus:Orstomisis,genus
+267700,Parastenella,Genus,genus:Parastenella,genus
+267706,Parisis,Genus,genus:Parisis,genus
+267758,Polymyces,Genus,genus:Polymyces,genus
+267759,Polyorchis,Genus,genus:Polyorchis,genus
+267770,Pseudoanthomastus,Genus,genus:Pseudoanthomastus,genus
+267795,Ptilosarcus,Genus,genus:Ptilosarcus,genus
+267835,Sibogagorgia,Genus,genus:Sibogagorgia,genus
+267854,Stauropathes,Genus,genus:Stauropathes,genus
+267907,Thermopalia,Genus,genus:Thermopalia,genus
+267926,Trissopathes,Genus,genus:Trissopathes,genus
+267934,Tylopathes,Genus,genus:Tylopathes,genus
+267936,Umbellapathes,Genus,genus:Umbellapathes,genus
+267946,Victorgorgia,Genus,genus:Victorgorgia,genus
+268530,Bembradium,Genus,genus:Bembradium,genus
+268685,Cephalurus,Genus,genus:Cephalurus,genus
+268809,Coelorinchus,Genus,genus:Coelorinchus,genus
+268935,Cyttomimus,Genus,genus:Cyttomimus,genus
+269061,Emblemariopsis,Genus,genus:Emblemariopsis,genus
+269264,Grammatonotus,Genus,genus:Grammatonotus,genus
+269412,Hollardia,Genus,genus:Hollardia,genus
+269456,Hypoplectrus,Genus,genus:Hypoplectrus,genus
+269476,Icelinus,Genus,genus:Icelinus,genus
+269678,Leucicorus,Genus,genus:Leucicorus,genus
+270136,Osteodiscus,Genus,genus:Osteodiscus,genus
+270184,Parabothus,Genus,genus:Parabothus,genus
+270275,Paraulopus,Genus,genus:Paraulopus,genus
+270310,Parvilux,Genus,genus:Parvilux,genus
+270573,Pseudobathylagus,Genus,genus:Pseudobathylagus,genus
+270859,Sebastolobus,Genus,genus:Sebastolobus,genus
+270919,Sladenia,Genus,genus:Sladenia,genus
+270921,Snyderidia,Genus,genus:Snyderidia,genus
+271040,Tarletonbeania,Genus,genus:Tarletonbeania,genus
+271228,Xeneretmus,Genus,genus:Xeneretmus,genus
+271270,Zalembius,Genus,genus:Zalembius,genus
+271342,Apristurus kampae,Species,species:Apristurus kampae,species
+271406,Hydrolagus colliei,Species,species:Hydrolagus colliei,species
+271418,Hydrolagus trolli,Species,species:Hydrolagus trolli,species
+271503,Bathyraja abyssicola,Species,species:Bathyraja abyssicola,species
+271536,Bathyraja spinosissima,Species,species:Bathyraja spinosissima,species
+271538,Bathyraja trachura,Species,species:Bathyraja trachura,species
+271654,Somniosus pacificus,Species,species:Somniosus pacificus,species
+271656,Echinorhinus cookei,Species,species:Echinorhinus cookei,species
+271746,Conger oligoporus,Species,species:Conger oligoporus,species
+271755,Gnathophis cinctus,Species,species:Gnathophis cinctus,species
+271824,Gymnothorax berndti,Species,species:Gymnothorax berndti,species
+271843,Gymnothorax kidako,Species,species:Gymnothorax kidako,species
+271889,Gymnothorax thyrsoideus,Species,species:Gymnothorax thyrsoideus,species
+271896,Muraena argus,Species,species:Muraena argus,species
+271922,Venefica tentaculata,Species,species:Venefica tentaculata,species
+271952,Ophichthus frontalis,Species,species:Ophichthus frontalis,species
+271959,Ophichthus kunaloa,Species,species:Ophichthus kunaloa,species
+272026,Ijimaia plicatellus,Species,species:Ijimaia plicatellus,species
+272040,Anotopterus nikparini,Species,species:Anotopterus nikparini,species
+272061,Chlorophthalmus proridens,Species,species:Chlorophthalmus proridens,species
+272075,Bathypterois pectinatus,Species,species:Bathypterois pectinatus,species
+272130,Synodus lacertinus,Species,species:Synodus lacertinus,species
+272146,Tylosurus gavialoides,Species,species:Tylosurus gavialoides,species
+272225,Hoplostethus crassispinus,Species,species:Hoplostethus crassispinus,species
+272290,Bregmaceros bathymaster,Species,species:Bregmaceros bathymaster,species
+272313,Coryphaenoides acrolepis,Species,species:Coryphaenoides acrolepis,species
+272323,Coryphaenoides capito,Species,species:Coryphaenoides capito,species
+272326,Coryphaenoides cinereus,Species,species:Coryphaenoides cinereus,species
+272331,Coryphaenoides filifer,Species,species:Coryphaenoides filifer,species
+272335,Coryphaenoides longicirrhus,Species,species:Coryphaenoides longicirrhus,species
+272336,Coryphaenoides longifilis,Species,species:Coryphaenoides longifilis,species
+272358,Coryphaenoides yaquinae,Species,species:Coryphaenoides yaquinae,species
+272366,Gadomus melanopterus,Species,species:Gadomus melanopterus,species
+272390,Malacocephalus boretzi,Species,species:Malacocephalus boretzi,species
+272416,Nezumia liolepis,Species,species:Nezumia liolepis,species
+272421,Nezumia obliquata,Species,species:Nezumia obliquata,species
+272428,Nezumia stelgidolepis,Species,species:Nezumia stelgidolepis,species
+272458,Merluccius productus,Species,species:Merluccius productus,species
+272460,Antimora microlepis,Species,species:Antimora microlepis,species
+272464,Gadella jordani,Species,species:Gadella jordani,species
+272478,Laemonema rhodochir,Species,species:Laemonema rhodochir,species
+272504,Physiculus nematopus,Species,species:Physiculus nematopus,species
+272510,Physiculus rastrelliger,Species,species:Physiculus rastrelliger,species
+272511,Physiculus rhodopinnis,Species,species:Physiculus rhodopinnis,species
+272520,Urophycis cirrata,Species,species:Urophycis cirrata,species
+272531,Trachipterus altivelis,Species,species:Trachipterus altivelis,species
+272550,Chaunax endeavouri,Species,species:Chaunax endeavouri,species
+272560,Gigantactis gargantua,Species,species:Gigantactis gargantua,species
+272608,Dibranchus hystrix,Species,species:Dibranchus hystrix,species
+272613,Dibranchus spinosus,Species,species:Dibranchus spinosus,species
+272620,Oneirodes acanthias,Species,species:Oneirodes acanthias,species
+272739,Aldrovandia rostrata,Species,species:Aldrovandia rostrata,species
+272762,Cataetyx hawaiiensis,Species,species:Cataetyx hawaiiensis,species
+272767,Cataetyx rubrirostris,Species,species:Cataetyx rubrirostris,species
+272792,Bassozetus nasus,Species,species:Bassozetus nasus,species
+272849,Alepocephalus tenebrosus,Species,species:Alepocephalus tenebrosus,species
+272960,Acanthurus fowleri,Species,species:Acanthurus fowleri,species
+272961,Acanthurus grammoptilus,Species,species:Acanthurus grammoptilus,species
+273065,Apogon pacificus,Species,species:Apogon pacificus,species
+273256,Synchiropus orstom,Species,species:Synchiropus orstom,species
+273279,Decapterus muroadsi,Species,species:Decapterus muroadsi,species
+273304,Trachurus novaezelandiae,Species,species:Trachurus novaezelandiae,species
+273322,Chaetodon adiergastos,Species,species:Chaetodon adiergastos,species
+273325,Chaetodon assarius,Species,species:Chaetodon assarius,species
+273326,Chaetodon aureofasciatus,Species,species:Chaetodon aureofasciatus,species
+273335,Chaetodon ephippium,Species,species:Chaetodon ephippium,species
+273343,Chaetodon humeralis,Species,species:Chaetodon humeralis,species
+273352,Chaetodon ornatissimus,Species,species:Chaetodon ornatissimus,species
+273354,Chaetodon plebeius,Species,species:Chaetodon plebeius,species
+273355,Chaetodon punctatofasciatus,Species,species:Chaetodon punctatofasciatus,species
+273370,Prognathodes aya,Species,species:Prognathodes aya,species
+273374,Prognathodes falcifer,Species,species:Prognathodes falcifer,species
+273376,Prognathodes guyotensis,Species,species:Prognathodes guyotensis,species
+273402,Epigonus atherinoides,Species,species:Epigonus atherinoides,species
+273410,Epigonus glossodontus,Species,species:Epigonus glossodontus,species
+273483,Plectorhinchus chaetodonoides,Species,species:Plectorhinchus chaetodonoides,species
+273492,Plectorhinchus multivittatus,Species,species:Plectorhinchus multivittatus,species
+273496,Plectorhinchus unicolor,Species,species:Plectorhinchus unicolor,species
+273526,Bodianus cylindriatus,Species,species:Bodianus cylindriatus,species
+273527,Bodianus diplotaenia,Species,species:Bodianus diplotaenia,species
+273536,Bodianus mesothorax,Species,species:Bodianus mesothorax,species
+273540,Bodianus pulchellus,Species,species:Bodianus pulchellus,species
+273541,Bodianus rufus,Species,species:Bodianus rufus,species
+273543,Bodianus thoracotaeniatus,Species,species:Bodianus thoracotaeniatus,species
+273548,Coris auricularis,Species,species:Coris auricularis,species
+273554,Coris dorsomacula,Species,species:Coris dorsomacula,species
+273561,Coris pictoides,Species,species:Coris pictoides,species
+273582,Thalassoma jansenii,Species,species:Thalassoma jansenii,species
+273585,Thalassoma lutescens,Species,species:Thalassoma lutescens,species
+273673,Upeneus sundaicus,Species,species:Upeneus sundaicus,species
+273728,Chromis fumea,Species,species:Chromis fumea,species
+273731,Chromis insolata,Species,species:Chromis insolata,species
+273736,Chromis limbaughi,Species,species:Chromis limbaughi,species
+273837,Epinephelus bilobatus,Species,species:Epinephelus bilobatus,species
+273844,Epinephelus corallicola,Species,species:Epinephelus corallicola,species
+273858,Epinephelus labriformis,Species,species:Epinephelus labriformis,species
+273860,Epinephelus maculatus,Species,species:Epinephelus maculatus,species
+273878,Mycteroperca interstitialis,Species,species:Mycteroperca interstitialis,species
+273880,Mycteroperca microlepis,Species,species:Mycteroperca microlepis,species
+273890,Serranus annularis,Species,species:Serranus annularis,species
+273891,Serranus atrobranchus,Species,species:Serranus atrobranchus,species
+273903,Serranus phoebe,Species,species:Serranus phoebe,species
+273904,Serranus psittacinus,Species,species:Serranus psittacinus,species
+273910,Serranus tortugarum,Species,species:Serranus tortugarum,species
+273911,Siganus doliatus,Species,species:Siganus doliatus,species
+273912,Siganus fuscescens,Species,species:Siganus fuscescens,species
+273920,Siganus puellus,Species,species:Siganus puellus,species
+273921,Siganus punctatissimus,Species,species:Siganus punctatissimus,species
+273922,Siganus punctatus,Species,species:Siganus punctatus,species
+273924,Siganus trispilos,Species,species:Siganus trispilos,species
+274097,Lycodes cortezianus,Species,species:Lycodes cortezianus,species
+274116,Lycodes pacificus,Species,species:Lycodes pacificus,species
+274134,Melanostigma pammelas,Species,species:Melanostigma pammelas,species
+274264,Symphurus oligomerus,Species,species:Symphurus oligomerus,species
+274287,Glyptocephalus zachirus,Species,species:Glyptocephalus zachirus,species
+274294,Microstomus pacificus,Species,species:Microstomus pacificus,species
+274320,Polymixia japonica,Species,species:Polymixia japonica,species
+274428,Careproctus filamentosus,Species,species:Careproctus filamentosus,species
+274437,Careproctus longifilis,Species,species:Careproctus longifilis,species
+274454,Careproctus ovigerus,Species,species:Careproctus ovigerus,species
+274562,Paraliparis cephalus,Species,species:Paraliparis cephalus,species
+274608,Paraliparis rosaceus,Species,species:Paraliparis rosaceus,species
+274678,Psychrolutes phrictus,Species,species:Psychrolutes phrictus,species
+274685,Pontinus furcirhinus,Species,species:Pontinus furcirhinus,species
+274689,Pontinus macrocephalus,Species,species:Pontinus macrocephalus,species
+274693,Pontinus sierra,Species,species:Pontinus sierra,species
+274773,Sebastes auriculatus,Species,species:Sebastes auriculatus,species
+274774,Sebastes aurora,Species,species:Sebastes aurora,species
+274775,Sebastes babcocki,Species,species:Sebastes babcocki,species
+274777,Sebastes borealis,Species,species:Sebastes borealis,species
+274778,Sebastes brevispinis,Species,species:Sebastes brevispinis,species
+274780,Sebastes caurinus,Species,species:Sebastes caurinus,species
+274781,Sebastes chlorostictus,Species,species:Sebastes chlorostictus,species
+274784,Sebastes cortezi,Species,species:Sebastes cortezi,species
+274785,Sebastes crameri,Species,species:Sebastes crameri,species
+274787,Sebastes diploproa,Species,species:Sebastes diploproa,species
+274788,Sebastes elongatus,Species,species:Sebastes elongatus,species
+274790,Sebastes ensifer,Species,species:Sebastes ensifer,species
+274791,Sebastes entomelas,Species,species:Sebastes entomelas,species
+274795,Sebastes flavidus,Species,species:Sebastes flavidus,species
+274798,Sebastes goodei,Species,species:Sebastes goodei,species
+274806,Sebastes jordani,Species,species:Sebastes jordani,species
+274812,Sebastes levis,Species,species:Sebastes levis,species
+274814,Sebastes macdonaldi,Species,species:Sebastes macdonaldi,species
+274815,Sebastes maliger,Species,species:Sebastes maliger,species
+274819,Sebastes melanostomus,Species,species:Sebastes melanostomus,species
+274820,Sebastes miniatus,Species,species:Sebastes miniatus,species
+274823,Sebastes mystinus,Species,species:Sebastes mystinus,species
+274830,Sebastes ovalis,Species,species:Sebastes ovalis,species
+274833,Sebastes paucispinis,Species,species:Sebastes paucispinis,species
+274835,Sebastes phillipsi,Species,species:Sebastes phillipsi,species
+274836,Sebastes pinniger,Species,species:Sebastes pinniger,species
+274842,Sebastes rosenblatti,Species,species:Sebastes rosenblatti,species
+274844,Sebastes ruberrimus,Species,species:Sebastes ruberrimus,species
+274845,Sebastes rubrivinctus,Species,species:Sebastes rubrivinctus,species
+274847,Sebastes rufus,Species,species:Sebastes rufus,species
+274848,Sebastes saxicola,Species,species:Sebastes saxicola,species
+274851,Sebastes semicinctus,Species,species:Sebastes semicinctus,species
+274852,Sebastes serranoides,Species,species:Sebastes serranoides,species
+274854,Sebastes simulator,Species,species:Sebastes simulator,species
+274869,Sebastes zacentrus,Species,species:Sebastes zacentrus,species
+274874,Setarches longimanus,Species,species:Setarches longimanus,species
+274946,Cyclothone parapallida,Species,species:Cyclothone parapallida,species
+275257,Canthigaster jamestyleri,Species,species:Canthigaster jamestyleri,species
+275404,Elops hawaiensis,Species,species:Elops hawaiensis,species
+275656,Porichthys mimeticus,Species,species:Porichthys mimeticus,species
+275721,Haemulon album,Species,species:Haemulon album,species
+275733,Haemulon sciurus,Species,species:Haemulon sciurus,species
+275752,Halichoeres biocellatus,Species,species:Halichoeres biocellatus,species
+275758,Halichoeres chloropterus,Species,species:Halichoeres chloropterus,species
+275759,Halichoeres chrysus,Species,species:Halichoeres chrysus,species
+275774,Halichoeres melanochir,Species,species:Halichoeres melanochir,species
+275804,Halichoeres trimaculatus,Species,species:Halichoeres trimaculatus,species
+275831,Ipnops meadi,Species,species:Ipnops meadi,species
+275872,Desmodema lorum,Species,species:Desmodema lorum,species
+275942,Liopropoma fasciatum,Species,species:Liopropoma fasciatum,species
+275948,Liopropoma longilepis,Species,species:Liopropoma longilepis,species
+275949,Liopropoma maculatum,Species,species:Liopropoma maculatum,species
+275970,Calamus leucosteus,Species,species:Calamus leucosteus,species
+275973,Calamus proridens,Species,species:Calamus proridens,species
+276012,Holacanthus ciliaris,Species,species:Holacanthus ciliaris,species
+276016,Holacanthus passer,Species,species:Holacanthus passer,species
+276025,Pomacanthus paru,Species,species:Pomacanthus paru,species
+276026,Pomacanthus sexstriatus,Species,species:Pomacanthus sexstriatus,species
+276037,Pristigenys serrula,Species,species:Pristigenys serrula,species
+276040,Scarus chameleon,Species,species:Scarus chameleon,species
+276046,Scarus forsteni,Species,species:Scarus forsteni,species
+276060,Scarus schlegeli,Species,species:Scarus schlegeli,species
+276065,Scarus xanthopleura,Species,species:Scarus xanthopleura,species
+276248,Cantherhines dumerilii,Species,species:Cantherhines dumerilii,species
+276256,Monacanthus chinensis,Species,species:Monacanthus chinensis,species
+276442,Opistognathus aurifrons,Species,species:Opistognathus aurifrons,species
+276518,Etelis radiosus,Species,species:Etelis radiosus,species
+276524,Lutjanus argentiventris,Species,species:Lutjanus argentiventris,species
+276528,Lutjanus carponotatus,Species,species:Lutjanus carponotatus,species
+276530,Lutjanus decussatus,Species,species:Lutjanus decussatus,species
+276534,Lutjanus erythropterus,Species,species:Lutjanus erythropterus,species
+276539,Lutjanus guttatus,Species,species:Lutjanus guttatus,species
+276566,Symphysanodon katayamai,Species,species:Symphysanodon katayamai,species
+276567,Symphysanodon maunaloae,Species,species:Symphysanodon maunaloae,species
+276680,Stegastes rectifraenum,Species,species:Stegastes rectifraenum,species
+276709,Pseudojuloides severnsi,Species,species:Pseudojuloides severnsi,species
+276747,Decodon puellaris,Species,species:Decodon puellaris,species
+276783,Scolopsis affinis,Species,species:Scolopsis affinis,species
+276786,Scolopsis lineata,Species,species:Scolopsis lineata,species
+276788,Scolopsis monogramma,Species,species:Scolopsis monogramma,species
+276792,Scolopsis xenochrous,Species,species:Scolopsis xenochrous,species
+276793,Abalistes filamentosus,Species,species:Abalistes filamentosus,species
+276851,Sufflamen chrysopterum,Species,species:Sufflamen chrysopterum,species
+276852,Sufflamen fraenatum,Species,species:Sufflamen fraenatum,species
+276853,Sufflamen verres,Species,species:Sufflamen verres,species
+276870,Bathycongrus macrurus,Species,species:Bathycongrus macrurus,species
+276893,Centroberyx druzhinini,Species,species:Centroberyx druzhinini,species
+276920,Dermatolepis inermis,Species,species:Dermatolepis inermis,species
+276987,Parapercis clathrata,Species,species:Parapercis clathrata,species
+276998,Parapercis haackei,Species,species:Parapercis haackei,species
+277005,Parapercis multiplicata,Species,species:Parapercis multiplicata,species
+277033,Valenciennea muralis,Species,species:Valenciennea muralis,species
+277097,Paracirrhites hemistictus,Species,species:Paracirrhites hemistictus,species
+277106,Stethojulis bandanensis,Species,species:Stethojulis bandanensis,species
+277145,Pomacentrus coelestis,Species,species:Pomacentrus coelestis,species
+277158,Pomacentrus milleri,Species,species:Pomacentrus milleri,species
+277159,Pomacentrus moluccensis,Species,species:Pomacentrus moluccensis,species
+277160,Pomacentrus nagasakiensis,Species,species:Pomacentrus nagasakiensis,species
+277161,Pomacentrus nigromanus,Species,species:Pomacentrus nigromanus,species
+277176,Pomacentrus vaiuli,Species,species:Pomacentrus vaiuli,species
+277180,Pristotis obtusirostris,Species,species:Pristotis obtusirostris,species
+277261,Malacanthus plumieri,Species,species:Malacanthus plumieri,species
+277265,Choerodon cauteroma,Species,species:Choerodon cauteroma,species
+277266,Choerodon cephalotes,Species,species:Choerodon cephalotes,species
+277267,Choerodon cyanodus,Species,species:Choerodon cyanodus,species
+277272,Choerodon jordani,Species,species:Choerodon jordani,species
+277278,Choerodon rubescens,Species,species:Choerodon rubescens,species
+277281,Choerodon vitta,Species,species:Choerodon vitta,species
+277427,Hemipristis elongata,Species,species:Hemipristis elongata,species
+277504,Chlorurus bleekeri,Species,species:Chlorurus bleekeri,species
+277507,Chlorurus microrhinos,Species,species:Chlorurus microrhinos,species
+277555,Zebrasoma desjardinii,Species,species:Zebrasoma desjardinii,species
+277558,Hologymnosus rhodonotus,Species,species:Hologymnosus rhodonotus,species
+277563,Ctenochaetus truncatus,Species,species:Ctenochaetus truncatus,species
+277575,Hemitaurichthys polylepis,Species,species:Hemitaurichthys polylepis,species
+277595,Amblyglyphidodon aureus,Species,species:Amblyglyphidodon aureus,species
+277597,Amblyglyphidodon curacao,Species,species:Amblyglyphidodon curacao,species
+277598,Amblyglyphidodon indicus,Species,species:Amblyglyphidodon indicus,species
+277652,Ecsenius bicolor,Species,species:Ecsenius bicolor,species
+277810,Parupeneus barberinoides,Species,species:Parupeneus barberinoides,species
+277813,Parupeneus chrysopleuron,Species,species:Parupeneus chrysopleuron,species
+277814,Parupeneus crassilabris,Species,species:Parupeneus crassilabris,species
+277817,Parupeneus macronemus,Species,species:Parupeneus macronemus,species
+277820,Parupeneus multifasciatus,Species,species:Parupeneus multifasciatus,species
+277825,Parupeneus spilurus,Species,species:Parupeneus spilurus,species
+277826,Parupeneus trifasciatus,Species,species:Parupeneus trifasciatus,species
+277833,Chiloscyllium punctatum,Species,species:Chiloscyllium punctatum,species
+277859,Cirrhilabrus morrisoni,Species,species:Cirrhilabrus morrisoni,species
+277860,Cirrhilabrus punctatus,Species,species:Cirrhilabrus punctatus,species
+277862,Cirrhilabrus randalli,Species,species:Cirrhilabrus randalli,species
+277870,Cirrhilabrus temminckii,Species,species:Cirrhilabrus temminckii,species
+277996,Oxycheilinus digramma,Species,species:Oxycheilinus digramma,species
+278000,Oxycheilinus orientalis,Species,species:Oxycheilinus orientalis,species
+278002,Oxycheilinus unifasciatus,Species,species:Oxycheilinus unifasciatus,species
+278004,Naso caesius,Species,species:Naso caesius,species
+278005,Naso elegans,Species,species:Naso elegans,species
+278006,Naso lopezi,Species,species:Naso lopezi,species
+278007,Naso maculatus,Species,species:Naso maculatus,species
+278008,Naso mcdadei,Species,species:Naso mcdadei,species
+278009,Naso reticulatus,Species,species:Naso reticulatus,species
+278010,Naso tonganus,Species,species:Naso tonganus,species
+278179,Pseudochromis fuscus,Species,species:Pseudochromis fuscus,species
+278215,Macropharyngodon negrosensis,Species,species:Macropharyngodon negrosensis,species
+278217,Rhynchobatus australiae,Species,species:Rhynchobatus australiae,species
+278223,Gunnellichthys pleurotaenia,Species,species:Gunnellichthys pleurotaenia,species
+278243,Aetobatus ocellatus,Species,species:Aetobatus ocellatus,species
+278269,Torquigener pallimaculatus,Species,species:Torquigener pallimaculatus,species
+278464,Labropsis australis,Species,species:Labropsis australis,species
+278523,Lophiodes beroe,Species,species:Lophiodes beroe,species
+278525,Lophiodes caulinaris,Species,species:Lophiodes caulinaris,species
+278530,Lophiodes miacanthus,Species,species:Lophiodes miacanthus,species
+278536,Caesio cuning,Species,species:Caesio cuning,species
+278631,Lethrinus amboinensis,Species,species:Lethrinus amboinensis,species
+278632,Lethrinus atkinsoni,Species,species:Lethrinus atkinsoni,species
+278635,Lethrinus laticaudis,Species,species:Lethrinus laticaudis,species
+278638,Lethrinus ravus,Species,species:Lethrinus ravus,species
+278639,Lethrinus semicinctus,Species,species:Lethrinus semicinctus,species
+278682,Chelmon marginalis,Species,species:Chelmon marginalis,species
+278689,Labroides pectoralis,Species,species:Labroides pectoralis,species
+278690,Labroides phthirophagus,Species,species:Labroides phthirophagus,species
+278740,Suezichthys cyanolaemus,Species,species:Suezichthys cyanolaemus,species
+278794,Iniistius aneitensis,Species,species:Iniistius aneitensis,species
+278813,Neoglyphidodon nigroris,Species,species:Neoglyphidodon nigroris,species
+278836,Centropyge flavissima,Species,species:Centropyge flavissima,species
+278851,Centropyge tibicen,Species,species:Centropyge tibicen,species
+278853,Centropyge vrolikii,Species,species:Centropyge vrolikii,species
+278899,Hipposcarus longiceps,Species,species:Hipposcarus longiceps,species
+278912,Neopomacentrus filamentosus,Species,species:Neopomacentrus filamentosus,species
+278918,Paramonacanthus choirocephalus,Species,species:Paramonacanthus choirocephalus,species
+279060,Triakis semifasciata,Species,species:Triakis semifasciata,species
+279063,Halieutaea indica,Species,species:Halieutaea indica,species
+279146,Cephalopholis cruentata,Species,species:Cephalopholis cruentata,species
+279149,Cephalopholis igarashiensis,Species,species:Cephalopholis igarashiensis,species
+279172,Anampses lennardi,Species,species:Anampses lennardi,species
+279173,Anampses melanurus,Species,species:Anampses melanurus,species
+279191,Glaucosoma magnificum,Species,species:Glaucosoma magnificum,species
+279274,Eptatretus carlhubbsi,Species,species:Eptatretus carlhubbsi,species
+279296,Eptatretus sinus,Species,species:Eptatretus sinus,species
+279298,Eptatretus stoutii,Species,species:Eptatretus stoutii,species
+279310,Meiacanthus grammistes,Species,species:Meiacanthus grammistes,species
+279314,Meiacanthus luteus,Species,species:Meiacanthus luteus,species
+279354,Icichthys lockingtoni,Species,species:Icichthys lockingtoni,species
+279389,Lycodapus fierasfer,Species,species:Lycodapus fierasfer,species
+279391,Lycodapus mandibularis,Species,species:Lycodapus mandibularis,species
+279397,Bothrocara brunneum,Species,species:Bothrocara brunneum,species
+279469,Acanthochromis polyacanthus,Species,species:Acanthochromis polyacanthus,species
+279576,Amblypomacentrus breviceps,Species,species:Amblypomacentrus breviceps,species
+279605,Anarrhichthys ocellatus,Species,species:Anarrhichthys ocellatus,species
+279625,Anisotremus virginicus,Species,species:Anisotremus virginicus,species
+279893,Bembradium roseum,Species,species:Bembradium roseum,species
+280077,Cephalurus cephalus,Species,species:Cephalurus cephalus,species
+280112,Chaetodermis penicilligerus,Species,species:Chaetodermis penicilligerus,species
+280118,Chaetodontoplus duboulayi,Species,species:Chaetodontoplus duboulayi,species
+280123,Chaetodontoplus personifer,Species,species:Chaetodontoplus personifer,species
+280133,Chaunacops coloratus,Species,species:Chaunacops coloratus,species
+280144,Cherublemma emmelas,Species,species:Cherublemma emmelas,species
+280146,Chilara taylori,Species,species:Chilara taylori,species
+280176,Chrionema chryseres,Species,species:Chrionema chryseres,species
+280249,Coelorinchus aratrum,Species,species:Coelorinchus aratrum,species
+280268,Coelorinchus cingulatus,Species,species:Coelorinchus cingulatus,species
+280276,Coelorinchus doryssus,Species,species:Coelorinchus doryssus,species
+280334,Coelorinchus scaphopsis,Species,species:Coelorinchus scaphopsis,species
+280344,Coelorinchus spilonotus,Species,species:Coelorinchus spilonotus,species
+280349,Coelorinchus tokiensis,Species,species:Coelorinchus tokiensis,species
+280391,Coradion chrysozonus,Species,species:Coradion chrysozonus,species
+280564,Dischistodus prosopotaenia,Species,species:Dischistodus prosopotaenia,species
+280596,Eknomoliparis chirichignoae,Species,species:Eknomoliparis chirichignoae,species
+280601,Elacatinus evelynae,Species,species:Elacatinus evelynae,species
+280690,Eopsetta jordani,Species,species:Eopsetta jordani,species
+280691,Epetriodus freddyi,Species,species:Epetriodus freddyi,species
+280696,Eretmichthys pinnatus,Species,species:Eretmichthys pinnatus,species
+280730,Eubalichthys caeruleoguttatus,Species,species:Eubalichthys caeruleoguttatus,species
+280736,Eucryphycus californicus,Species,species:Eucryphycus californicus,species
+280749,Eumegistus illustris,Species,species:Eumegistus illustris,species
+280778,Feroxodon multistriatus,Species,species:Feroxodon multistriatus,species
+280875,Glaucostegus typus,Species,species:Glaucostegus typus,species
+280924,Gonioplectrus hispanus,Species,species:Gonioplectrus hispanus,species
+280938,Grammatonotus laysanus,Species,species:Grammatonotus laysanus,species
+280939,Grammatonotus macrophthalmus,Species,species:Grammatonotus macrophthalmus,species
+280983,Halimochirurgus alcocki,Species,species:Halimochirurgus alcocki,species
+281041,Hemitriakis falcata,Species,species:Hemitriakis falcata,species
+281083,Hollardia goslinei,Species,species:Hollardia goslinei,species
+281136,Icelinus filamentosus,Species,species:Icelinus filamentosus,species
+281153,Icosteus aenigmaticus,Species,species:Icosteus aenigmaticus,species
+281202,Johnrandallia nigrirostris,Species,species:Johnrandallia nigrirostris,species
+281207,Kamoharaia megastoma,Species,species:Kamoharaia megastoma,species
+281224,Kochichthys flavofasciatus,Species,species:Kochichthys flavofasciatus,species
+281243,Labracinus lineatus,Species,species:Labracinus lineatus,species
+281305,Lepidopsetta bilineata,Species,species:Lepidopsetta bilineata,species
+281318,Leptojulis chrysotaenia,Species,species:Leptojulis chrysotaenia,species
+281319,Leptojulis cyanopleura,Species,species:Leptojulis cyanopleura,species
+281339,Leucicorus atlanticus,Species,species:Leucicorus atlanticus,species
+281340,Leucicorus lusciosus,Species,species:Leucicorus lusciosus,species
+281452,Lyopsetta exilis,Species,species:Lyopsetta exilis,species
+281482,Macropinna microstoma,Species,species:Macropinna microstoma,species
+281607,Myroconger gracilis,Species,species:Myroconger gracilis,species
+281610,Myroconger seychellensis,Species,species:Myroconger seychellensis,species
+281745,Netuma thalassina,Species,species:Netuma thalassina,species
+281946,Osteodiscus cascadiae,Species,species:Osteodiscus cascadiae,species
+282012,Parachaetodon ocellatus,Species,species:Parachaetodon ocellatus,species
+282052,Paralabrax auroguttatus,Species,species:Paralabrax auroguttatus,species
+282084,Paranthias furcifer,Species,species:Paranthias furcifer,species
+282098,Paraplotosus butleri,Species,species:Paraplotosus butleri,species
+282143,Pareques umbrosus,Species,species:Pareques umbrosus,species
+282166,Parmaturus xaniurus,Species,species:Parmaturus xaniurus,species
+282203,Pentapodus aureofasciatus,Species,species:Pentapodus aureofasciatus,species
+282206,Pentapodus emeryii,Species,species:Pentapodus emeryii,species
+282207,Pentapodus nagasakiensis,Species,species:Pentapodus nagasakiensis,species
+282209,Pentapodus porosus,Species,species:Pentapodus porosus,species
+282212,Pentapodus vitta,Species,species:Pentapodus vitta,species
+282283,Plectobranchus evides,Species,species:Plectobranchus evides,species
+282314,Polylepion cruentum,Species,species:Polylepion cruentum,species
+282315,Polylepion russelli,Species,species:Polylepion russelli,species
+282365,Pronotogrammus martinicensis,Species,species:Pronotogrammus martinicensis,species
+282395,Psammoperca waigiensis,Species,species:Psammoperca waigiensis,species
+282406,Pseudobathylagus milleri,Species,species:Pseudobathylagus milleri,species
+282547,Randallichthys filamentosus,Species,species:Randallichthys filamentosus,species
+282656,Saloptia powelli,Species,species:Saloptia powelli,species
+282666,Scaevius milii,Species,species:Scaevius milii,species
+282740,Sebastolobus alascanus,Species,species:Sebastolobus alascanus,species
+282741,Sebastolobus altivelis,Species,species:Sebastolobus altivelis,species
+282745,Selaroides leptolepis,Species,species:Selaroides leptolepis,species
+282815,Sladenia remiger,Species,species:Sladenia remiger,species
+282828,Solocisquama erythrina,Species,species:Solocisquama erythrina,species
+282914,Symphorichthys spilurus,Species,species:Symphorichthys spilurus,species
+282915,Symphorus nematophorus,Species,species:Symphorus nematophorus,species
+282922,Tactostoma macropus,Species,species:Tactostoma macropus,species
+282964,Thermarces cerberus,Species,species:Thermarces cerberus,species
+283171,Xeneretmus latifrons,Species,species:Xeneretmus latifrons,species
+283208,Zaniolepis frenata,Species,species:Zaniolepis frenata,species
+283209,Zaniolepis latipinnis,Species,species:Zaniolepis latipinnis,species
+283230,Zoramia viridiventer,Species,species:Zoramia viridiventer,species
+283382,Bolocera pannosa,Species,species:Bolocera pannosa,species
+283445,Urticina piscivora,Species,species:Urticina piscivora,species
+283473,Stomphia didemon,Species,species:Stomphia didemon,species
+283704,Metridium farcimen,Species,species:Metridium farcimen,species
+283780,Sagartiogeton californicus,Species,species:Sagartiogeton californicus,species
+283828,Corallimorphus denhartogi,Species,species:Corallimorphus denhartogi,species
+283830,Corallimorphus pilatus,Species,species:Corallimorphus pilatus,species
+283832,Corallimorphus rigidus,Species,species:Corallimorphus rigidus,species
+283836,Corynactis californica,Species,species:Corynactis californica,species
+283948,Bathypathes seculata,Species,species:Bathypathes seculata,species
+284470,Branchiocerianthus imperator,Species,species:Branchiocerianthus imperator,species
+284479,Corymorpha gigantea,Species,species:Corymorpha gigantea,species
+285347,Crossota millsae,Species,species:Crossota millsae,species
+286025,Clavularia grandiflora,Species,species:Clavularia grandiflora,species
+286119,Chrysogorgia flavescens,Species,species:Chrysogorgia flavescens,species
+286122,Chrysogorgia geniculata,Species,species:Chrysogorgia geniculata,species
+286152,Iridogorgia bella,Species,species:Iridogorgia bella,species
+286154,Iridogorgia magnispiralis,Species,species:Iridogorgia magnispiralis,species
+286155,Iridogorgia splendens,Species,species:Iridogorgia splendens,species
+286162,Radicipes spiralis,Species,species:Radicipes spiralis,species
+286298,Acanella dispar,Species,species:Acanella dispar,species
+286307,Acanella weberi,Species,species:Acanella weberi,species
+286310,Isidella trichotoma,Species,species:Isidella trichotoma,species
+286312,Keratoisis flabellum,Species,species:Keratoisis flabellum,species
+286487,Callogorgia formosa,Species,species:Callogorgia formosa,species
+286488,Callogorgia gilberti,Species,species:Callogorgia gilberti,species
+286500,Callogorgia robusta,Species,species:Callogorgia robusta,species
+286506,Candidella helminthophora,Species,species:Candidella helminthophora,species
+286512,Narella bowersi,Species,species:Narella bowersi,species
+286515,Narella dichotoma,Species,species:Narella dichotoma,species
+286520,Narella horrida,Species,species:Narella horrida,species
+286602,Paragorgia coralloides,Species,species:Paragorgia coralloides,species
+286612,Paragorgia yutlinux,Species,species:Paragorgia yutlinux,species
+286983,Eguchipsammia fistula,Species,species:Eguchipsammia fistula,species
+286988,Enallopsammia pusilla,Species,species:Enallopsammia pusilla,species
+287022,Flabellum (Flabellum) pavoninum,Species,species:Flabellum (Flabellum) pavoninum,species
+287037,Javania lamprotichum,Species,species:Javania lamprotichum,species
+287147,Atolla gigantea,Species,species:Atolla gigantea,species
+287204,Chrysaora colorata,Species,species:Chrysaora colorata,species
+287206,Chrysaora fuscescens,Species,species:Chrysaora fuscescens,species
+287215,Deepstaria reticulum,Species,species:Deepstaria reticulum,species
+287244,Clausophyes tropica,Species,species:Clausophyes tropica,species
+287277,Desmophyes haematogaster,Species,species:Desmophyes haematogaster,species
+287284,Erenna laciniata,Species,species:Erenna laciniata,species
+287287,Marrus claudanielis,Species,species:Marrus claudanielis,species
+287512,Conopora unifacialis,Species,species:Conopora unifacialis,species
+287649,Calyptrophora angularis,Species,species:Calyptrophora angularis,species
+287651,Calyptrophora clarki,Species,species:Calyptrophora clarki,species
+287658,Calyptrophora wyvillei,Species,species:Calyptrophora wyvillei,species
+287688,Craseoa lathetica,Species,species:Craseoa lathetica,species
+287962,Montastraea cavernosa,Species,species:Montastraea cavernosa,species
+288080,Calibelemnon symmetricum,Species,species:Calibelemnon symmetricum,species
+289303,Abyssopathes lyra,Species,species:Abyssopathes lyra,species
+289661,Chrysopathes speciosa,Species,species:Chrysopathes speciosa,species
+289759,Cupressopathes abies,Species,species:Cupressopathes abies,species
+289796,Dendropathes bacotaylorae,Species,species:Dendropathes bacotaylorae,species
+289842,Dromalia alexandri,Species,species:Dromalia alexandri,species
+290114,Hexapathes australiensis,Species,species:Hexapathes australiensis,species
+290115,Hexapathes heterosticha,Species,species:Hexapathes heterosticha,species
+290193,Isactinernus quadrilobatus,Species,species:Isactinernus quadrilobatus,species
+290677,Paraphelliactis pabista,Species,species:Paraphelliactis pabista,species
+290684,Parastenella ramosa,Species,species:Parastenella ramosa,species
+290839,Polymyces wellsi,Species,species:Polymyces wellsi,species
+290947,Ptilosarcus gurneyi,Species,species:Ptilosarcus gurneyi,species
+291041,Scrippsia pacifica,Species,species:Scrippsia pacifica,species
+291113,Stauropathes staurocrada,Species,species:Stauropathes staurocrada,species
+291114,Stellamedusa ventana,Species,species:Stellamedusa ventana,species
+291146,Stylobates aeneus,Species,species:Stylobates aeneus,species
+291224,Tiburonia granrojo,Species,species:Tiburonia granrojo,species
+291244,Trissopathes tetracrada,Species,species:Trissopathes tetracrada,species
+291245,Trissopathes tristicha,Species,species:Trissopathes tristicha,species
+291268,Umbellapathes helioanthes,Species,species:Umbellapathes helioanthes,species
+291570,Asthenactis,Genus,genus:Asthenactis,genus
+292350,Mitrocoma cellularia,Species,species:Mitrocoma cellularia,species
+292707,Crossaster borealis,Species,species:Crossaster borealis,species
+292713,Heterozonias alternatus,Species,species:Heterozonias alternatus,species
+292714,Rhipidaster,Genus,genus:Rhipidaster,genus
+292719,Lophaster furcilliger,Species,species:Lophaster furcilliger,species
+292723,Solaster hypothrissus,Species,species:Solaster hypothrissus,species
+292732,Asthenactis fisheri,Species,species:Asthenactis fisheri,species
+292733,Asthenactis papyraceus,Species,species:Asthenactis papyraceus,species
+292735,Pythonaster pacificus,Species,species:Pythonaster pacificus,species
+292746,Peribolaster biserialis,Species,species:Peribolaster biserialis,species
+292833,Thrissacanthias penicillatus,Species,species:Thrissacanthias penicillatus,species
+293237,Acharax,Genus,genus:Acharax,genus
+293496,Teleostei,Class,class:Teleostei,class
+297251,Novaculops,Genus,genus:Novaculops,genus
+298341,Epimenia,Genus,genus:Epimenia,genus
+298828,Bathyraja kincaidii,Species,species:Bathyraja kincaidii,species
+298829,Bathyraja microtrachys,Species,species:Bathyraja microtrachys,species
+299224,Squalus suckleyi,Species,species:Squalus suckleyi,species
+302312,Caranx bartholomaei,Species,species:Caranx bartholomaei,species
+302432,Caranx ruber,Species,species:Caranx ruber,species
+302801,Kali kerberti,Species,species:Kali kerberti,species
+304153,Chromis enchrysurus,Species,species:Chromis enchrysurus,species
+305684,Microstomus bathybius,Species,species:Microstomus bathybius,species
+307139,Canthigaster axiologus,Species,species:Canthigaster axiologus,species
+311421,Odontanthias unimaculatus,Species,species:Odontanthias unimaculatus,species
+312504,Mirolabrichthys evansi,Species,species:Mirolabrichthys evansi,species
+313075,Cephalopholis nigripinnis,Species,species:Cephalopholis nigripinnis,species
+313100,Stegostoma tigrinum,Species,species:Stegostoma tigrinum,species
+313514,Leuroglossus stilbius,Species,species:Leuroglossus stilbius,species
+314348,Entosphenus tridentatus,Species,species:Entosphenus tridentatus,species
+324619,Poeobius,Genus,genus:Poeobius,genus
+324627,Ridgeia,Genus,genus:Ridgeia,genus
+324747,Buskiella,Genus,genus:Buskiella,genus
+324929,Branchinotogluma,Genus,genus:Branchinotogluma,genus
+325342,Decapodiformes,Superorder,class:Cephalopoda,class
+325345,Pteropoda,Order,order:Pteropoda,order
+325348,Storthyngurinae,Subfamily,family:Munnopsidae,family
+325355,Munnopsinae,Subfamily,family:Munnopsidae,family
+330855,Poeobius meseres,Species,species:Poeobius meseres,species
+340800,Bathymetrinae,Subfamily,family:Antedonidae,family
+340804,Tonrometra,Genus,genus:Tonrometra,genus
+340805,Hyocrinus,Genus,genus:Hyocrinus,genus
+341422,Enteroctopus,Genus,genus:Enteroctopus,genus
+341428,Gonatopsis,Genus,genus:Gonatopsis,genus
+341450,Nototodarus,Genus,genus:Nototodarus,genus
+341453,Pinnoctopus,Genus,genus:Pinnoctopus,genus
+341781,Haliphron atlanticus,Species,species:Haliphron atlanticus,species
+341789,Bathyteuthis berryi,Species,species:Bathyteuthis berryi,species
+341796,Chiroteuthis calyx,Species,species:Chiroteuthis calyx,species
+341806,Galiteuthis pacifica,Species,species:Galiteuthis pacifica,species
+341807,Galiteuthis phyllura,Species,species:Galiteuthis phyllura,species
+341849,Abraliopsis felis,Species,species:Abraliopsis felis,species
+341855,Gonatus berryi,Species,species:Gonatus berryi,species
+341859,Gonatus onyx,Species,species:Gonatus onyx,species
+341861,Gonatus pyros,Species,species:Gonatus pyros,species
+341868,Histioteuthis heteropsis,Species,species:Histioteuthis heteropsis,species
+341958,Octopus californicus,Species,species:Octopus californicus,species
+342023,Octopus rubescens,Species,species:Octopus rubescens,species
+342051,Pteroctopus hoylei,Species,species:Pteroctopus hoylei,species
+342057,Octopoteuthis deletron,Species,species:Octopoteuthis deletron,species
+342069,Onychoteuthis borealijaponica,Species,species:Onychoteuthis borealijaponica,species
+342222,Graneledone boreopacifica,Species,species:Graneledone boreopacifica,species
+342241,Sepioteuthis sepioidea,Species,species:Sepioteuthis sepioidea,species
+342249,Planctoteuthis danae,Species,species:Planctoteuthis danae,species
+342250,Planctoteuthis oligobessa,Species,species:Planctoteuthis oligobessa,species
+342291,Dosidicus gigas,Species,species:Dosidicus gigas,species
+342305,Enteroctopus dofleini,Species,species:Enteroctopus dofleini,species
+342326,Gonatopsis borealis,Species,species:Gonatopsis borealis,species
+342329,Gonatopsis octopedatus,Species,species:Gonatopsis octopedatus,species
+342364,Magnapinna pacifica,Species,species:Magnapinna pacifica,species
+342463,Bathochordaeinae,Subfamily,family:Oikopleuridae,family
+342465,Mesochordaeus erythrocephalus,Species,species:Mesochordaeus erythrocephalus,species
+343675,Neopilina,Genus,genus:Neopilina,genus
+344679,Odontanthias tapui,Species,species:Odontanthias tapui,species
+345446,Heteropolypus,Genus,genus:Heteropolypus,genus
+345790,Agononida,Genus,genus:Agononida,genus
+345843,Sphyraena barracuda,Species,species:Sphyraena barracuda,species
+348054,Spongicola,Genus,genus:Spongicola,genus
+366801,Pagurus tanneri,Species,species:Pagurus tanneri,species
+367210,Scarus rivulatus,Species,species:Scarus rivulatus,species
+367242,Gerres longirostris,Species,species:Gerres longirostris,species
+367291,Synagrops japonicus,Species,species:Synagrops japonicus,species
+367819,Pleurobranchaea californica,Species,species:Pleurobranchaea californica,species
+367971,Calyptogena,Genus,genus:Calyptogena,genus
+368076,Sympagurus dofleini,Species,species:Sympagurus dofleini,species
+368114,Luidia foliolata,Species,species:Luidia foliolata,species
+368408,Selachii,Infraclass,class:Elasmobranchii,class
+368409,Batoidea,Infraclass,class:Elasmobranchii,class
+368653,Peltaster cycloplax,Species,species:Peltaster cycloplax,species
+368798,Calliaster pedicellaris,Species,species:Calliaster pedicellaris,species
+368835,Mediaster ornatus,Species,species:Mediaster ornatus,species
+368837,Mediaster tenellus,Species,species:Mediaster tenellus,species
+368852,Sphaeriodiscus ammophilus,Species,species:Sphaeriodiscus ammophilus,species
+369019,Hymenaster koehleri,Species,species:Hymenaster koehleri,species
+369021,Hymenaster pentagonalis,Species,species:Hymenaster pentagonalis,species
+369050,Pteraster reticulatus,Species,species:Pteraster reticulatus,species
+369064,Zoroaster spinulosus,Species,species:Zoroaster spinulosus,species
+369134,Henricia pauperrima,Species,species:Henricia pauperrima,species
+370836,Pseudarchaster dissonus,Species,species:Pseudarchaster dissonus,species
+371986,Ecklonia cava,Species,species:Ecklonia cava,species
+377369,Paranepanthia,Genus,genus:Paranepanthia,genus
+377450,Hymenopenaeus doris,Species,species:Hymenopenaeus doris,species
+378083,Munidopsis albatrossae,Species,species:Munidopsis albatrossae,species
+378115,Munidopsis lignaria,Species,species:Munidopsis lignaria,species
+378126,Neolithodes diomedeae,Species,species:Neolithodes diomedeae,species
+378131,Paralomis multispina,Species,species:Paralomis multispina,species
+378132,Paralomis verrilli,Species,species:Paralomis verrilli,species
+379865,Solaster borealis,Species,species:Solaster borealis,species
+380338,Dipsacaster eximius,Species,species:Dipsacaster eximius,species
+380342,Dytaster gilberti,Species,species:Dytaster gilberti,species
+380747,Benthopecten claviger,Species,species:Benthopecten claviger,species
+381753,Hymenodiscus,Genus,genus:Hymenodiscus,genus
+381961,Poraniopsis inflata,Species,species:Poraniopsis inflata,species
+382131,Patiria miniata,Species,species:Patiria miniata,species
+382158,Patellogastropoda,Subclass,class:Gastropoda,class
+382180,Calliostomatidae,Family,family:Calliostomatidae,family
+382206,Provannidae,Family,family:Provannidae,family
+382214,Buccinoidea,Superfamily,order:Neogastropoda,order
+382977,Homeryon asper,Species,species:Homeryon asper,species
+384681,Arctomelon stearnsii,Species,species:Arctomelon stearnsii,species
+385501,Tenebrincola cukri,Species,species:Tenebrincola cukri,species
+387263,Gymnopraia lapislazula,Species,species:Gymnopraia lapislazula,species
+387268,Lilyopsis fluoracantha,Species,species:Lilyopsis fluoracantha,species
+387272,Kephyes,Genus,genus:Kephyes,genus
+387273,Kephyes ovata,Species,species:Kephyes ovata,species
+387290,Babamunida,Genus,genus:Babamunida,genus
+387313,Paramunida,Genus,genus:Paramunida,genus
+387324,Pectinida,Order,order:Pectinida,order
+387338,Pterotracheoidea,Superfamily,order:Littorinimorpha,order
+388642,Plesionika bimaculata,Species,species:Plesionika bimaculata,species
+389048,Dictyaulus starmeri,Species,species:Dictyaulus starmeri,species
+390094,Bathyphylax pruvosti,Species,species:Bathyphylax pruvosti,species
+390899,Austinograea,Genus,genus:Austinograea,genus
+391517,Desbruyeresia,Genus,genus:Desbruyeresia,genus
+391640,Gaza,Genus,genus:Gaza,genus
+392016,Eumunida treguieri,Species,species:Eumunida treguieri,species
+392037,Pseudomunida fragilis,Species,species:Pseudomunida fragilis,species
+392130,Uroptychus soyomaruae,Species,species:Uroptychus soyomaruae,species
+392186,Babamunida plexaura,Species,species:Babamunida plexaura,species
+392211,Galacantha rostrata,Species,species:Galacantha rostrata,species
+392515,Munidopsis depressa,Species,species:Munidopsis depressa,species
+392544,Munidopsis kensmithi,Species,species:Munidopsis kensmithi,species
+392568,Munidopsis nitida,Species,species:Munidopsis nitida,species
+392590,Munidopsis quadrata,Species,species:Munidopsis quadrata,species
+392592,Munidopsis recta,Species,species:Munidopsis recta,species
+392602,Munidopsis scotti,Species,species:Munidopsis scotti,species
+395323,Earleria,Genus,genus:Earleria,genus
+395327,Earleria purpurea,Species,species:Earleria purpurea,species
+397696,Abyssoberyx,Genus,genus:Abyssoberyx,genus
+397897,Neotrygon,Genus,genus:Neotrygon,genus
+398330,Neotrygon kuhlii,Species,species:Neotrygon kuhlii,species
+398331,Neotrygon leylandi,Species,species:Neotrygon leylandi,species
+398369,Guentherus katoi,Species,species:Guentherus katoi,species
+398387,Tetragondacnus spilotus,Species,species:Tetragondacnus spilotus,species
+398419,Lophiodes endoi,Species,species:Lophiodes endoi,species
+398481,Odontanthias katayamai,Species,species:Odontanthias katayamai,species
+398549,Chaetodon lunulatus,Species,species:Chaetodon lunulatus,species
+398565,Bodianus solatus,Species,species:Bodianus solatus,species
+398611,Parapercis queenslandica,Species,species:Parapercis queenslandica,species
+398703,Symphurus thermophilus,Species,species:Symphurus thermophilus,species
+401295,Chromileptes altivelis,Species,species:Chromileptes altivelis,species
+401375,Diploprion bifasciatus,Species,species:Diploprion bifasciatus,species
+402495,Thalassoma septemfasciatum,Species,species:Thalassoma septemfasciatum,species
+403462,Ostracion cubicum,Species,species:Ostracion cubicum,species
+408873,Aulosphaera,Genus,genus:Aulosphaera,genus
+409564,Narella muzikae,Species,species:Narella muzikae,species
+409565,Narella vermifera,Species,species:Narella vermifera,species
+409566,Narella macrocalyx,Species,species:Narella macrocalyx,species
+409567,Narella alata,Species,species:Narella alata,species
+410349,Doryteuthis,Genus,genus:Doryteuthis,genus
+410385,Onykia robusta,Species,species:Onykia robusta,species
+410402,Stigmatoteuthis dofleini,Species,species:Stigmatoteuthis dofleini,species
+410406,Taonius borealis,Species,species:Taonius borealis,species
+411386,Histocidaris,Genus,genus:Histocidaris,genus
+411397,Metacrinus,Genus,genus:Metacrinus,genus
+413450,Mikadotrochus,Genus,genus:Mikadotrochus,genus
+413514,Swima,Genus,genus:Swima,genus
+413515,Swima bombiviridis,Species,species:Swima bombiviridis,species
+414199,Histocidaris variabilis,Species,species:Histocidaris variabilis,species
+415047,Amphigymnas,Genus,genus:Amphigymnas,genus
+415541,Lamoha,Genus,genus:Lamoha,genus
+415565,Linopneustes,Genus,genus:Linopneustes,genus
+416647,Massya longecirrata,Species,species:Massya longecirrata,species
+420556,Clio polita,Species,species:Clio polita,species
+421713,Periclimenes yucatanicus,Species,species:Periclimenes yucatanicus,species
+421957,Stenorhynchus seticornis,Species,species:Stenorhynchus seticornis,species
+421999,Stenocionops spinimanus,Species,species:Stenocionops spinimanus,species
+423366,Eualus suckleyi,Species,species:Eualus suckleyi,species
+423554,Neptunea amianta,Species,species:Neptunea amianta,species
+423632,Pandalus platyceros,Species,species:Pandalus platyceros,species
+428543,Galatheathuria,Genus,genus:Galatheathuria,genus
+428804,Scotoplanes clarki,Species,species:Scotoplanes clarki,species
+428876,Oneirophanta mutabilis mutabilis,Subspecies,genus:Oneirophanta,genus
+430552,Psathyrometra fragilis,Species,species:Psathyrometra fragilis,species
+430683,Resomia ornicephala,Species,species:Resomia ornicephala,species
+430686,Sphaeronectes christiansonae,Species,species:Sphaeronectes christiansonae,species
+430687,Sphaeronectes haddocki,Species,species:Sphaeronectes haddocki,species
+430688,Sphaeronectes tiburonae,Species,species:Sphaeronectes tiburonae,species
+432297,Cyphoma gibbosum,Species,species:Cyphoma gibbosum,species
+439300,Chorilia,Genus,genus:Chorilia,genus
+439381,Gordonopsis,Genus,genus:Gordonopsis,genus
+440137,Metadynomene tanensis,Species,species:Metadynomene tanensis,species
+440187,Lamoha longirostris,Species,species:Lamoha longirostris,species
+440191,Lamoha williamsi,Species,species:Lamoha williamsi,species
+440202,Moloha alcocki,Species,species:Moloha alcocki,species
+440204,Moloha faxoni,Species,species:Moloha faxoni,species
+440209,Paromola japonica,Species,species:Paromola japonica,species
+440218,Latreillia metanesa,Species,species:Latreillia metanesa,species
+440289,Bythograea thermydron,Species,species:Bythograea thermydron,species
+440292,Gandalfus yunohana,Species,species:Gandalfus yunohana,species
+440341,Platymera gaudichaudii,Species,species:Platymera gaudichaudii,species
+440388,Metacarcinus magister,Species,species:Metacarcinus magister,species
+440394,Platepistoma macrophthalmum,Species,species:Platepistoma macrophthalmum,species
+441008,Beuroisia major,Species,species:Beuroisia major,species
+441027,Progeryon mus,Species,species:Progeryon mus,species
+441520,Chorilia longipes,Species,species:Chorilia longipes,species
+441601,Loxorhynchus crispatus,Species,species:Loxorhynchus crispatus,species
+441893,Cyrtomaia smithi,Species,species:Cyrtomaia smithi,species
+442165,Chionoecetes tanneri,Species,species:Chionoecetes tanneri,species
+442169,Macroregonia macrochira,Species,species:Macroregonia macrochira,species
+449947,Alviniconcha hessleri,Species,species:Alviniconcha hessleri,species
+456751,Caenopedina hawaiiensis,Species,species:Caenopedina hawaiiensis,species
+456763,Caenopedina pulchella,Species,species:Caenopedina pulchella,species
+458856,Bathykorus,Genus,genus:Bathykorus,genus
+464349,Ectenagena elongata,Species,species:Ectenagena elongata,species
+464362,Phreagena kilmeri,Species,species:Phreagena kilmeri,species
+465573,Akoya,Genus,genus:Akoya,genus
+466942,Smithsonius dorothea,Species,species:Smithsonius dorothea,species
+472848,Pentametrocrinus paucispinulus,Species,species:Pentametrocrinus paucispinulus,species
+474893,Hydrolagus melanophasma,Species,species:Hydrolagus melanophasma,species
+474993,Halichoeres claudia,Species,species:Halichoeres claudia,species
+475077,Hyporthodus flavolimbatus,Species,species:Hyporthodus flavolimbatus,species
+475079,Hyporthodus octofasciatus,Species,species:Hyporthodus octofasciatus,species
+475100,Hyporthodus nigritus,Species,species:Hyporthodus nigritus,species
+476496,Fusitriton oregonensis,Species,species:Fusitriton oregonensis,species
+488310,Amathillopsis annectens,Species,species:Amathillopsis annectens,species
+505421,Acesta mori,Species,species:Acesta mori,species
+505422,Acesta sphoni,Species,species:Acesta sphoni,species
+509020,Glyptometra lateralis,Species,species:Glyptometra lateralis,species
+510498,Cidaroidea,Subclass,class:Echinoidea,class
+510522,Diadematoida,Order,order:Diadematoida,order
+510534,Echinidea,Infraorder,order:Camarodonta,order
+512110,Bathybembix bairdii,Species,species:Bathybembix bairdii,species
+512435,Micropyga,Genus,genus:Micropyga,genus
+512940,Phrissocystis,Genus,genus:Phrissocystis,genus
+513000,Echinocrepis rostrata,Species,species:Echinocrepis rostrata,species
+513130,Aspidodiadema hawaiiense,Species,species:Aspidodiadema hawaiiense,species
+513144,Brisaster townsendi,Species,species:Brisaster townsendi,species
+513165,Centrostephanus coronatus,Species,species:Centrostephanus coronatus,species
+513188,Clypeaster lytopetalus,Species,species:Clypeaster lytopetalus,species
+513214,Cystocrepis setigera,Species,species:Cystocrepis setigera,species
+513330,Histocidaris carinata,Species,species:Histocidaris carinata,species
+513547,Spatangus californicus,Species,species:Spatangus californicus,species
+513561,Stereocidaris granularis,Species,species:Stereocidaris granularis,species
+513562,Stereocidaris hawaiiensis,Species,species:Stereocidaris hawaiiensis,species
+513579,Stylocidaris calacantha,Species,species:Stylocidaris calacantha,species
+513587,Stylocidaris rufa,Species,species:Stylocidaris rufa,species
+513621,Tromikosoma hispidum,Species,species:Tromikosoma hispidum,species
+513622,Tromikosoma panamense,Species,species:Tromikosoma panamense,species
+513958,Eusergestes,Genus,genus:Eusergestes,genus
+514127,Eusergestes similis,Species,species:Eusergestes similis,species
+514273,Hymenodora frontalis,Species,species:Hymenodora frontalis,species
+514315,Nematocarcinus longirostris,Species,species:Nematocarcinus longirostris,species
+514332,Nematocarcinus tenuirostris,Species,species:Nematocarcinus tenuirostris,species
+514389,Bathystylodactylus bathyalis,Species,species:Bathystylodactylus bathyalis,species
+515232,Eualus macrophthalmus,Species,species:Eualus macrophthalmus,species
+515240,Eualus townsendi,Species,species:Eualus townsendi,species
+515462,Pandalus danae,Species,species:Pandalus danae,species
+515504,Plesionika pacifica,Species,species:Plesionika pacifica,species
+515521,Plesionika spinipes,Species,species:Plesionika spinipes,species
+515722,Glyphocrangon vicaria,Species,species:Glyphocrangon vicaria,species
+517254,Tergivelum,Genus,genus:Tergivelum,genus
+517255,Tergivelum baldwinae,Species,species:Tergivelum baldwinae,species
+517724,Keroeides mosaica,Species,species:Keroeides mosaica,species
+517784,Sibogagorgia cauliflora,Species,species:Sibogagorgia cauliflora,species
+527126,Muusoctopus,Genus,genus:Muusoctopus,genus
+527163,Muusoctopus robustus,Species,species:Muusoctopus robustus,species
+528219,Bathysiphon major,Species,species:Bathysiphon major,species
+528604,Psychronaetes,Genus,genus:Psychronaetes,genus
+528619,Hansenothuria,Genus,genus:Hansenothuria,genus
+529029,Hansenothuria benti,Species,species:Hansenothuria benti,species
+529363,Apostichopus californicus,Species,species:Apostichopus californicus,species
+529431,Apostichopus leukothele,Species,species:Apostichopus leukothele,species
+531388,Bathydoris aioca,Species,species:Bathydoris aioca,species
+534844,Alcockianum,Genus,genus:Alcockianum,genus
+534911,Alcockianum alcockianum,Species,species:Alcockianum alcockianum,species
+534913,Alepas pacifica,Species,species:Alepas pacifica,species
+535364,Striatobalanus amaryllis,Species,species:Striatobalanus amaryllis,species
+536746,Rubyspira,Genus,genus:Rubyspira,genus
+536747,Rubyspira osteovora,Species,species:Rubyspira osteovora,species
+550598,Paralomis seagranti,Species,species:Paralomis seagranti,species
+550625,Lithodes couesi,Species,species:Lithodes couesi,species
+550629,Lithodes longispina,Species,species:Lithodes longispina,species
+550645,Paralithodes rathbuni,Species,species:Paralithodes rathbuni,species
+556104,Teuthidodrilus,Genus,genus:Teuthidodrilus,genus
+559389,Leachia danae,Species,species:Leachia danae,species
+559444,Hormiphora californensis,Species,species:Hormiphora californensis,species
+562583,Chirostyloidea,Superfamily,order:Decapoda,order
+562590,Eumunididae,Family,family:Eumunididae,family
+562642,Munidopsidae,Family,family:Munidopsidae,family
+562645,Munididae,Family,family:Munididae,family
+564909,Acanthephyra eximia,Species,species:Acanthephyra eximia,species
+568594,Cystechinus loveni,Species,species:Cystechinus loveni,species
+569742,Strongylocentrotus fragilis,Species,species:Strongylocentrotus fragilis,species
+571625,Cystechinus giganteus,Species,species:Cystechinus giganteus,species
+572093,Tochuina gigantea,Species,species:Tochuina gigantea,species
+574228,Plumarella circumoperculum,Species,species:Plumarella circumoperculum,species
+574540,Doryteuthis opalescens,Species,species:Doryteuthis opalescens,species
+574937,Carinaria japonica,Species,species:Carinaria japonica,species
+577361,Dendronotus patricki,Species,species:Dendronotus patricki,species
+578127,Earleria corachloeae,Species,species:Earleria corachloeae,species
+581485,Epizoanthus stellaris,Species,species:Epizoanthus stellaris,species
+582421,Radiozoa,Phylum,phylum:Radiozoa,phylum
+582522,Isidella tentaculum,Species,species:Isidella tentaculum,species
+582527,Forcipulatacea,Superorder,class:Asteroidea,class
+587954,Swima fulgida,Species,species:Swima fulgida,species
+589657,Bathypathes conferta,Species,species:Bathypathes conferta,species
+589793,Cerataspis,Genus,genus:Cerataspis,genus
+589796,Cerataspis monstrosus,Species,species:Cerataspis monstrosus,species
+593074,Liponema brevicorne,Species,species:Liponema brevicorne,species
+594177,Gaza daedala,Species,species:Gaza daedala,species
+597812,Tetractinellida,Order,order:Tetractinellida,order
+599476,Pleurobranchus mamillatus,Species,species:Pleurobranchus mamillatus,species
+605520,Chaetopterus pugaporcinus,Species,species:Chaetopterus pugaporcinus,species
+607338,Zoantharia,Order,order:Zoantharia,order
+607950,Heteroscleromorpha,Subclass,class:Demospongiae,class
+707675,Guillecrinus,Genus,genus:Guillecrinus,genus
+708677,Yoda purpurata,Species,species:Yoda purpurata,species
+709095,Antedonoidea,Superfamily,order:Comatulida,order
+710164,Chondrocladia (Symmetrocladia) lyra,Species,species:Chondrocladia (Symmetrocladia) lyra,species
+710764,Bathymetra,Genus,genus:Bathymetra,genus
+711232,Crotalometra,Genus,genus:Crotalometra,genus
+711310,Thaumatocrinus rugosus,Species,species:Thaumatocrinus rugosus,species
+711362,Cyllometra manca,Species,species:Cyllometra manca,species
+711846,Dipturus intermedius,Species,species:Dipturus intermedius,species
+712364,Scalicus,Genus,genus:Scalicus,genus
+712476,Bassogigas walkeri,Species,species:Bassogigas walkeri,species
+712477,Benthocometes australiensis,Species,species:Benthocometes australiensis,species
+712498,Sladenia zhui,Species,species:Sladenia zhui,species
+712513,Halicmetus niger,Species,species:Halicmetus niger,species
+712648,Ostorhinchus aureus,Species,species:Ostorhinchus aureus,species
+712685,Ostorhinchus rueppellii,Species,species:Ostorhinchus rueppellii,species
+712902,Zebrasoma velifer,Species,species:Zebrasoma velifer,species
+712972,Taeniurops meyeni,Species,species:Taeniurops meyeni,species
+713303,Ostorhinchus doederleini,Species,species:Ostorhinchus doederleini,species
+713915,Fariometra parvula,Species,species:Fariometra parvula,species
+714272,Florometra serratissima,Species,species:Florometra serratissima,species
+715094,Bullagummizoanthus emilyacadiaarum,Species,species:Bullagummizoanthus emilyacadiaarum,species
+715096,Kauluzoanthus kerbyi,Species,species:Kauluzoanthus kerbyi,species
+715097,Kulamanamana haumeaae,Species,species:Kulamanamana haumeaae,species
+718773,Hemicorallium,Genus,genus:Hemicorallium,genus
+719480,Narella hypsocalyx,Species,species:Narella hypsocalyx,species
+719492,Calyptrophora diaphana,Species,species:Calyptrophora diaphana,species
+719527,Notobranchaea grandis,Species,species:Notobranchaea grandis,species
+719942,Doliolidina,Suborder,order:Doliolida,order
+719944,Doliolina (Doliolinetta),Subgenus,genus:Doliolina,genus
+720105,Doliolula equus,Species,species:Doliolula equus,species
+722847,Bathycrininae,Subfamily,family:Bathycrinidae,family
+723286,Heteropathes,Genus,genus:Heteropathes,genus
+723294,Heteropathes americana,Species,species:Heteropathes americana,species
+723306,Heteropathes pacifica,Species,species:Heteropathes pacifica,species
+723462,Democrinus japonicus,Species,species:Democrinus japonicus,species
+723579,Bathycrinus complanatus,Species,species:Bathycrinus complanatus,species
+724698,Bathydorus laevis pseudospinosus,Subspecies,species:Bathydorus laevis,species
+724715,Heteropolypus ritteri,Species,species:Heteropolypus ritteri,species
+724717,Bathyalcyon,Genus,genus:Bathyalcyon,genus
+724718,Bathyalcyon robustum,Species,species:Bathyalcyon robustum,species
+730558,Bathydorus laniger,Species,species:Bathydorus laniger,species
+730564,Docosaccus maculatus,Species,species:Docosaccus maculatus,species
+736596,Anchinothria fissurata,Species,species:Anchinothria fissurata,species
+736980,Xenophyophoroidea,Suborder,class:Monothalamea,class
+738387,Apolemia lanosa,Species,species:Apolemia lanosa,species
+738388,Apolemia rubriversa,Species,species:Apolemia rubriversa,species
+740050,Telopathes,Genus,genus:Telopathes,genus
+742233,Archeterokrohnia docrickettsae,Species,species:Archeterokrohnia docrickettsae,species
+743703,Alcyonium varum,Species,species:Alcyonium varum,species
+747071,Saxipendium implicatum,Species,species:Saxipendium implicatum,species
+747394,Farrea truncata,Species,species:Farrea truncata,species
+751756,Paratelecrinus,Genus,genus:Paratelecrinus,genus
+754175,Sedentaria,Subclass,class:Polychaeta,class
+754493,Phyllochaetopterus gigas,Species,species:Phyllochaetopterus gigas,species
+759254,Eknomisis,Genus,genus:Eknomisis,genus
+759256,Jasonisis,Genus,genus:Jasonisis,genus
+759744,Asbestopluma (Asbestopluma) monticola,Species,species:Asbestopluma (Asbestopluma) monticola,species
+759939,Asbestopluma (Asbestopluma) rickettsi,Species,species:Asbestopluma (Asbestopluma) rickettsi,species
+762387,Hippasteria muscipula,Species,species:Hippasteria muscipula,species
+762391,Hippasteria lepidonotus,Species,species:Hippasteria lepidonotus,species
+765500,Abyssocladia lakwollii,Species,species:Abyssocladia lakwollii,species
+767204,Vityazicrinus,Genus,genus:Vityazicrinus,genus
+767206,Proisocrinus ruberrimus,Species,species:Proisocrinus ruberrimus,species
+826579,Pentanchidae,Family,family:Pentanchidae,family
+828389,Paratelecrinus conifer,Species,species:Paratelecrinus conifer,species
+828512,Comatulidae,Family,family:Comatulidae,family
+834998,Careproctus kamikawai,Species,species:Careproctus kamikawai,species
+835326,Apollonaster kelleyi,Species,species:Apollonaster kelleyi,species
+843618,Umimayanthus,Genus,genus:Umimayanthus,genus
+843664,Actinopteri,Superclass,phylum:Chordata,phylum
+845453,Paulasterias,Genus,genus:Paulasterias,genus
+845455,Paulasterias mcclaini,Species,species:Paulasterias mcclaini,species
+845703,Tetronarce californica,Species,species:Tetronarce californica,species
+848355,Euplokamididae,Family,family:Euplokamididae,family
+851422,Tritonia tetraquetra,Species,species:Tritonia tetraquetra,species
+851649,Coronatae,Order,order:Coronatae,order
+854424,Sicyonis careyi,Species,species:Sicyonis careyi,species
+854442,Bolocera kensmithi,Species,species:Bolocera kensmithi,species
+854485,Sagartia undata,Species,species:Sagartia undata,species
+872805,Pectis,Genus,genus:Pectis,genus
+880527,Latrunculia (Latrunculia) austini,Species,species:Latrunculia (Latrunculia) austini,species
+882825,Pseudochrysogorgia,Genus,genus:Pseudochrysogorgia,genus
+883729,Calyptrophora pileata,Species,species:Calyptrophora pileata,species
+883732,Paracalyptrophora echinata,Species,species:Paracalyptrophora echinata,species
+883734,Chrysogorgia abludo,Species,species:Chrysogorgia abludo,species
+883737,Chrysogorgia tricaulis,Species,species:Chrysogorgia tricaulis,species
+883738,Bathygorgia,Genus,genus:Bathygorgia,genus
+883739,Bathygorgia abyssicola,Species,species:Bathygorgia abyssicola,species
+883740,Bathygorgia tasmaniensis,Species,species:Bathygorgia tasmaniensis,species
+883967,Thoridae,Family,family:Thoridae,family
+884132,Antipathes leptocrada,Species,species:Antipathes leptocrada,species
+887866,Bathyceramaster,Genus,genus:Bathyceramaster,genus
+888371,Enthemonae,Suborder,order:Actiniaria,order
+888374,Actinostoloidea,Superfamily,order:Actiniaria,order
+888633,Leiopathes annosa,Species,species:Leiopathes annosa,species
+889340,Erenna sirena,Species,species:Erenna sirena,species
+889341,Erenna insidiator,Species,species:Erenna insidiator,species
+892593,Siphonophora,Genus,genus:Siphonophora,genus
+944595,Gersemia juliepackardae,Species,species:Gersemia juliepackardae,species
+954687,Crypthelia kelleyi,Species,species:Crypthelia kelleyi,species
+987094,Chelonioidea,Superfamily,order:Testudines,order
+989371,Urogymnus granulatus,Species,species:Urogymnus granulatus,species
+991848,Sebastes (Sebastomus),Subgenus,genus:Sebastes,genus
+994317,Alternatipathes,Genus,genus:Alternatipathes,genus
+994318,Alternatipathes bipinnata,Species,species:Alternatipathes bipinnata,species
+994319,Alternatipathes alternata,Species,species:Alternatipathes alternata,species
+1007123,Paraliparis hawaiiensis,Species,species:Paraliparis hawaiiensis,species
+1014961,Carcharhinus coatesi,Species,species:Carcharhinus coatesi,species
+1020525,Scalicus engyceros,Species,species:Scalicus engyceros,species
+1021147,Pristigenys refulgens,Species,species:Pristigenys refulgens,species
+1027018,Bathochordaeus mcnutti,Species,species:Bathochordaeus mcnutti,species
+1035134,Aeginona,Genus,genus:Aeginona,genus
+1035143,Solmundaegina nematophora,Species,species:Solmundaegina nematophora,species
+1036229,Synallactida,Order,order:Synallactida,order
+1039825,Ostiactis pearseae,Species,species:Ostiactis pearseae,species
+1042871,Mobula alfredi,Species,species:Mobula alfredi,species
+1043416,Pateobatis fai,Species,species:Pateobatis fai,species
+1043466,Parascombrops,Genus,genus:Parascombrops,genus
+1045592,Victorgorgiidae,Family,family:Victorgorgiidae,family
+1045634,Victorgorgia alba,Species,species:Victorgorgia alba,species
+1048819,Spongiactis,Genus,genus:Spongiactis,genus
+1248796,Pleurocorallium,Genus,genus:Pleurocorallium,genus
+1250534,Tottonophyes enigmatica,Species,species:Tottonophyes enigmatica,species
+1288557,Chrysogorgia monticola,Species,species:Chrysogorgia monticola,species
+1288558,Chrysogorgia pinnata,Species,species:Chrysogorgia pinnata,species
+1288564,Paracalyptrophora hawaiiensis,Species,species:Paracalyptrophora hawaiiensis,species
+1298872,Uroptychus abdominalis,Species,species:Uroptychus abdominalis,species
+1306922,Alvinocaris costaricensis,Species,species:Alvinocaris costaricensis,species
+1309340,Tiburonicrinus,Genus,genus:Tiburonicrinus,genus
+1310469,Sternostylus,Genus,genus:Sternostylus,genus
+1310477,Sternostylus iaspis,Species,species:Sternostylus iaspis,species
+1310482,Sternostylus perarmatus,Species,species:Sternostylus perarmatus,species
+1311238,Hemicorallium abyssale,Species,species:Hemicorallium abyssale,species
+1311247,Hemicorallium ducale,Species,species:Hemicorallium ducale,species
+1311253,Hemicorallium laauense,Species,species:Hemicorallium laauense,species
+1311286,Pleurocorallium porcellanum,Species,species:Pleurocorallium porcellanum,species
+1311288,Pleurocorallium secundum,Species,species:Pleurocorallium secundum,species
+1313257,Ziminella vrijenhoeki,Species,species:Ziminella vrijenhoeki,species
+1317063,Callogorgia cracentis,Species,species:Callogorgia cracentis,species
+1317066,Calyptrophora lyra,Species,species:Calyptrophora lyra,species
+1317068,Calyptrophora carinata,Species,species:Calyptrophora carinata,species
+1317070,Calyptrophora pourtalesi,Species,species:Calyptrophora pourtalesi,species
+1317072,Calyptrophora distolos,Species,species:Calyptrophora distolos,species
+1317075,Macroprimnoa ornata,Species,species:Macroprimnoa ornata,species
+1317080,Narella merga,Species,species:Narella merga,species
+1317082,Narella virgosa,Species,species:Narella virgosa,species
+1317084,Narella calamus,Species,species:Narella calamus,species
+1317085,Narella aurantiaca,Species,species:Narella aurantiaca,species
+1317089,Paracalyptrophora spiralis,Species,species:Paracalyptrophora spiralis,species
+1320613,Squalus hawaiiensis,Species,species:Squalus hawaiiensis,species
+1324693,Akoya platinum,Species,species:Akoya platinum,species
+1337980,Pandalus amplus,Species,species:Pandalus amplus,species
+1337983,Pandalus dispar,Species,species:Pandalus dispar,species
+1338745,Relicanthus,Genus,genus:Relicanthus,genus
+1338746,Relicanthus daphneae,Species,species:Relicanthus daphneae,species
+1379631,Ptilella inflata,Species,species:Ptilella inflata,species
+1385104,Owstonia hawaiiensis,Species,species:Owstonia hawaiiensis,species
+1392940,Balticina californica,Species,species:Balticina californica,species
+1417788,Benthocodon pedunculatus,Species,species:Benthocodon pedunculatus,species
+1423588,Ijimalophus,Genus,genus:Ijimalophus,genus
+1423917,Catherinum proximum,Species,species:Catherinum proximum,species
+1424919,Ijimalophus hawaiicus,Species,species:Ijimalophus hawaiicus,species
+1434803,Beroe,Genus,genus:Beroe,genus
+1436333,Peinaleopolynoe orphanae,Species,species:Peinaleopolynoe orphanae,species
+1444250,Ctenophoricola,Genus,genus:Ctenophoricola,genus
+1445254,Turneroconcha magnifica,Species,species:Turneroconcha magnifica,species
+1446846,Advhena magnifica,Species,species:Advhena magnifica,species
+1461133,Beringraja rhina,Species,species:Beringraja rhina,species
+1466530,Axoniderma kensmithi,Species,species:Axoniderma kensmithi,species
+1466703,Alternatipathes venusta,Species,species:Alternatipathes venusta,species
+1467969,Narella hawaiiensis,Species,species:Narella hawaiiensis,species
+1473059,Callistephanus,Genus,genus:Callistephanus,genus
+1476377,Iridogorgia superba,Species,species:Iridogorgia superba,species
+1496012,Ramuligorgia militaris,Species,species:Ramuligorgia militaris,species
+1510270,Anthomastinae,Subfamily,family:Coralliidae,family
+1516570,Aphanostichopathes spiessi,Species,species:Aphanostichopathes spiessi,species
+1517259,Vacatina,Suborder,order:Scleractinia,order
+1544106,Keratoisididae,Family,family:Keratoisididae,family
+1551095,Stegastes lacrymatus,Species,species:Stegastes lacrymatus,species
+1567760,Callistephanus pacificus,Species,species:Callistephanus pacificus,species
+1571909,Sagmatias obliquidens,Species,species:Sagmatias obliquidens,species
+1585286,Tachygonetria,Genus,genus:Tachygonetria,genus
+1589884,Faxiella abietina,Species,species:Faxiella abietina,species
+1592292,Pycnochromis nigrurus,Species,species:Pycnochromis nigrurus,species
+1592381,Plectroglyphidodon fasciolatus,Species,species:Plectroglyphidodon fasciolatus,species
+1593535,Atheraster arandae,Species,species:Atheraster arandae,species
+1593771,Plectroglyphidodon insularis,Species,species:Plectroglyphidodon insularis,species
+1595369,Tanyostea,Genus,genus:Tanyostea,genus
+1605254,Plectroglyphidodon obreptus,Species,species:Plectroglyphidodon obreptus,species
+1605280,Ferdauia orthogrammus,Species,species:Ferdauia orthogrammus,species
+1605305,Pycnochromis amboinensis,Species,species:Pycnochromis amboinensis,species
+1605307,Pycnochromis fieldi,Species,species:Pycnochromis fieldi,species
+1605310,Pycnochromis margaritifer,Species,species:Pycnochromis margaritifer,species
+1605312,Azurina lepidolepis,Species,species:Azurina lepidolepis,species
+1605693,Antillimunida bapensis,Species,species:Antillimunida bapensis,species
+1607500,Grimothea quadrispina,Species,species:Grimothea quadrispina,species
+1607504,Grimothea planipes,Species,species:Grimothea planipes,species
+1608731,Callistephanus kofoidi,Species,species:Callistephanus kofoidi,species
+1608733,Callistephanus simplex,Species,species:Callistephanus simplex,species
+1609355,Scleralcyonacea,Order,order:Scleralcyonacea,order
+1609357,Malacalcyonacea,Order,order:Malacalcyonacea,order
+1609360,Pennatuloidea,Superfamily,order:Scleralcyonacea,order
+1646244,Yoda demiankoopi,Species,species:Yoda demiankoopi,species
+1671461,Parachrysogorgia chryseis,Species,species:Parachrysogorgia chryseis,species
+1671463,Parachrysogorgia admete,Species,species:Parachrysogorgia admete,species
+1671474,Parachrysogorgia stellata,Species,species:Parachrysogorgia stellata,species
+1735215,Proisocrininae,Subfamily,family:Balanocrinidae,family
+1740301,Medusozoa,Subphylum,phylum:Cnidaria,phylum
+1741213,Heterocapsa,Genus,genus:Heterocapsa,genus
+1750630,Cephalopholis colonus,Species,species:Cephalopholis colonus,species
+1751406,Craterognathus plagiotaenia,Species,species:Craterognathus plagiotaenia,species
+1757986,Umbellula,Genus,genus:Umbellula,genus
+1758274,Umbellulidae,Family,family:Umbellulidae,family
+1758484,Anthiadidae,Family,family:Anthiadidae,family
+1769885,Lithoptilum lithophilum,Species,species:Lithoptilum lithophilum,species
+1779672,Bathydevius,Genus,genus:Bathydevius,genus
+1782267,Paraerrina hebetis,Species,species:Paraerrina hebetis,species
+1790004,Debaspis debilis,Species,species:Debaspis debilis,species
+1802000,Ferdauia ferdau,Species,species:Ferdauia ferdau,species
+1802006,Platycaranx chrysophrys,Species,species:Platycaranx chrysophrys,species
+1802011,Turrum coeruleopinnatum,Species,species:Turrum coeruleopinnatum,species
+1802015,Turrum fulvoguttatum,Species,species:Turrum fulvoguttatum,species
+1802028,Turrum gymnostethus,Species,species:Turrum gymnostethus,species
+1803657,Atropus hedlandensis,Species,species:Atropus hedlandensis,species
+1803737,Baldwinella eos,Species,species:Baldwinella eos,species
+1803740,Caliraja stellulata,Species,species:Caliraja stellulata,species
+1813559,Insigniteuthis albatrossi,Species,species:Insigniteuthis albatrossi,species
+1817568,Culeolus barryi,Species,species:Culeolus barryi,species
+1823003,Archivesica extenta,Species,species:Archivesica extenta,species
+1841001,Plectorhinchus pica,Species,species:Plectorhinchus pica,species
+1841078,Parupeneus heptacantha,Species,species:Parupeneus heptacantha,species
+1845639,Neoanthomastus tahinodus,Species,species:Neoanthomastus tahinodus,species
+1846862,Sayonara xanthomaculata,Species,species:Sayonara xanthomaculata,species
+1859438,Tenuicephalichthys silus,Species,species:Tenuicephalichthys silus,species
+1865528,Moolgarda crenilabis,Species,species:Moolgarda crenilabis,species
+1875386,Paracandidella gigantea,Species,species:Paracandidella gigantea,species
