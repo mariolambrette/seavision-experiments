@@ -12,7 +12,7 @@ full there.
 |---|---|
 | `spec.yaml` | **What** is searched and how it is scored. Committed before the code that reads it (WP25a's values before WP25a's code; WP25b's, in fields of their own, before WP25b's). Editable until WP26's first trial (the text manifest is pinned once extracted); frozen from then: a change is a new version (`v3.1`) in its own output folder (decision 7a). |
 | `run.yaml` | Where from and where to. The only file with machine paths; it never changes what is produced. |
-| `run.py` | Thin entry script: scores the step-1 configuration of a backbone (`--step1 --backbone <name>`) or one configuration file (`--config cfg.json`), records it as the backbone's next trial and rewrites `trials_index.csv`. The work is in `evaluate/search.py`. WP25b adds the Optuna driver. |
+| `run.py` | Thin entry script: scores the step-1 configuration of a backbone (`--step1 --backbone <name>`) or one configuration file (`--config cfg.json`), on either route, records it as the backbone's next trial and rewrites `trials_index.csv`. The work is in `evaluate/search.py`; a tree-route configuration reads WP16's tree through `evaluate.taxonomy.load()` (`search.job_route`). WP25b adds the Optuna driver. |
 | `README.md` | This file. |
 
 Nothing in `spec.yaml` is `PENDING` any more. `inputs.text_manifest_sha256`
@@ -71,6 +71,7 @@ and `determinism` are unchanged since WP25a, as the code requires.
 | `record` | one JSON per trial; config id = sha256 of its canonical JSON; index, manifest and winner computed from the JSON files | Decisions 5 and 7c. |
 | `record.manifest_checks`, `rerun_check`, `repeat_record` | M1–M6; the winner plus trials until every value of every setting has been rerun; a repeat records the trial it repeats | Decision 12b: the manifest is written only if every check passes (records valid, numbering, every suggestion replayed, repeats, exact reruns, index recomputed); reruns cover every code path with no number to choose. |
 | `record.rank_recall` | genus, family and order recall by summed probability, and by the predicted species' ancestors | Decision 9d: the summed reading on both routes answers whether the tree route reaches a more accurate genus (WP28's route swap is the named test); the ancestors' reading, calibration-free, in the supplement (Bertinetto *et al.*, 2020). |
+| `record.rank_recall_averaged` | over_species | Decided 8 December (WP25b code part 2): each query right or wrong at the rank, balanced by deployment within its species, then the mean over species, as the score; per crop stored too. Under this weighting the summed reading is the call that maximises expected recall at the rank (each taxon weighs as much as its species); averaged over taxa, it would lean against taxa with few species. As per-level results on iNat21 (Valmadre, 2022), whose validation set holds 10 images per species. |
 
 ## A configuration (decision 7b)
 
@@ -97,8 +98,8 @@ not recomputed. A missing, extra or out-of-range field is refused.
 (`evaluate.search.canonical`: keys sorted, no spaces, ASCII).
 
 **Refused for now:** zero-shot and the blend, until the text extraction
-exists and `text_manifest_sha256` is set (7 December 2026); the tree route,
-until WP25b's code part 2 (its values are in the spec from part 1).
+exists and `text_manifest_sha256` is set (7 December 2026). The tree route
+runs from WP25b's code part 2 (8 December 2026).
 
 ## Output (`run.yaml` `out`)
 

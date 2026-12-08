@@ -156,6 +156,12 @@ def species_recall(ranked, true, deployment, C, top=1,
     if weighting not in ("deployment", "crop"):
         raise MetricsError(f"weighting {weighting!r}")
     hit = (ranked[:, :top] == true[:, None]).any(1).astype(np.float64)
+    return _class_recall(hit, true, dep, C, weighting)
+
+
+def _class_recall(hit, true, dep, C, weighting):
+    """Per class: the mean of `hit` over its queries, balanced by deployment
+    or per crop (species_recall's aggregation, shared with hit_recall)."""
     n = np.bincount(true, minlength=C).astype(np.float64)
     out = np.full(C, np.nan)
     if weighting == "crop":
@@ -283,3 +289,109 @@ def select(trials, n_draws=10, threshold_se=2.0):
     and the configurations tied with it. -> (winner, tied)."""
     kept, tied = best_n(trials, 1, n_draws, threshold_se)
     return kept[0], tied
+
+
+# ========================================================== v3 rank recall
+# Schedule WP25b; project doc "WP25 config decisions", decision 9d and the
+# averaging settled with Mario on 8 December 2026 (code part 2): genus,
+# family and order recall for the winners, on both routes, read two ways:
+#
+#   summed     the taxon with the most probability in total (the sum of its
+#              species' probabilities; Deng et al. 2012): the one reported
+#   ancestors  the predicted species' taxon (mistake severity as Bertinetto
+#              et al. 2020): the supplement
+#
+# and averaged over the species, as the score: each query right or wrong at
+# the rank, balanced by deployment within its species (decision 1), then
+# the mean over species (per crop stored too). Under this weighting the
+# summed reading is the call that maximises expected recall at the rank
+# (each taxon weighs as much as its species), which is why the two go
+# together.
+
+
+def hit_recall(hit, true, deployment, C, weighting="deployment"):
+    """Per class: the mean of `hit` (one 0/1 value per query) over the
+    class's queries, balanced by deployment or per crop, as species_recall
+    -> float64 [C], NaN for a class with no queries."""
+    hit = np.asarray(hit)
+    true = np.asarray(true)
+    dep = np.asarray(deployment)
+    if hit.ndim != 1 or not (len(hit) == len(true) == len(dep)) or \
+            len(true) == 0:
+        raise MetricsError("hit, true and deployment differ in length")
+    if not np.isin(hit, (0, 1)).all():
+        raise MetricsError("hits must be 0 or 1")
+    if not np.issubdtype(true.dtype, np.integer) or true.min() < 0 or \
+            true.max() >= C:
+        raise MetricsError(f"true classes must be integers in 0..{C - 1}")
+    if weighting not in ("deployment", "crop"):
+        raise MetricsError(f"weighting {weighting!r}")
+    return _class_recall(hit.astype(np.float64), true, dep, C, weighting)
+
+
+def rank_predictions(log_p, ranked, taxon):
+    """The predicted taxon at one rank for every query, read both ways.
+
+    log_p [q, C]: species log-probabilities (minus infinity allowed);
+    ranked [q, C]: every class in order, ties broken (classify.ranked);
+    taxon int [C]: each class's taxon at the rank.
+    -> (summed, ancestors), int [q] each. summed: the taxon whose species
+    hold the most probability in total; exact ties go to the taxon whose
+    best species comes first in `ranked`, so the species tie rule (4d, 9d)
+    decides. ancestors: the taxon of ranked[:, 0]."""
+    lp = np.asarray(log_p, np.float64)
+    r = np.asarray(ranked)
+    tx = np.asarray(taxon)
+    q, C = lp.shape if lp.ndim == 2 else (0, 0)
+    if lp.ndim != 2 or r.shape != lp.shape or tx.shape != (C,) or q == 0:
+        raise MetricsError("log_p, ranked and taxon differ in shape")
+    if np.isnan(lp).any() or (lp == np.inf).any():
+        raise MetricsError("log-probabilities NaN or +inf")
+    if not (np.sort(r, 1) == np.arange(C)).all():
+        raise MetricsError("ranked must hold every class once per query")
+    n_taxa = int(tx.max()) + 1
+    if tx.min() < 0 or set(tx.tolist()) != set(range(n_taxa)):
+        raise MetricsError("taxa must be 0 .. n-1, each holding a class")
+    member = np.eye(n_taxa)[tx]                       # [C, taxa]
+    total = np.exp(lp) @ member                       # [q, taxa]
+    pos = np.empty_like(r)
+    np.put_along_axis(pos, r, np.arange(C)[None, :].repeat(q, 0), 1)
+    first = np.full((q, n_taxa), C)
+    for t in range(n_taxa):
+        first[:, t] = pos[:, tx == t].min(1)
+    best = total.max(1, keepdims=True)
+    key = np.where(total == best, first, C + 1)
+    return key.argmin(1), tx[r[:, 0]]
+
+
+def score_hits(results, ks, n_draws, C):
+    """Recall from hits, every draw and k, as score_configuration does for
+    species (decision 5's form, without top-3).
+
+    results[(draw, k)] = (hit [nq], true [nq], deployment [nq]) ->
+      species_balanced, species_crop   [draws, ks, C]
+      macro_balanced, macro_crop       [draws, ks]
+      areas_balanced, areas_crop       [draws]
+      mean_/sd_balanced, mean_/sd_crop (SD over draws, n - 1)"""
+    need = {(d, k) for d in range(n_draws) for k in ks}
+    if set(results) != need:
+        raise MetricsError("results must hold exactly every (draw, k)")
+    shape = (n_draws, len(ks))
+    sb = np.empty(shape + (C,))
+    sc = np.empty(shape + (C,))
+    for d in range(n_draws):
+        for j, k in enumerate(ks):
+            hit, true, dep = results[(d, k)]
+            sb[d, j] = hit_recall(hit, true, dep, C, "deployment")
+            sc[d, j] = hit_recall(hit, true, dep, C, "crop")
+    mb = np.array([[macro_recall(sb[d, j]) for j in range(len(ks))]
+                   for d in range(n_draws)])
+    mc = np.array([[macro_recall(sc[d, j]) for j in range(len(ks))]
+                   for d in range(n_draws)])
+    ab, ac = area(mb, ks), area(mc, ks)
+    return {"species_balanced": sb, "species_crop": sc,
+            "macro_balanced": mb, "macro_crop": mc,
+            "areas_balanced": ab, "areas_crop": ac,
+            "mean_balanced": float(ab.mean()),
+            "sd_balanced": float(ab.std(ddof=1)),
+            "mean_crop": float(ac.mean()), "sd_crop": float(ac.std(ddof=1))}

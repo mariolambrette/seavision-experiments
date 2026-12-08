@@ -3,15 +3,17 @@
 experiments/v3_search/run.py; schedule WP25, code part 5; project doc "WP25
 config decisions", decisions 7 and 8), on a made-up world.
 
-The world: 69 species in four surveys, deployments of unequal sizes,
-records and split in the real columns, the draws made by WP23's own code
-(evaluate.draws.v3_build, checks D1-D12) in the real layout, and one made-up
-backbone in the real WP24 embeddings layout. Planted: species signal in one
-readout (cls@2) and one geometry (square_m10) only; survey offsets that only
-centring removes; noise along two directions that whitening removes; the
-mirror view an independent look (averaging helps); CLAHE extra noise.
-square_m00 is an exact copy of square_m10, and distort of letterbox, so
-those configurations are equivalent by construction.
+The world (tests/search_world.py, shared with the other search tests): 69
+species in four surveys, deployments of unequal sizes, records and split in
+the real columns, the draws made by WP23's own code (evaluate.draws.v3_build,
+checks D1-D12) in the real layout, one made-up backbone in the real WP24
+embeddings layout, and (WP25b) a made-up tree built by WP16's own code.
+Planted: species signal in one readout (cls@2) and one geometry (square_m10)
+only; survey offsets that only centring removes; noise along two directions
+that whitening removes; the mirror view an independent look (averaging
+helps); CLAHE extra noise. square_m00 is an exact copy of square_m10, and
+distort of letterbox, so those configurations are equivalent by
+construction.
 
   1  spec          the real spec loads and each backbone's step-1
                    configuration is valid; a value the code does not
@@ -19,8 +21,10 @@ those configurations are equivalent by construction.
                    backbones: refused
   2  configuration canonical JSON by hand and its sha256; key order plays no
                    part; malformed, mistyped and out-of-range fields refused;
-                   text rules and the tree route refused for now
-  3  inputs, job   pins checked (a changed file refused); classes in AphiaID
+                   text rules refused for now; on the tree route prototype
+                   only with its T
+  3  inputs, job   pins checked, the tree manifest's too (a changed file
+                   refused); classes in AphiaID
                    order; references nested in k and apart from queries;
                    queries and deployments as in the draws file; a drawn
                    crop outside the partition refused
@@ -61,11 +65,10 @@ import yaml
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from evaluate import classify  # noqa: E402
 from evaluate import draws as D  # noqa: E402
 from evaluate import search as S  # noqa: E402
-from splits import standards  # noqa: E402
-from splits.spec import load_spec, rules_hash  # noqa: E402
 
 FAILS = []
 
@@ -86,214 +89,8 @@ def raises(fn, exc=Exception, text=None):
 
 
 # ------------------------------------------------------------------ world
-SURVEYS = ["A", "B", "E", "G"]
-GEOS = {"letterbox": "crops", "distort": "crops", "square_m00": "square-m00",
-        "square_m10": "square-m10"}
-ARRAYS = ["cls@1", "patch_mean@1", "cls@2", "patch_mean@2", "final"]
-OPTIONS = ["none-orig", "none-mirror", "clahe-orig", "clahe-mirror"]
-
-
-def hx(s):
-    return hashlib.sha256(s.encode()).hexdigest()
-
-
-def _gz(path, header, rows):
-    with gzip.open(path, "wt", newline="", encoding="utf-8") as fh:
-        w = csv.writer(fh, lineterminator="\n")
-        w.writerow(header)
-        w.writerows(rows)
-
-
-def _plain(path, header, rows):
-    with open(path, "w", newline="", encoding="utf-8") as fh:
-        w = csv.writer(fh, lineterminator="\n")
-        w.writerow(header)
-        w.writerows(rows)
-
-
-def _dump(obj, path):
-    with open(path, "w", encoding="utf-8") as fh:
-        yaml.safe_dump(obj, fh, sort_keys=False)
-
-
-def _load(path):
-    with open(path, encoding="utf-8") as fh:
-        return yaml.safe_load(fh)
-
-
-def _records(n_species):
-    """Records and split rows. Every tenth species is big enough for
-    k = 100; deployments of unequal sizes; surveys in turn."""
-    recs, split, info, video = [], [], {}, 0
-    for i in range(n_species):
-        sp, genus = str(99_990 + i), f"Gen{i // 3}"   # 5 and 6 digits
-        val = ([60, 50, 20, 12] if i % 10 == 0
-               else [30 + i % 7, 22 + i % 5, 15, 12])
-        for part, sizes in (("train", [20]), ("validation", val),
-                            ("test", list(val))):
-            for n in sizes:
-                video += 1
-                vid, survey = f"V{video:06d}", SURVEYS[video % 4]
-                for j in range(n):
-                    key = f"ozfish-{hx(f'{vid}|{sp}|{j}')[:12]}"
-                    pub = f"uid-{vid}-{j:03d}"
-                    recs.append([key, "ozfish", vid, survey, sp, f"Sp {sp}",
-                                 genus, pub])
-                    split.append([key, "ozfish", part, vid, 0, part, pub])
-                    info[key] = (i, survey)
-    # a crop labelled only to genus: in the pool, never drawn
-    recs.append(["ozfish-genusonly", "ozfish", "V000001", "A", "", "",
-                 "Gen0", "uid-g"])
-    split.append(["ozfish-genusonly", "ozfish", "validation", "V000001", 0,
-                  "validation", "uid-g"])
-    info["ozfish-genusonly"] = (None, "A")
-    return recs, split, info
-
-
-def _split_files(recs, split, rec_dir, split_dir):
-    """The split's files as WP22 writes them; the fixed set from the split's
-    own counting function. -> number of fixed species."""
-    _gz(os.path.join(rec_dir, "records_crops.csv.gz"), D.RECORD_COLUMNS,
-        recs)
-    _gz(os.path.join(split_dir, "split_crops.csv.gz"), D.SPLIT_COLUMNS,
-        split)
-    split_spec = load_spec(os.path.join(ROOT, "experiments", "v3_split",
-                                        "spec.yaml"))
-    groups, part_of, genus_of = {}, {}, {}
-    for _key, _src, vid, _s, sp, _n, gen, _p in recs:
-        if sp:
-            groups.setdefault(sp, {}).setdefault(vid, 0)
-            groups[sp][vid] += 1
-            genus_of[sp] = gen
-    for row in split:
-        part_of[row[3]] = row[5]
-    r = split_spec["rules"]
-    v = standards.measure(
-        groups, genus_of, part_of, set(), partitions=r["partitions"],
-        nominal_percent=r["sources"]["ozfish"]["shares_percent"],
-        ks=[50, 100], q_min=10, unseen_k=20)
-    fixed, k100 = v["fixed_species"][50], set(v["fixed_species"][100])
-    _plain(os.path.join(split_dir, "fixed_species.csv"), D.FIXED_COLUMNS,
-           [[sp, f"Sp {sp}", genus_of[sp], 0, int(sp in k100)]
-            for sp in fixed])
-    man = {"spec_rules_sha256": rules_hash(split_spec),
-           "spec_limits": split_spec["limits"],
-           "files_sha256": {n: D.sha256_file(os.path.join(split_dir, n))
-                            for n in ("split_crops.csv.gz",
-                                      "fixed_species.csv")},
-           "records_manifest_files": {"records_crops.csv.gz": D.sha256_file(
-               os.path.join(rec_dir, "records_crops.csv.gz"))},
-           "checks": {"1": True, "13": True}, "heldout_genera": []}
-    with open(os.path.join(split_dir, "split_manifest.json"), "w",
-              encoding="utf-8") as fh:
-        json.dump(man, fh, indent=2, sort_keys=True)
-    return len(fixed)
-
-
-def _embeddings(keys, info, emb, n_species, d, rng, sig, off, big, own,
-                view, clahe):
-    """One made-up backbone, `fake`, in WP24's layout (module docstring)."""
-    mu = rng.normal(size=(n_species, d))
-    mu /= np.linalg.norm(mu, axis=1, keepdims=True)        # species centres
-    offs = {s: off * rng.normal(size=d) for s in SURVEYS}
-    u = np.linalg.qr(rng.normal(size=(d, 2)))[0].T         # two noisy axes
-    n = len(keys)
-    shared = (np.stack([offs[info[k][1]] for k in keys])
-              + (big * rng.normal(size=(n, 2))) @ u
-              + own * rng.normal(size=(n, d)))             # every view
-    M = np.stack([mu[info[k][0]] if info[k][0] is not None
-                  else np.zeros(d) for k in keys])
-    strength = {"cls@2": sig, "final": 0.5 * sig, "cls@1": 0.0,
-                "patch_mean@1": 0.0, "patch_mean@2": 0.0}
-    arrays = {}
-    for geo in ("square_m10", "letterbox", "distort", "square_m00"):
-        for opt in OPTIONS:
-            enh = opt.split("-")[0]
-            for a in ARRAYS:
-                if geo == "square_m00":            # an exact copy
-                    x = arrays[("square_m10", opt, a)]
-                elif geo == "distort":             # an exact copy
-                    x = arrays[("letterbox", opt, a)]
-                else:
-                    s = strength[a] if geo == "square_m10" else 0.0
-                    x = s * M + shared + view * rng.normal(size=(n, d))
-                    if enh == "clahe":
-                        x = x + clahe * rng.normal(size=(n, d))
-                arrays[(geo, opt, a)] = x
-            st = GEOS[geo]
-            for t, sl in enumerate((slice(0, n // 2), slice(n // 2, n))):
-                folder = os.path.join(emb, "fake", "16px", geo, opt, st,
-                                      f"{st}-ozfish-{t:06d}")
-                os.makedirs(folder)
-                with open(os.path.join(folder, "keys.txt"), "w",
-                          encoding="utf-8") as fh:
-                    fh.write("\n".join(keys[sl]) + "\n")
-                for a in ARRAYS:
-                    np.save(os.path.join(folder, f"{a}.npy"),
-                            arrays[(geo, opt, a)][sl].astype(np.float16))
-                with open(os.path.join(folder, "done.json"), "w",
-                          encoding="utf-8") as fh:
-                    json.dump({"rows": len(keys[sl])}, fh)
-    with open(os.path.join(emb, "verify_report.json"), "w",
-              encoding="utf-8") as fh:
-        json.dump({"all_clean": True}, fh)
-
-
-def build(tmp, n_species=69, d=16, seed=0, sig=1.0, off=1.5, big=3.0,
-          own=0.25, view=0.45, clahe=0.45):
-    """Write the world under tmp. -> (run, repo root, fixed species)."""
-    rng = np.random.default_rng(seed)
-    rec_dir = os.path.join(tmp, "records")
-    split_dir = os.path.join(tmp, "split")
-    os.makedirs(rec_dir)
-    os.makedirs(split_dir)
-    recs, split, info = _records(n_species)
-    n_fixed = _split_files(recs, split, rec_dir, split_dir)
-    emb = os.path.join(tmp, "embeddings", "v3")
-    _embeddings([r[0] for r in recs], info, emb, n_species, d, rng, sig, off,
-                big, own, view, clahe)
-    # the draws, by WP23's own code (checks D1-D12, or it stops)
-    real = _load(os.path.join(ROOT, "experiments", "v3_draws", "spec.yaml"))
-    run_d = {"spec": "experiments/v3_draws/spec.yaml", "records": rec_dir,
-             "split": split_dir, "embeddings": emb,
-             "out": os.path.join(tmp, "draws", "v3")}
-    for p in D.INPUTS:
-        real["inputs"][p] = D.sha256_file(D.input_path(run_d, p))
-    D.v3_build(run_d, real, {"commit": "test"}, ROOT,
-               log=lambda *a, **k: None)
-    # a repository holding the three specs the search reads
-    root = os.path.join(tmp, "repo")
-    for name in ("v3_extract", "v3_draws", "v3_search"):
-        os.makedirs(os.path.join(root, "experiments", name))
-    _dump({"backbones": {"fake": {"size_label": "16px",
-                                  "geometries": list(GEOS),
-                                  "arrays": ARRAYS}}},
-          os.path.join(root, "experiments", "v3_extract", "spec.yaml"))
-    _dump(real, os.path.join(root, "experiments", "v3_draws", "spec.yaml"))
-    s = _load(os.path.join(ROOT, "experiments", "v3_search", "spec.yaml"))
-    s["rules"]["text_backbones"] = ["fake"]
-    run = {"spec": os.path.join(root, "experiments", "v3_search",
-                                "spec.yaml"),
-           "embeddings": emb, "draws": os.path.join(tmp, "draws", "v3"),
-           "split": split_dir, "records": rec_dir, "text": None,
-           "out": os.path.join(tmp, "results", "v3_search"), "device": "cpu"}
-    for pin, (folder, name) in S.PINS.items():
-        s["inputs"][pin] = D.sha256_file(os.path.join(run[folder], name))
-    _dump(s, run["spec"])
-    _dump(run, os.path.join(tmp, "run.yaml"))
-    return run, root, n_fixed
-
-
-def cfg_of(readout="cls@2", geometry="square_m10", enhancement="none",
-           tta="mirror", centring="survey", scaling="whitening",
-           rule=None, route="direct"):
-    return {"backbone": "fake", "readout": readout, "geometry": geometry,
-            "enhancement": enhancement, "tta": tta, "centring": centring,
-            "scaling": scaling, "rule": rule or {"name": "prototype"},
-            "route": route}
-
-
-PLANTED = cfg_of()
+# The made-up world (tests/search_world.py, shared by the search tests).
+from search_world import PLANTED, build, cfg_of  # noqa: E402
 
 
 # ------------------------------------------------------------------ 1 spec
@@ -392,9 +189,12 @@ def test_config(spec):
           and raises(lambda: S.check_config({**PLANTED, "blend": {
               "weight": 0.5, "form": "common"}}, spec), S.SearchError,
               "text"))
-    check("refused for now: the tree route", raises(
-        lambda: S.check_config(cfg_of(route="tree"), spec), S.SearchError,
-        "WP25b"))
+    check("the tree route: prototype only with its T (WP25b; the route "
+          "itself in tests/test_search_tree.py)", raises(
+              lambda: S.check_config(cfg_of(route="tree"), spec),
+              S.SearchError, "takes exactly")
+          and S.check_config(cfg_of(rule={"name": "prototype", "T": 0.07},
+                                    route="tree"), spec))
     check("accepted: every rule with its spec settings", all(
         S.check_config(cfg_of(rule=r), spec) for r in (
             {"name": "lda"}, {"name": "probe", "C": 10.0},

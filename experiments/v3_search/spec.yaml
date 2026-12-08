@@ -250,4 +250,5 @@ record:
   repeat_record: repeat_of_earlier_trial       # 11b: no numbers, so the sequence of asks can be rebuilt
   winner_record: [top5_species_with_probabilities, recall_by_rank]
   rank_recall: [summed_probability, predicted_species_ancestors]   # 9d: on both routes; the first reported, the second in the supplement
+  rank_recall_averaged: over_species           # 8 December (code part 2): each query right or wrong at the rank, balanced by deployment within its species, mean over species; per crop stored too
   rerun_check: [winner, every_setting_value_once]   # 12b: trials in trial order until every value of every setting has been rerun

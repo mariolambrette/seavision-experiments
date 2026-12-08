@@ -138,20 +138,27 @@ def nearest_prototype(ref, y, query, C, dev="cpu"):
     return (-d2).cpu().numpy()
 
 
-def shrinkage_lda(ref, y, query, C, dev="cpu"):
+def shrinkage_lda(ref, y, query, C, dev="cpu", priors=None):
     """scikit-learn's LinearDiscriminantAnalysis, lsqr, Ledoit-Wolf
     shrinkage, equal priors (spec rules.lda); decision function out. With one
     reference per class there is no within-class spread: nearest prototype
-    (decision 4a)."""
+    (decision 4a). `priors` (the tree route's node priors, decision 9b) are
+    passed to scikit-learn explicitly; None is equal priors, as before."""
     y, counts = _labels(y, C)
     if (counts == 1).all():
         return nearest_prototype(ref, y, query, C, dev)
     if (counts < 2).any():
         raise ClassifyError("LDA needs one reference per class throughout, "
                             "or at least two per class")
+    if priors is None:
+        priors = np.full(C, 1.0 / C)
+    priors = np.asarray(priors, np.float64)
+    if priors.shape != (C,) or (priors <= 0).any() or \
+            abs(priors.sum() - 1) > 1e-12:
+        raise ClassifyError("priors must be C positive numbers summing to 1")
     from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
     lda = LinearDiscriminantAnalysis(solver="lsqr", shrinkage="auto",
-                                     priors=np.full(C, 1.0 / C))
+                                     priors=priors)
     lda.fit(np.asarray(ref, np.float64), y)
     s = lda.decision_function(np.asarray(query, np.float64))
     if s.ndim == 1:                      # two classes: log-odds of class 1
@@ -194,11 +201,16 @@ def linear_probe(ref, y, query, C, penalty, dev="cpu"):
     return (_f32(query, dev) @ W + b).cpu().numpy()
 
 
-def mlp_seed(seed, job, draw, k):
+def mlp_seed(seed, job, draw, k, node=None):
     """The MLP's seed (spec seeds.mlp): the first 8 bytes of
     sha256('{seed}|mlp|{job}|{draw}|{k}'), big-endian. The same for every
-    configuration at a given draw and k (decision 4d)."""
-    h = hashlib.sha256(f"{seed}|mlp|{job}|{draw}|{k}".encode()).digest()
+    configuration at a given draw and k (decision 4d). On the tree route the
+    node is appended, sha256('{seed}|mlp|{job}|{draw}|{k}|{node}') (spec
+    search_space.tree_route.mlp_seed; decision 9c); without a node the
+    direct route's seed is unchanged."""
+    text = f"{seed}|mlp|{job}|{draw}|{k}" + ("" if node is None
+                                             else f"|{node}")
+    h = hashlib.sha256(text.encode("utf-8")).digest()
     return int.from_bytes(h[:8], "big")
 
 
@@ -456,16 +468,224 @@ def blend(p_image, p_text, w):
     return (1 - w) * a + w * b
 
 
-def ranked(scores, prototype_scores, top=None):
+def ranked(scores, prototype_scores, top=None, neg_inf=False):
     """Classes in order for every query: highest score first; exact ties by
     the nearest-prototype score, then by the lowest class index (lowest
-    AphiaID; spec rules.ties). -> int64 [queries, top or C]."""
+    AphiaID; spec rules.ties). -> int64 [queries, top or C].
+
+    neg_inf=True (the tree route's summed log-probabilities, decision 9d)
+    accepts minus infinity, a class excluded by a zero probability, ranked
+    last with its ties broken in the same way; NaN and plus infinity are
+    always refused."""
     s = np.asarray(scores)
     p = np.asarray(prototype_scores)
     if s.shape != p.shape or s.ndim != 2:
         raise ClassifyError("scores and prototype scores differ in shape")
-    if not (np.isfinite(s).all() and np.isfinite(p).all()):
+    ok = np.isfinite(s) | (neg_inf & (s == -np.inf))
+    if not (ok.all() and np.isfinite(p).all()):
         raise ClassifyError("scores not finite")
     idx = np.broadcast_to(np.arange(s.shape[1]), s.shape)
     order = np.lexsort((idx, -p, -s), axis=1)
     return order if top is None else order[:, :top]
+
+
+# ============================================================ v3 tree route
+# Schedule WP25b; project doc "WP25 config decisions", decisions 9 and 10;
+# experiments/v3_search/spec.yaml `search_space.tree_route`, `prototype_T`,
+# `probabilities`.
+#
+# The tree is given as paths, one per class: the node ids below the route's
+# root, one per route rank, the last the class's own node (order-level node,
+# family, genus, species). Nothing here reads a file (evaluate/search.py
+# builds the paths from WP16's tree, read through evaluate.taxonomy.load()).
+# Every node with two or more children holding classes gets a classifier
+# over those children; its references are all the references of the classes
+# beneath each child, as they come (9b), and its priors are proportional to
+# the classes beneath each child, so the priors multiply along every path to
+# exactly 1/C (9b). A node with one such child fits nothing: its factor is 1
+# (9d). A class's score is the sum of the log-probabilities along its path,
+# the logarithm of the product of 9a, so no small product rounds to zero.
+
+
+def log_softmax(x):
+    """Row-wise log-softmax in float64."""
+    x = np.asarray(x, np.float64)
+    m = x.max(1, keepdims=True)
+    return x - m - np.log(np.exp(x - m).sum(1, keepdims=True))
+
+
+def prototype_log_probabilities(neg_d2, T, prior=None):
+    """Nearest prototype's log-probabilities (spec probabilities.prototype;
+    decision 10): log softmax(-d^2 / 2T + log prior), from the scores of
+    nearest_prototype (-d^2). The prototypical-network softmax (Snell et al.
+    2017) at temperature T; with `prior` (a node's priors, 9b) LDA's
+    discriminant with an identity covariance (Hastie, Tibshirani and
+    Friedman 2009, eq. 4.10)."""
+    if not (isinstance(T, float) and T > 0):
+        raise ClassifyError(f"temperature {T!r}")
+    z = np.asarray(neg_d2, np.float64) / (2.0 * T)
+    if prior is not None:
+        prior = np.asarray(prior, np.float64)
+        if prior.shape != (z.shape[1],) or (prior <= 0).any():
+            raise ClassifyError("prior must be one positive number per class")
+        z = z + np.log(prior)[None, :]
+    return log_softmax(z)
+
+
+def vote_log_probabilities(votes):
+    """log(votes / their total) (soft k-NN's normalised votes, spec
+    probabilities.knn); a class with no vote is minus infinity."""
+    v = np.asarray(votes, np.float64)
+    s = v.sum(1, keepdims=True)
+    if not np.isfinite(v).all() or (v < 0).any() or (s <= 0).any():
+        raise ClassifyError("votes must be finite, non-negative, some > 0")
+    with np.errstate(divide="ignore"):
+        return np.log(v / s)
+
+
+def node_log_probabilities(name, rule, ref, y, query, C, prior, k, seed,
+                           dev="cpu", knn_neighbours=20, mlp_probe_C=1.0,
+                           lda_k1_T=0.07):
+    """One node's log P(child | node, query) [queries, C] (decision 9c): the
+    configuration's rule and settings over the node's C children.
+
+      prototype  prototype_log_probabilities at the configuration's T, with
+                 the node's priors (9b, 10a)
+      lda        scikit-learn's shrinkage LDA with the node's priors passed
+                 explicitly, its log posterior; at k = 1 nearest prototype
+                 with the priors at T = lda_k1_T (spec lda_at_k1: 0.07)
+      probe      log-softmax of the probe at the configuration's C
+      mlp        log-softmax of the MLP on a probe at C = mlp_probe_C, seeded
+                 with `seed` (the node's: mlp_seed(..., node))
+      knn        log of the normalised votes of min(knn_neighbours, n)
+                 neighbours (spec knn_neighbours: min_20_n)
+
+    Probe, MLP and k-NN carry the priors through the reference counts (9b).
+    Label propagation and zero-shot have no tree route (9c)."""
+    if name == "prototype":
+        return prototype_log_probabilities(
+            nearest_prototype(ref, y, query, C, dev), rule["T"], prior)
+    if name == "lda":
+        if k == 1:
+            return prototype_log_probabilities(
+                nearest_prototype(ref, y, query, C, dev), lda_k1_T, prior)
+        return log_softmax(shrinkage_lda(ref, y, query, C, dev, prior))
+    if name == "probe":
+        return log_softmax(linear_probe(ref, y, query, C, rule["C"], dev))
+    if name == "mlp":
+        probe = probe_fit(ref, y, C, mlp_probe_C, dev)
+        return log_softmax(mlp_on_probe(ref, y, query, C, probe,
+                                        rule["width_fraction"],
+                                        rule["alpha"], seed, dev))
+    if name == "knn":
+        return vote_log_probabilities(soft_knn(ref, y, query, C, rule["T"],
+                                               knn_neighbours, dev))
+    raise ClassifyError(f"rule {name!r} has no tree route")
+
+
+class RouteTree:
+    """The tree route's structure over C classes (decision 9).
+
+    paths[c]: class c's node ids below `root`, one per route rank, the last
+    its own node; classes are 0 .. C-1 (ascending AphiaID). The paths must
+    form a tree: every node with one parent (so, as the root is never inside
+    a path, at one depth), every class its own leaf. Children of a node are
+    ordered by the lowest class beneath them, so nothing depends on the
+    order of a dictionary.
+
+      children[node]  its children holding classes
+      beneath[node]   the classes beneath it (ascending)
+      child_of[node]  int [C]: the index of the child each class sits
+                      beneath, -1 for classes not beneath the node
+      choice          the nodes with two or more children (a classifier
+                      each), breadth first; one_child the rest (factor 1)
+    """
+
+    def __init__(self, paths, root):
+        paths = [tuple(p) for p in paths]
+        if not paths or len({len(p) for p in paths}) != 1 or not paths[0]:
+            raise ClassifyError("paths must be non-empty and of one length")
+        self.C, self.depth, self.root = len(paths), len(paths[0]), root
+        self.paths = paths
+        parent, level = {}, {}
+        for p in paths:
+            for i, node in enumerate(p):
+                up = p[i - 1] if i else root
+                if node == root or parent.setdefault(node, up) != up:
+                    raise ClassifyError(f"{node!r}: not a tree")
+                level.setdefault(node, i)
+        if len({p[-1] for p in paths}) != self.C:
+            raise ClassifyError("two classes share a leaf")
+        beneath = {root: list(range(self.C))}
+        for c, p in enumerate(paths):
+            for node in p:
+                beneath.setdefault(node, []).append(c)
+        self.beneath = beneath
+        self.children = {}
+        for node in [root] + sorted(level, key=lambda n: (level[n],
+                                                          beneath[n][0])):
+            if level.get(node, -1) == self.depth - 1:
+                continue                                   # a leaf
+            i = level.get(node, -1) + 1
+            kids = sorted({p[i] for p in paths if (i == 0 or p[i - 1]
+                                                   == node)},
+                          key=lambda n: beneath[n][0])
+            self.children[node] = kids
+        self.child_of = {}
+        for node, kids in self.children.items():
+            a = np.full(self.C, -1, np.int64)
+            for j, kid in enumerate(kids):
+                a[beneath[kid]] = j
+            self.child_of[node] = a
+        self.choice = [n for n, kids in self.children.items()
+                       if len(kids) > 1]
+        self.one_child = [n for n, kids in self.children.items()
+                          if len(kids) == 1]
+
+    def prior(self, node):
+        """The node's priors: classes beneath each child over the classes
+        beneath the node (9b)."""
+        n = np.array([len(self.beneath[k]) for k in self.children[node]],
+                     np.float64)
+        return n / len(self.beneath[node])
+
+    def taxa(self, depth):
+        """The nodes at one depth (0 = the first route rank) as taxon
+        indices: -> (int [C], node ids), ids ordered by lowest class."""
+        names = []
+        for p in self.paths:
+            if p[depth] not in names:
+                names.append(p[depth])
+        pos = {n: i for i, n in enumerate(names)}
+        return np.array([pos[p[depth]] for p in self.paths]), names
+
+
+def tree_log_scores(route, node_fn, ref, y, query):
+    """Every class's summed log-probability along its path (decisions 9a,
+    9d) -> float64 [queries, C]; minus infinity where a node gave a child
+    probability zero (soft k-NN outside its neighbours).
+
+    node_fn(node, ref, y, query, n_children, prior) -> log-probabilities
+    [queries, n_children]; called once per node with a choice, with the
+    references of the classes beneath the node (rows of `ref` in order) and
+    their child indices. Each node's output must be normalised: its
+    probabilities sum to 1 for every query."""
+    y, _ = _labels(y, route.C)
+    nq = len(query)
+    total = np.zeros((nq, route.C))
+    for node in route.choice:
+        lab = route.child_of[node][y]
+        m = lab >= 0
+        n = len(route.children[node])
+        lp = np.asarray(node_fn(node, ref[m], lab[m], query, n,
+                                route.prior(node)), np.float64)
+        if lp.shape != (nq, n) or np.isnan(lp).any() or \
+                (lp == np.inf).any():
+            raise ClassifyError(f"{node}: log-probabilities {lp.shape}")
+        with np.errstate(divide="ignore", invalid="ignore"):
+            norm = np.log(np.exp(lp).sum(1))
+        if not np.allclose(norm, 0, atol=1e-9, rtol=0):
+            raise ClassifyError(f"{node}: probabilities do not sum to 1")
+        for j, kid in enumerate(route.children[node]):
+            total[:, route.beneath[kid]] += lp[:, [j]]
+    return total

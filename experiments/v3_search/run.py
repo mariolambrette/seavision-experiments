@@ -10,10 +10,12 @@ One backbone per command. Each configuration is scored on the spec's job
 <out>/<backbone>/ (run.yaml); one already scored is reported, not rescored.
 trials_index.csv is rewritten from the trial files after every trial.
 
-Refuses uncommitted changes, inputs whose sha256 differs from the spec,
-a spec value the code does not implement, a malformed configuration, text
-rules (until the text extraction exists), the tree route (until WP25b), and
-a backbone whose search is complete. WP25b adds the Optuna driver here.
+Refuses uncommitted changes, inputs whose sha256 differs from the spec
+(the tree manifest among them), a spec value the code does not implement,
+a malformed configuration, text rules (until the text extraction exists),
+and a backbone whose search is complete. A tree-route configuration reads
+WP16's tree through evaluate.taxonomy.load(). WP25b adds the Optuna driver
+here.
 """
 from __future__ import annotations
 
@@ -84,10 +86,12 @@ def main(argv=None):
         import torch
         dev = torch.device(args.device or run["device"])
         job = search.Job(spec, run, spec.job)
+        route = (search.job_route(spec, run, job) if cfg["route"] == "tree"
+                 else None)
         folder = os.path.join(run["out"], cfg["backbone"])
         rec, reused = search.run_trial(
             cfg, step, spec, job, search.Vectors(spec, run), folder,
-            provenance(gs, spec, args.run, pins, dev), str(dev))
+            provenance(gs, spec, args.run, pins, dev), str(dev), route)
         search.write_index(folder)
     except search.SearchError as e:
         sys.exit(f"\nNOT SCORED: {e}")

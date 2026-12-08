@@ -1,15 +1,18 @@
-"""The v3 search harness core (schedule WP25, code part 5; project doc
-"WP25 config decisions"; experiments/v3_search/spec.yaml).
+"""The v3 search harness core (schedule WP25, code parts 5 and, for WP25b,
+2; project doc "WP25 config decisions"; experiments/v3_search/spec.yaml).
 
   spec           the search spec, checked against what this code implements
-                 and against the extraction and draws specs it names
+                 and against the extraction, draws and tree specs it names
   configuration  one configuration checked, written as canonical JSON, and
                  identified by the sha256 of that JSON (decision 7b)
   inputs         the pinned files checked; one job's draws and the pool of
                  its partition (every OzFish crop, for centring, whitening
-                 and label propagation)
-  trial          one configuration scored on every draw and k, direct route
-                 (decisions 1, 3, 4, 5)
+                 and label propagation); the tree route over the job's
+                 classes, from WP16's tree (job_route)
+  trial          one configuration scored on every draw and k, on the direct
+                 or the tree route (decisions 1, 3, 4, 5, 9, 10)
+  rank recall    genus, family and order recall on both routes, read two
+                 ways (decision 9d; for the winners)
   record         one JSON file per trial, <backbone>/trials/<trial>_<config
                  id>.json, written as .part then renamed; trials_index.csv;
                  the winner and its ties, computed from the JSON files
@@ -17,7 +20,7 @@
 
 Refused for now (project doc, 7 December 2026): configurations that need
 text (zero-shot, the blend) until the text extraction exists and the spec's
-text_manifest_sha256 is set; the tree route until WP25b (spec: PENDING).
+text_manifest_sha256 is set.
 
 A configuration (decision 7b):
 
@@ -26,9 +29,11 @@ A configuration (decision 7b):
    "scaling": "none", "rule": {"name": "prototype"}, "route": "direct"}
 
 with the rule's own settings in "rule": probe {"C"}, mlp {"width_fraction",
-"alpha"}, knn {"T"}, labelprop {"K"} (floats, except K). Exactly these
-fields, each value from the spec, each of its type: 1 and 1.0 cannot both
-name a setting, so one configuration has one id.
+"alpha"}, knn {"T"}, labelprop {"K"} (floats, except K); prototype {"T"} on
+the tree route only (decision 10a). Exactly these fields, each value from
+the spec, each of its type: 1 and 1.0 cannot both name a setting, so one
+configuration has one id. Label propagation and zero-shot have no tree
+route (decision 9c).
 """
 from __future__ import annotations
 
@@ -43,7 +48,7 @@ from collections import defaultdict
 
 import numpy as np
 
-from evaluate import classify, metrics, processing
+from evaluate import classify, metrics, processing, taxonomy
 from evaluate.draws import DRAW_COLUMNS, SPECIES_COLUMNS, _csv_rows, \
     sha256_file, species_sort
 from evaluate.wp9_store import Store
@@ -100,6 +105,41 @@ IMPLEMENTED = {
                     "dtype_statistics": "float64",
                     "stored_dtype": "float16", "rerun": "exact"},
 }
+# WP25b, code part 2 (decisions 9, 10 and 9d's rank recall): the fields this
+# part implements, checked exactly as WP25a's sections are. The five WP25a
+# sections above are unchanged. procedure.search, procedure.step2_readouts
+# and the rest of `record` are checked by the parts that implement them
+# (3 and 4).
+IMPLEMENTED_SPACE = {
+    "routes": ["direct", "tree"],
+    "tree_route": {
+        "levels": "from_tree_spec",
+        "combine": "product_of_conditionals",
+        "scored": "every_candidate_species",
+        "node_classes": "children_holding_candidates",
+        "node_references": "all_references_beneath_each_child",
+        "node_priors": "proportional_to_candidate_species",
+        "prototype_prior": "log_prior_added_to_logit",
+        "lda_priors": "passed_explicitly",
+        "rule_at_nodes": "configuration_rule",
+        "knn_neighbours": "min_20_n",
+        "lda_at_k1": "prototype_at_T_0.07",
+        "mlp_seed": "sha256('{seed}|mlp|{job}|{draw}|{k}|{node}')",
+        "not_for_rules": ["labelprop", "zeroshot"],
+        "one_child_nodes": "probability_one_no_classifier",
+        "ties": ["direct_prototype", "lowest_aphia_id"]},
+    "prototype_T": [0.007, 0.07, 0.7],
+}
+IMPLEMENTED_PROBABILITIES = {
+    "prototype": "softmax_of_minus_squared_distance_over_2T",
+    "prototype_T_tree": "searched", "prototype_T_reporting": 0.07,
+    "lda": "posterior", "probe": "softmax", "mlp": "softmax",
+    "knn": "normalised_votes", "labelprop": "row_normalised"}
+IMPLEMENTED_RECORD = {"rank_recall": ["summed_probability",
+                                      "predicted_species_ancestors"],
+                      "rank_recall_averaged": "over_species"}
+T_REPORT = 0.07         # probabilities.prototype_T_reporting (decision 10b)
+LDA_K1_T = 0.07         # tree_route.lda_at_k1 (decisions 9c, 10a)
 SCORE_FIXED = {"area": "trapezoid_on_ln_k",
                "recall_within_species": "deployment_balanced",
                "recall_also_stored": "per_crop", "macro_over": "species",
@@ -120,7 +160,8 @@ PINS = {"embeddings_verify_report_sha256": ("embeddings",
         "draws_manifest_sha256": ("draws", "draws_manifest.json"),
         "split_manifest_sha256": ("split", "split_manifest.json"),
         "records_crops_sha256": ("records", "records_crops.csv.gz"),
-        "split_crops_sha256": ("split", "split_crops.csv.gz")}
+        "split_crops_sha256": ("split", "split_crops.csv.gz"),
+        "tree_manifest_sha256": ("taxonomy", taxonomy.MANIFEST)}
 INDEX_COLUMNS = ["trial", "step", "config_id", "mean_balanced",
                  "sd_balanced", "mean_crop", "sd_crop"]
 STEPS = ("step1", "step2", "search", "blend", "rerun")
@@ -173,6 +214,26 @@ class Spec:
         if not set(self.space["geometry_average"]) <= {
                 g for b in self.backbones.values() for g in b["geometries"]}:
             raise SearchError("geometry_average names unknown geometries")
+        # WP25b, code part 2: the tree route and probabilities.
+        for key, want in IMPLEMENTED_SPACE.items():
+            if self.space.get(key) != want:
+                raise SearchError(f"spec 'search_space.{key}' is not what "
+                                  "this code implements")
+        if s.get("probabilities") != IMPLEMENTED_PROBABILITIES:
+            raise SearchError("spec 'probabilities' is not what this code "
+                              "implements")
+        for key, want in IMPLEMENTED_RECORD.items():
+            if (s.get("record") or {}).get(key) != want:
+                raise SearchError(f"spec 'record.{key}' is not what this "
+                                  "code implements")
+        tree = load_yaml_strict(os.path.join(root, s["inputs"]["tree_spec"]))
+        try:
+            taxonomy.validate_spec(tree)
+        except taxonomy.TreeError as e:
+            raise SearchError(f"tree spec: {e}") from e
+        self.tree_spec = tree
+        # order, family, genus, species: fixed by validate_spec
+        self.route_ranks = list(tree["tree"]["route_ranks"])
 
     def default(self, backbone):
         """The step-1 configuration of a backbone (spec procedure)."""
@@ -185,7 +246,9 @@ class Spec:
 # ----------------------------------------------------------- configuration
 def check_config(cfg, spec):
     """Refuse a configuration with a missing, extra, mistyped or
-    out-of-range field (decision 7b). Text rules and the tree route are
+    out-of-range field (decision 7b): on the tree route, nearest prototype
+    needs its T (decision 10a), and label propagation and zero-shot are
+    refused (9c); on the direct route prototype takes no T. Text rules are
     refused for now (module docstring)."""
     if not isinstance(cfg, dict):
         raise SearchError("a configuration is a JSON object")
@@ -223,21 +286,29 @@ def check_config(cfg, spec):
                        ("route", spec.space["routes"])):
         if cfg[f] not in allowed:
             raise SearchError(f"{f} {cfg[f]!r} not in {allowed}")
-    if cfg["route"] == "tree":
-        raise SearchError("the tree route waits for WP25b (spec: PENDING)")
     if not isinstance(rule, dict) or type(rule.get("name")) is not str or \
             rule["name"] not in RULE_SETTINGS:
         raise SearchError(f"rule {rule!r}")
-    want = RULE_SETTINGS[rule["name"]]
+    want = dict(RULE_SETTINGS[rule["name"]])
+    if cfg["route"] == "tree":
+        if rule["name"] in spec.space["tree_route"]["not_for_rules"]:
+            raise SearchError(f"{rule['name']} has no tree route (decision "
+                              "9c): its route is direct")
+        if rule["name"] == "prototype":
+            want["T"] = float              # decision 10a: tree route only
     if set(rule) != {"name"} | set(want):
         raise SearchError(f"rule {rule['name']} takes exactly "
-                          f"{sorted(want)}")
+                          f"{sorted(want)} on the {cfg['route']} route")
     for k, typ in want.items():
         v = rule[k]
         if type(v) is not typ:
             raise SearchError(f"{rule['name']} {k} must be {typ.__name__}")
-        sec, key = SPEC_LISTS[(rule["name"], k)]
-        if v not in spec.rules[sec][key]:
+        if (rule["name"], k) == ("prototype", "T"):
+            allowed = spec.space["prototype_T"]
+        else:
+            sec, key = SPEC_LISTS[(rule["name"], k)]
+            allowed = spec.rules[sec][key]
+        if v not in allowed:
             raise SearchError(f"{rule['name']} {k} = {v!r} not in the spec")
     return cfg
 
@@ -350,6 +421,40 @@ def _attempts(folder):
     return extra
 
 
+def job_route(spec, run, job):
+    """The tree route over the job's classes (decision 9), from WP16's tree
+    read only through evaluate.taxonomy.load(), which checks its files
+    against their manifest; the manifest is checked against the spec's pin
+    first. Each class's path: its nodes at the tree spec's route ranks
+    (order-level node, family, genus, species), below the tree's root.
+    -> classify.RouteTree."""
+    path = os.path.join(run["taxonomy"], taxonomy.MANIFEST)
+    got = sha256_file(path)
+    if got != spec.raw["inputs"]["tree_manifest_sha256"]:
+        raise SearchError(f"{taxonomy.MANIFEST}: sha256 {got[:12]}... is "
+                          "not the pinned "
+                          f"{spec.raw['inputs']['tree_manifest_sha256'][:12]}"
+                          "...")
+    try:
+        tree = taxonomy.load(run["taxonomy"], spec.tree_spec)
+    except taxonomy.TreeError as e:
+        raise SearchError(f"tree: {e}") from e
+    paths = []
+    for sp in job.species:
+        node = tree.placement.get(int(sp))
+        if node is None or tree.nodes[node]["rank"] != "species":
+            raise SearchError(f"species {sp} is not a species node of the "
+                              "tree")
+        r = tree.route(int(sp), spec.route_ranks)
+        if any(r[x] is None for x in spec.route_ranks):
+            raise SearchError(f"species {sp}: no node at every route rank")
+        paths.append(tuple(r[x] for x in spec.route_ranks))
+    try:
+        return classify.RouteTree(paths, tree.root_id)
+    except classify.ClassifyError as e:
+        raise SearchError(f"tree route: {e}") from e
+
+
 # ------------------------------------------------------------------- trial
 class Vectors:
     """Reads a configuration's image vectors for the whole pool (stores kept
@@ -383,52 +488,136 @@ class Vectors:
         return p.transform(x, surveys)
 
 
-def score_trial(cfg, spec, job, X, device="cpu"):
-    """Every draw and k of one configuration (direct route). -> (decision 5's
-    numbers, as metrics.score_configuration; seconds fitting and scoring per
-    k)."""
+def _scores(cfg, spec, job, X, d, k, graph=None, route=None,
+            device="cpu"):
+    """One draw and k -> (S, P, refs and labels). S: the rule's scores on
+    the direct route, or every class's summed log-probability on the tree
+    route (decisions 9a-9d); P: the direct route's nearest-prototype scores,
+    which break exact ties on both routes (4d, 9d)."""
     rule = cfg["rule"]
     name = rule["name"]
     R = spec.rules
-    graph = None
-    if name == "labelprop":
-        graph = classify.LabelGraph(X, rule["K"], R["labelprop"]["gamma"],
-                                    device)
+    dr = job.draws[d]
+    Q = X[dr["q_rows"]]
+    rows, y = dr["refs"][k]
+    Rk = X[rows]
+    P = classify.nearest_prototype(Rk, y, Q, job.C, device)
+    if cfg["route"] == "tree":
+        if route is None:
+            raise SearchError("the tree route needs the tree (job_route)")
+
+        def node_fn(node, ref, lab, query, n, prior):
+            return classify.node_log_probabilities(
+                name, rule, ref, lab, query, n, prior, k,
+                classify.mlp_seed(spec.seed, job.name, d, k, node), device,
+                knn_neighbours=R["knn"]["neighbours"],
+                mlp_probe_C=R["mlp"]["base_probe_C"], lda_k1_T=LDA_K1_T)
+        return classify.tree_log_scores(route, node_fn, Rk, y, Q), P
+    if name == "prototype":
+        S = P
+    elif name == "lda":
+        S = classify.shrinkage_lda(Rk, y, Q, job.C, device)
+    elif name == "probe":
+        S = classify.linear_probe(Rk, y, Q, job.C, rule["C"], device)
+    elif name == "mlp":
+        probe = classify.probe_fit(Rk, y, job.C, R["mlp"]["base_probe_C"],
+                                   device)
+        S = classify.mlp_on_probe(
+            Rk, y, Q, job.C, probe, rule["width_fraction"], rule["alpha"],
+            classify.mlp_seed(spec.seed, job.name, d, k), device)
+    elif name == "knn":
+        S = classify.soft_knn(Rk, y, Q, job.C, rule["T"],
+                              R["knn"]["neighbours"], device)
+    elif name == "labelprop":
+        S = graph.propagate(rows, y, dr["q_rows"], job.C,
+                            R["labelprop"]["alpha"],
+                            R["labelprop"]["iterations"])
+    else:
+        raise SearchError(f"rule {name!r}")
+    return S, P
+
+
+def _graph(cfg, spec, X, device):
+    """Label propagation's graph, built once per configuration."""
+    if cfg["rule"]["name"] != "labelprop":
+        return None
+    return classify.LabelGraph(X, cfg["rule"]["K"],
+                               spec.rules["labelprop"]["gamma"], device)
+
+
+def score_trial(cfg, spec, job, X, device="cpu", route=None):
+    """Every draw and k of one configuration, on its route (`route`: the
+    job's tree route, job_route, needed on the tree route). -> (decision 5's
+    numbers, as metrics.score_configuration; seconds fitting and scoring per
+    k)."""
+    graph = _graph(cfg, spec, X, device)
+    tree = cfg["route"] == "tree"
     results, secs = {}, {k: 0.0 for k in job.ks}
     for d, dr in enumerate(job.draws):
-        Q = X[dr["q_rows"]]
         for k in job.ks:
             t0 = time.time()
-            rows, y = dr["refs"][k]
-            Rk = X[rows]
-            P = classify.nearest_prototype(Rk, y, Q, job.C, device)
-            if name == "prototype":
-                S = P
-            elif name == "lda":
-                S = classify.shrinkage_lda(Rk, y, Q, job.C, device)
-            elif name == "probe":
-                S = classify.linear_probe(Rk, y, Q, job.C, rule["C"], device)
-            elif name == "mlp":
-                probe = classify.probe_fit(Rk, y, job.C,
-                                           R["mlp"]["base_probe_C"], device)
-                S = classify.mlp_on_probe(
-                    Rk, y, Q, job.C, probe, rule["width_fraction"],
-                    rule["alpha"],
-                    classify.mlp_seed(spec.seed, job.name, d, k), device)
-            elif name == "knn":
-                S = classify.soft_knn(Rk, y, Q, job.C, rule["T"],
-                                      R["knn"]["neighbours"], device)
-            elif name == "labelprop":
-                S = graph.propagate(rows, y, dr["q_rows"], job.C,
-                                    R["labelprop"]["alpha"],
-                                    R["labelprop"]["iterations"])
-            else:
-                raise SearchError(f"rule {name!r}")
-            ranked = classify.ranked(S, P, top=3)
+            S, P = _scores(cfg, spec, job, X, d, k, graph, route, device)
+            ranked = classify.ranked(S, P, top=3, neg_inf=tree)
             results[(d, k)] = (ranked, dr["q_true"], dr["q_dep"])
             secs[k] += time.time() - t0
     return (metrics.score_configuration(results, job.ks, job.n_draws, job.C),
             secs)
+
+
+def species_log_probabilities(cfg, S, k):
+    """Species log-probabilities of one draw and k (decision 10; spec
+    `probabilities`). The tree route's scores are already log-probabilities
+    (9d). Direct route, from the rule's scores: nearest prototype
+    softmax(-d^2 / 2T) at T = 0.07 (10b); LDA its posterior, and at k = 1,
+    where it is nearest prototype (4a), the prototype's at T = 0.07 (as its
+    tree-route fallback, 10a); probe and MLP softmax; soft k-NN the
+    normalised votes; label propagation the row-normalised scores, negatives
+    clipped, an all-zero row uniform."""
+    if cfg["route"] == "tree":
+        return np.asarray(S, np.float64)
+    name = cfg["rule"]["name"]
+    if name == "prototype" or (name == "lda" and k == 1):
+        return classify.prototype_log_probabilities(S, T_REPORT)
+    if name in ("lda", "probe", "mlp"):
+        return classify.log_softmax(S)
+    if name == "knn":
+        return classify.vote_log_probabilities(S)
+    if name == "labelprop":
+        with np.errstate(divide="ignore"):
+            return np.log(classify.probabilities("labelprop", S))
+    raise SearchError(f"rule {name!r}: no probabilities")
+
+
+def rank_scores(cfg, spec, job, X, route, device="cpu"):
+    """Genus, family and order recall of one configuration on its route
+    (decision 9d; computed for the winners, decision 5): at each rank above
+    species (the route ranks: order-level node, family, genus), each query's
+    taxon read as the taxon with the most probability in total (`summed`,
+    reported) and as the predicted species' taxon (`ancestors`, the
+    supplement), scored as the species score is: balanced by deployment
+    within each species, then the mean over species; per crop stored too.
+    `route` (job_route) gives the taxa on both routes.
+    -> {rank: {reading: metrics.score_hits(...)}}"""
+    graph = _graph(cfg, spec, X, device)
+    tree = cfg["route"] == "tree"
+    ranks = spec.route_ranks[:-1]
+    taxa = [route.taxa(i)[0] for i in range(len(ranks))]
+    res = {r: {"summed": {}, "ancestors": {}} for r in ranks}
+    for d, dr in enumerate(job.draws):
+        for k in job.ks:
+            S, P = _scores(cfg, spec, job, X, d, k, graph, route, device)
+            order = classify.ranked(S, P, neg_inf=tree)
+            lp = species_log_probabilities(cfg, S, k)
+            true = dr["q_true"]
+            for r, tx in zip(ranks, taxa):
+                summed, anc = metrics.rank_predictions(lp, order, tx)
+                for reading, pred in (("summed", summed),
+                                      ("ancestors", anc)):
+                    res[r][reading][(d, k)] = (
+                        (pred == tx[true]).astype(np.int64), true,
+                        dr["q_dep"])
+    return {r: {reading: metrics.score_hits(v, job.ks, job.n_draws, job.C)
+                for reading, v in by.items()} for r, by in res.items()}
 
 
 # ------------------------------------------------------------------ record
@@ -486,13 +675,16 @@ def write_record(folder, rec):
 
 
 def run_trial(cfg, step, spec, job, vectors, folder, provenance,
-              device="cpu"):
+              device="cpu", route=None):
     """Score one configuration and record it as the backbone's next trial,
     unless it has been scored already: then its record is returned and
-    nothing is written. -> (record, reused)."""
+    nothing is written. `route`: the job's tree route (job_route), needed
+    for a tree-route configuration. -> (record, reused)."""
     check_config(cfg, spec)
     if step not in STEPS:
         raise SearchError(f"step {step!r}")
+    if cfg["route"] == "tree" and route is None:
+        raise SearchError("the tree route needs the tree (job_route)")
     if os.path.exists(os.path.join(folder, "search_manifest.json")):
         raise SearchError(f"{folder}: this backbone's search is complete")
     cid = config_id(cfg)
@@ -504,7 +696,7 @@ def run_trial(cfg, step, spec, job, vectors, folder, provenance,
     start = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     X = vectors(cfg, job)
     t1 = time.time()
-    scores, secs = score_trial(cfg, spec, job, X, device)
+    scores, secs = score_trial(cfg, spec, job, X, device, route)
     t2 = time.time()
     rec = {"trial": (max(r["trial"] for r in done) + 1) if done else 0,
            "step": step, "job": job.name, "config": cfg, "config_id": cid,
