@@ -1,20 +1,26 @@
 # v3 search specification (schedule WP25, run in WP26).
 #
 # WHAT is searched and how every configuration is scored: the values decided
-# in project doc "WP25 config decisions" (4 December 2026), cited here as
-# decisions 1-8. Committed before any WP25 code; the code reads it, checks it
-# and records its sha256 in every trial. WHERE from and where to is in
-# run.yaml, which never changes what is produced. Field-by-field reference
-# and the reason for every value: README.md.
+# in project doc "WP25 config decisions", cited here as decisions 1-8 (WP25a,
+# 4 December 2026) and 9-14 (WP25b, 8 December 2026). Committed before the
+# code that reads it; the code reads it, checks it and records its sha256 in
+# every trial. WHERE from and where to is in run.yaml, which never changes
+# what is produced. Field-by-field reference and the reason for every value:
+# README.md.
 #
-# Editable until WP26's first trial (WP25b adds the tree route, the Optuna
-# settings and resume; the text manifest is pinned once the text extraction
-# is verified). From WP26's first trial it is frozen: a change is a new
-# version (`version: v3.1`), written to its own output folder (decision 7a).
+# WP25b's values are in fields of their own (search_space.tree_route and
+# prototype_T, probabilities, procedure, record, inputs.tree_*): the sections
+# rules, processing, ties, seeds and determinism are unchanged since WP25a.
+#
+# Editable until WP26's first trial (the text manifest is pinned once the
+# text extraction is verified). From WP26's first trial it is frozen: a
+# change is a new version (`version: v3.1`), written to its own output folder
+# (decision 7a).
 
 spec_format: 1
 version: v3
 decided: 2026-12-04
+decided_wp25b: 2026-12-08
 
 # ------------------------------------------------------------------ inputs
 # Pinned by content (sha256 of the file's bytes, as Get-FileHash). A file
@@ -30,6 +36,8 @@ inputs:
   records_crops_sha256:  F093151A573AE558ACF12363962F87A3E2B332A7A0FD3066F49AA5A9C1121A43   # splits/v3/records/records_crops.csv.gz (survey of each crop)
   split_crops_sha256:    06A14749D9BCC338F4E7C797B18098794181F2B28D6AD6ACAF0E0798A43EBDC9   # splits/v3/split/split_crops.csv.gz (partition of each crop)
   text_manifest_sha256: null                       # embeddings/v3_text manifest; set before WP26 (decision 2). Text rules refuse to run while null.
+  tree_spec: experiments/v3_tree/spec.yaml         # the tree route's levels (tree.route_ranks); WP16
+  tree_manifest_sha256: C1E3A9E015BFCA3D88A330D31D0CA4C448B6F26808F0EFDB7572E38C9E5F205C   # taxonomy/v3/tree_manifest.json (WP16, built at f8210ba, checks T1-T8 passed); taken on the workstation, 8 December 2026, at ee39966
 
 # ------------------------------------------------------------------- score
 # Decision 1 and the method (largest k 50, WP22).
@@ -138,7 +146,36 @@ search_space:
   enhancement: [none, clahe]
   tta: [none, mirror]
   routes: [direct, tree]
-  tree_route: PENDING                          # WP25b, after WP16. The tree route refuses to run while pending.
+  tree_route:                                  # decision 9; the tree read only through evaluate.taxonomy.load()
+    levels: from_tree_spec                     # tree.route_ranks: order, family, genus, species
+    combine: product_of_conditionals           # 9a; computed as a sum of log-probabilities (9d)
+    scored: every_candidate_species            # 9a: never a greedy descent; top-3 from the same scores
+    node_classes: children_holding_candidates  # 9b
+    node_references: all_references_beneath_each_child   # 9b: unbalanced, as they come
+    node_priors: proportional_to_candidate_species       # 9b: every species' prior exactly 1/C, as on the direct route
+    prototype_prior: log_prior_added_to_logit  # 9b: LDA's discriminant with an identity covariance
+    lda_priors: passed_explicitly              # 9b: the species shares (scikit-learn's default gives the same)
+    rule_at_nodes: configuration_rule          # 9c: the same rule, settings and processed vectors at every node
+    knn_neighbours: min_20_n                   # 9c: all of a node's references when fewer than 20
+    lda_at_k1: prototype_at_T_0.07             # 9c, 10a: nearest prototype at every node
+    mlp_seed: "sha256('{seed}|mlp|{job}|{draw}|{k}|{node}')"   # 9c: the direct route's seed is unchanged
+    not_for_rules: [labelprop, zeroshot]       # 9c: label propagation's tree route is its direct route; zero-shot with the text part
+    one_child_nodes: probability_one_no_classifier       # 9d
+    ties: [direct_prototype, lowest_aphia_id]  # 9d, as decision 4d
+  prototype_T: [0.007, 0.07, 0.7]              # 10a: searched for nearest prototype on the tree route only (soft k-NN's grid)
+
+# ----------------------------------------------------------- probabilities
+# Decision 10: one answer for the tree route, the winner's record and rank
+# recall. The blend keeps its own section (the text backbones' logit scale).
+probabilities:
+  prototype: softmax_of_minus_squared_distance_over_2T
+  prototype_T_tree: searched                   # search_space.prototype_T (10a)
+  prototype_T_reporting: 0.07                  # 10b: every backbone; a tree-route winner uses its own T
+  lda: posterior
+  probe: softmax
+  mlp: softmax
+  knn: normalised_votes
+  labelprop: row_normalised                    # an all-zero row becomes uniform
 
 # --------------------------------------------------------------- procedure
 procedure:
@@ -153,13 +190,25 @@ procedure:
     route: direct
   step2_readouts:
     keep: 3                                    # every readout at the step-1 defaults; the best three go forward
+    processing: every_option                   # 12a: under centring (none, survey) x scaling (none, whitening): 36 configurations, 20 for SigLIP 2
+    readout_score: best_of_the_four            # 12a: a readout's step-2 score; step 1 is one of its configurations, reused
+    tied_with_third: reported                  # decision 6
   search:
     sampler: tpe
     trials: 500
     random_trials: 100
     seed: 12345
     sequential: true                           # one backbone per process, trials one after another
-    duplicates: PENDING                        # how repeats count towards the 500: WP25b
+    duplicates: count_and_reuse                # 11b: a suggestion already scored (search, step 1 or 2) returns its stored result and counts
+    optuna: 5.1.0                              # decision 13: pinned in env/environment_v3.yml (ee39966)
+    tpe_settings: {multivariate: true, group: true, constant_liar: false}   # 11a; everything else Optuna's defaults
+    encoding: conditional_categorical          # 11a: each setting asked only where it applies, from the lists above
+    ask_order: [readout, geometry, enhancement, tta, rule, rule_settings, route, prototype_T, centring, scaling]
+    objective: maximise_mean_balanced_area
+    trial_seed: "first 4 bytes, big-endian, of sha256('{seed}|tpe|{backbone}|{trial}')"   # 11c: a new sampler before each trial
+    history: search_trials_only                # 11b: steps 1-2 are not in Optuna's history
+    storage: none                              # 11c: the study rebuilt from the trial records at every start
+    resume: same_command                       # 11c: refused on another commit or Optuna version; .part files discarded
   blend_step: true                             # decision 4c (i)
 
 # -------------------------------------------------------------------- ties
@@ -197,5 +246,8 @@ record:
            species_recall_by_k, top3_recall_by_k, timings, provenance]
   index: trials_index.csv                      # computed from the JSON files
   manifest: search_manifest.json
-  winner_record: [top5_species_with_probabilities, recall_by_rank_after_wp16]
-  rerun_check: [winner, ties, random_sample]
+  manifest_checks: [M1_records, M2_numbering, M3_replay, M4_repeats, M5_reruns, M6_index]   # 12b: written only if all pass
+  repeat_record: repeat_of_earlier_trial       # 11b: no numbers, so the sequence of asks can be rebuilt
+  winner_record: [top5_species_with_probabilities, recall_by_rank]
+  rank_recall: [summed_probability, predicted_species_ancestors]   # 9d: on both routes; the first reported, the second in the supplement
+  rerun_check: [winner, every_setting_value_once]   # 12b: trials in trial order until every value of every setting has been rerun

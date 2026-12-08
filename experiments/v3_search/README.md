@@ -4,27 +4,33 @@ The search for each backbone's best configuration on the OzFish validation
 draws, and how every configuration is scored: the harness reads only stored
 files (the WP24 embeddings, the WP23 draws, the WP22 split) and trains
 nothing but the light classifiers below. Decisions and their evidence:
-project doc *WP25 config decisions* (4 December 2026), cited here as
-decisions 1–8. References are given in full there.
+project doc *WP25 config decisions*, cited here as decisions 1–8 (WP25a,
+4 December 2026) and 9–14 (WP25b, 8 December 2026). References are given in
+full there.
 
 | File | What it is |
 |---|---|
-| `spec.yaml` | **What** is searched and how it is scored. Committed before any WP25 code. Editable until WP26's first trial (WP25b adds the tree route, the Optuna settings and resume; the text manifest is pinned once extracted); frozen from then: a change is a new version (`v3.1`) in its own output folder (decision 7a). |
+| `spec.yaml` | **What** is searched and how it is scored. Committed before the code that reads it (WP25a's values before WP25a's code; WP25b's, in fields of their own, before WP25b's). Editable until WP26's first trial (the text manifest is pinned once extracted); frozen from then: a change is a new version (`v3.1`) in its own output folder (decision 7a). |
 | `run.yaml` | Where from and where to. The only file with machine paths; it never changes what is produced. |
 | `run.py` | Thin entry script: scores the step-1 configuration of a backbone (`--step1 --backbone <name>`) or one configuration file (`--config cfg.json`), records it as the backbone's next trial and rewrites `trials_index.csv`. The work is in `evaluate/search.py`. WP25b adds the Optuna driver. |
 | `README.md` | This file. |
 
-`PENDING` in `spec.yaml` marks a value still to be decided in WP25b or taken
-on the workstation; the code refuses to run the part that needs it.
+Nothing in `spec.yaml` is `PENDING` any more. `inputs.text_manifest_sha256`
+is null until the text extraction is verified; the text rules refuse to run
+until then. WP25b's values are in fields of their own (`search_space.tree_route`
+and `prototype_T`, `probabilities`, `procedure.step2_readouts` and `search`,
+`record`, `inputs.tree_*`): the sections `rules`, `processing`, `ties`, `seeds`
+and `determinism` are unchanged since WP25a, as the code requires.
 
 ## Fields of `spec.yaml`
 
 | Field | Value | Why |
 |---|---|---|
-| `spec_format`, `version`, `decided` | 1, v3, 2026-12-04 | Layout of this file; the output version; the date the decisions were settled. |
+| `spec_format`, `version`, `decided`, `decided_wp25b` | 1, v3, 2026-12-04, 2026-12-08 | Layout of this file; the output version; the dates WP25a's and WP25b's decisions were settled. |
 | `inputs.extract_spec`, `draws_spec`, `split_spec` | repo paths | Backbones, readouts and geometries come from the extraction spec; the ks from the draws spec; neither is copied here, so they cannot drift. |
 | `inputs.*_sha256` | sha256 of each input | Pinned by content: a different file stops the run before anything is scored. The verification report and draws manifest prove WP24 and WP23 passed their checks; the record list gives each crop's survey (centring), the split each crop's partition (the pool for centring, whitening and label propagation). |
 | `inputs.text_manifest_sha256` | null | The text vectors (decision 2) are extracted separately; text rules refuse to run until it is pinned, before WP26. |
+| `inputs.tree_spec`, `tree_manifest_sha256` | repo path; sha256 of `taxonomy/v3/tree_manifest.json` | WP16's tree, read only through `evaluate.taxonomy.load()`, which checks every file against the manifest; the manifest is pinned here, so the tree the search used cannot change unnoticed. The route's levels come from the tree spec (`tree.route_ranks`), not copied. |
 | `score.job`, `test_job`, `additional_job` | main-validation, main-test, additional-test | The WP23 jobs: the score that chooses, the same score on test (WP27, reported), the additional scores (reported). |
 | `score.ks` | 1, 5, 20, 50 | The method's grid (largest k 50, WP22); checked equal to the draws spec's main jobs. |
 | `score.area` | trapezoid on ln k ÷ ln 50; weights 0.2057, 0.3829, 0.2943, 0.1171 | The method's area; the weights are recomputed from the ks and checked, so a changed k cannot leave stale weights. |
@@ -45,14 +51,26 @@ on the workstation; the code refuses to run the part that needs it.
 | `rules.text_backbones` | the four image–text backbones | The method: text rules only where a text encoder exists. |
 | `rules.ties` | nearest prototype, then lowest AphiaID | Decision 4d: no result depends on array order. |
 | `blend` | after the search, into each text backbone's winner; w = 0.25, 0.5, 0.75 × 3 forms; weighted sum of probabilities | Decision 4c: WiSE-FT's two-step pattern and centre weight; Tip-Adapter; the sum rule (Kittler *et al.*, 1998), not the product rule, which would let soft k-NN's zeros veto. |
-| `search_space` | readouts and geometries from the extraction spec; `average` = the four geometries; enhancement, TTA, routes | The method's search space; `tree_route` PENDING (WP25b, after WP16). |
+| `search_space` | readouts and geometries from the extraction spec; `average` = the four geometries; enhancement, TTA, routes | The method's search space. |
+| `search_space.tree_route.combine`, `scored` | product of the conditionals along each species' path; every species scored | Decision 9a: Mario's direction (WP16 decision 1) that probabilities are carried down the tree, never a greedy descent, so a doubtful early step can be overturned. The multiplicative approach (Silla and Freitas, 2011, §4.1; YOLO9000's WordTree, Redmon and Farhadi, 2017); the most probable root-to-leaf path (Kosmopoulos *et al.*, 2015). Not the sum along the path: one-child nodes would add unearned credit. |
+| `…node_classes`, `node_references`, `node_priors`, `prototype_prior`, `lda_priors` | children holding candidate species; all the references beneath each child, unbalanced; priors proportional to the candidate species beneath each child | Decision 9b: the priors multiply along the path to exactly 1/C for every species, as on the direct route and as macro recall weighs them (equal priors would skew it 30-fold among the 69). Most rules carry it through the reference counts; nearest prototype adds log(prior), LDA's discriminant with an identity covariance (Hastie, Tibshirani and Friedman, 2009, §4.3). Priors are not searched. |
+| `…rule_at_nodes`, `knn_neighbours`, `lda_at_k1`, `mlp_seed`, `not_for_rules` | the configuration's rule and settings at every node; k-NN with min(20, n); LDA at k = 1 nearest prototype at T = 0.07; the MLP's seed gains the node; not label propagation or zero-shot | Decision 9c: one base classifier at every node (as Hernandez, Sucar and Morales, 2013). Label propagation is linear in its labels, so its tree route is its direct route (shown on synthetic worlds); zero-shot waits for the text part. |
+| `…one_child_nodes`, `ties` | probability 1, no classifier; ties by the direct route's prototype score, then lowest AphiaID | Decision 9d. Scores are summed as log-probabilities (the same ranking as the product, without underflow). |
+| `search_space.prototype_T` | 0.007, 0.07, 0.7 | Decision 10a: on the tree route the temperature changes predictions, so it is searched there (soft k-NN's grid; CLIP's temperature was initialised at 0.07, Radford *et al.*, 2021); on the direct route it changes none and is absent. |
+| `probabilities` | prototype softmax(−d²/2T), T = 0.07 for reporting; the other rules as the blend | Decision 10: one answer for the tree route, the winner's record and rank recall, the same on every backbone; the blend keeps each text backbone's logit scale. |
+| `procedure.step2_readouts` | each readout at the step-1 defaults under the four processing options (36 configurations, 20 for SigLIP 2); its best of the four; the best three kept, ties with the third reported | Decision 12a, a change to the method as agreed with Sareh (to put to her): raw intermediate readouts can carry massive activations in a few dimensions (Sun *et al.*, 2024; Darcet *et al.*, 2024), which centring and whitening remove, so a pass without them could discard them unfairly. |
 | `procedure.step1_default` | final, square_m10, no enhancement or TTA, no processing, nearest prototype, direct | The method's step 1. |
 | `procedure.step2_readouts.keep` | 3 | The method's step 2. |
-| `procedure.search` | TPE, 500 trials, first 100 random, seed 12345, sequential | The method's steps 4–6; sequential trials keep the search reproducible (decision 4d). How repeats count: PENDING (WP25b). |
+| `procedure.search` | TPE, 500 trials, first 100 random, seed 12345, sequential | The method's steps 4–6; sequential trials keep the search reproducible (decision 4d). |
+| `procedure.search.duplicates`, `history` | count and reuse; Optuna's history holds search trials only | Decision 11b: exactly 500 asks; a suggestion already scored (in the search, or in step 1 or 2) returns its stored result and counts (Optuna's FAQ). |
+| `procedure.search.optuna`, `tpe_settings`, `encoding`, `ask_order`, `objective` | Optuna 5.1.0; multivariate, grouped TPE, no constant liar; each setting asked only where it applies | Decisions 11a and 13: the multivariate kernel models interactions (Watanabe, 2023), `group` lets it work on a conditional space; Optuna pinned because `group` is experimental. |
+| `procedure.search.trial_seed`, `storage`, `resume` | a new sampler before each trial, seeded from sha256; no Optuna database; resume by the same command | Decision 11c: the study is rebuilt from the trial records at every start, so a killed run, resumed, makes exactly the suggestions of an uninterrupted one; refused on another commit or Optuna version. |
 | `ties` | balanced areas; tied if mean difference < 2 × SD/√10 (n − 1); identical tied; winner the highest mean, equal means by earliest trial | Decision 6, as agreed with Sareh. Descriptive: the draws share crops, so the SE is optimistic and the tied set a minimum (Dietterich, 1998; Nadeau and Bengio, 2003). |
 | `seeds` | 12345; MLP seed sha256('{seed}\|mlp\|{job}\|{draw}\|{k}'); TPE 12345 | Decision 4d: sha256 as the split and draws; the same MLP seed for every configuration at a draw and k keeps comparisons paired. |
 | `determinism` | deterministic algorithms, no TF32, float32 classifiers, float64 statistics; reruns exact | Decision 4d: a trial rerun on the same workstation must match exactly (as WP24's re-embedding check did). |
 | `record` | one JSON per trial; config id = sha256 of its canonical JSON; index, manifest and winner computed from the JSON files | Decisions 5 and 7c. |
+| `record.manifest_checks`, `rerun_check`, `repeat_record` | M1–M6; the winner plus trials until every value of every setting has been rerun; a repeat records the trial it repeats | Decision 12b: the manifest is written only if every check passes (records valid, numbering, every suggestion replayed, repeats, exact reruns, index recomputed); reruns cover every code path with no number to choose. |
+| `record.rank_recall` | genus, family and order recall by summed probability, and by the predicted species' ancestors | Decision 9d: the summed reading on both routes answers whether the tree route reaches a more accurate genus (WP28's route swap is the named test); the ancestors' reading, calibration-free, in the supplement (Bertinetto *et al.*, 2020). |
 
 ## A configuration (decision 7b)
 
@@ -60,7 +78,9 @@ Canonical JSON with only the fields that apply: `backbone`, `readout`,
 `geometry`, `enhancement`, `tta`, `centring`, `scaling`, `rule` with its own
 settings, `route`, and `blend` (post-search step only). Zero-shot has no
 processing fields and exists only for the text backbones; `native` only for
-SigLIP 2. Its sha256 is its id; a configuration already scored is reused,
+SigLIP 2. Label propagation's `route` is always `direct` (decision 9c);
+nearest prototype carries `T` only on the tree route (decision 10a), e.g.
+`"rule": {"name": "prototype", "T": 0.07}, "route": "tree"`. Its sha256 is its id; a configuration already scored is reused,
 not recomputed. A missing, extra or out-of-range field is refused.
 
 ```json
@@ -76,18 +96,20 @@ not recomputed. A missing, extra or out-of-range field is refused.
 `1.0` cannot both name a setting, and one configuration has one id
 (`evaluate.search.canonical`: keys sorted, no spaces, ASCII).
 
-**Refused for now** (project doc, 7 December 2026): zero-shot and the blend,
-until the text extraction exists and `text_manifest_sha256` is set; the tree
-route, until WP25b.
+**Refused for now:** zero-shot and the blend, until the text extraction
+exists and `text_manifest_sha256` is set (7 December 2026); the tree route,
+until WP25b's code part 2 (its values are in the spec from part 1).
 
 ## Output (`run.yaml` `out`)
 
 ```
 results/v3_search/<backbone>/
-  trials/<trial>_<config id>.json   one per trial, trial number in 5 digits (written as .part, then renamed)
+  trials/<trial>_<config id>.json   one per trial, trial number in 5 digits (written as .part, then renamed);
+                                    a repeat (decision 11b) records only the trial it repeats
   trials_index.csv                  computed from the JSON files
-  search_manifest.json              commit, spec and input hashes, versions, GPU, counts, timings, winner, ties, checks
-  winner/                           the winner's full record (decision 5)
+  search_manifest.json              commit, spec and input hashes, versions, GPU, counts, step 2, winner, ties,
+                                    sensitivity items, timings against the budget; written only if M1-M6 pass
+  winner/                           the winner's full record (decision 5; rank recall both ways, 9d)
 ```
 
 ## Before WP26 (decision 7a)

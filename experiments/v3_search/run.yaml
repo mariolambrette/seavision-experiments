@@ -14,6 +14,7 @@ draws: D:/marineai/classification-experiments/draws/v3
 split: D:/marineai/classification-experiments/splits/v3/split
 records: D:/marineai/classification-experiments/splits/v3/records
 text: null          # D:/marineai/classification-experiments/embeddings/v3_text, once extracted and verified
+taxonomy: D:/marineai/classification-experiments/taxonomy/v3   # WP16's tree (tree_manifest.json pinned in spec.yaml)
 
 # Output: <out>/<backbone>/ (one folder per backbone; never written into once
 # that backbone's search is complete). results/ reaches the NAS through
