@@ -58,7 +58,7 @@ import os
 import shutil
 import sys
 import tempfile
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 
 import numpy as np
 import yaml
@@ -556,23 +556,27 @@ def test_entry(run, tmp):
               len(recs) == 1 and recs[0]["step"] == "step1"
               and recs[0]["provenance"]["commit"] == "abc123"
               and "trial 0 (step1)" in text, text.splitlines()[0])
+        # code part 4: --config and --step removed (only the procedure's own
+        # steps are scored); a configuration already scored is reported
+        out = io.StringIO()
+        with redirect_stdout(out):
+            R.main(["--run", rp, "--step1", "--backbone", "fake"])
+        check("step 1 again: reported, not rescored",
+              len(S.read_records(os.path.join(run2["out"], "fake"))) == 1
+              and "already scored, trial 0" in out.getvalue())
         cp = os.path.join(tmp, "cfg.json")
         with open(cp, "w") as fh:
             json.dump(cfg_of(rule={"name": "knn", "T": 0.07}), fh)
-        with redirect_stdout(io.StringIO()):
-            R.main(["--run", rp, "--config", cp])
-        out = io.StringIO()
-        with redirect_stdout(out):
-            R.main(["--run", rp, "--config", cp])
-        check("a configuration file scored; a repeat reported, not rescored",
-              len(S.read_records(os.path.join(run2["out"], "fake"))) == 2
-              and "already scored, trial 1" in out.getvalue())
-        with open(cp, "w") as fh:
-            json.dump(cfg_of(rule={"name": "knn", "T": 0.5}), fh)
-        check("a malformed configuration: refused, nothing written", raises(
-            lambda: R.main(["--run", rp, "--config", cp]), SystemExit,
-            "NOT SCORED")
-              and len(S.read_records(os.path.join(run2["out"], "fake"))) == 2)
+        with redirect_stderr(io.StringIO()):
+            gone = raises(lambda: R.main(["--run", rp, "--config", cp]),
+                          SystemExit)
+        check("--config refused (removed in code part 4), nothing written",
+              gone
+              and len(S.read_records(os.path.join(run2["out"], "fake"))) == 1)
+        check("an unknown backbone: refused, nothing written", raises(
+            lambda: R.main(["--run", rp, "--step1", "--backbone", "nofish"]),
+            SystemExit, "NOT SCORED")
+              and len(S.read_records(os.path.join(run2["out"], "fake"))) == 1)
         R.git_state = lambda root: dict(clean, dirty=True, status=["M x"])
         check("a dirty tree: refused", raises(
             lambda: R.main(["--run", rp, "--step1", "--backbone", "fake"]),

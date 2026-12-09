@@ -25,10 +25,18 @@
                  from the JSON records (11c); exactly 500 asks, a
                  configuration already scored returning its stored result
                  (11b); resume by the same call
+  close          (WP25b code part 4) step 2 (decision 12a: every readout
+                 under the four processing options, its best of four, the
+                 best three); the reruns, kept in <backbone>/reruns/, the
+                 winner and then each trial adding a setting value not yet
+                 covered; the winner's record, <backbone>/winner/; checks
+                 M1-M6 and search_manifest.json, or
+                 search_manifest.failed.json (decision 12b)
 
 Refused for now (project doc, 7 December 2026): configurations that need
 text (zero-shot, the blend) until the text extraction exists and the spec's
-text_manifest_sha256 is set.
+text_manifest_sha256 is set; and (9 December 2026) every step for the text
+backbones, until the text part adds zero-shot and the blend.
 
 A configuration (decision 7b):
 
@@ -53,7 +61,7 @@ import json
 import os
 import time
 import warnings
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 import numpy as np
 
@@ -166,6 +174,26 @@ IMPLEMENTED_SEARCH = {
                   "sha256('{seed}|tpe|{backbone}|{trial}')",
     "history": "search_trials_only", "storage": "none",
     "resume": "same_command"}
+# WP25b, code part 4 (decisions 12a, 12b; five points agreed with Mario on
+# 9 December 2026): procedure.step2_readouts and the rest of `record`, checked
+# exactly; with IMPLEMENTED_RECORD, `record` holds these fields and no other.
+IMPLEMENTED_STEP2 = {"keep": 3, "processing": "every_option",
+                     "readout_score": "best_of_the_four",
+                     "tied_with_third": "reported"}
+IMPLEMENTED_RECORD_PART4 = {
+    "per_trial": "json",
+    "config_id": "sha256 of the canonical JSON of the configuration "
+                 "(sorted keys)",
+    "stores": ["config", "config_id", "areas_balanced", "areas_per_crop",
+               "macro_recall_by_k", "species_recall_by_k", "top3_recall_by_k",
+               "timings", "provenance"],
+    "index": "trials_index.csv",
+    "manifest": "search_manifest.json",
+    "manifest_checks": ["M1_records", "M2_numbering", "M3_replay",
+                        "M4_repeats", "M5_reruns", "M6_index"],
+    "repeat_record": "repeat_of_earlier_trial",
+    "winner_record": ["top5_species_with_probabilities", "recall_by_rank"],
+    "rerun_check": ["winner", "every_setting_value_once"]}
 T_REPORT = 0.07         # probabilities.prototype_T_reporting (decision 10b)
 LDA_K1_T = 0.07         # tree_route.lda_at_k1 (decisions 9c, 10a)
 SCORE_FIXED = {"area": "trapezoid_on_ln_k",
@@ -272,6 +300,14 @@ class Spec:
         if type(self.keep) is not int or self.keep < 1:
             raise SearchError("spec 'procedure.step2_readouts.keep' must be "
                               "a whole number of readouts")
+        # WP25b, code part 4: step 2 and the rest of `record`, exactly.
+        if proc.get("step2_readouts") != IMPLEMENTED_STEP2:
+            raise SearchError("spec 'procedure.step2_readouts' is not what "
+                              "this code implements")
+        if s.get("record") != {**IMPLEMENTED_RECORD,
+                               **IMPLEMENTED_RECORD_PART4}:
+            raise SearchError("spec 'record' is not what this code "
+                              "implements")
 
     def default(self, backbone):
         """The step-1 configuration of a backbone (spec procedure)."""
@@ -740,6 +776,7 @@ def run_trial(cfg, step, spec, job, vectors, folder, provenance,
     search trial (its ask, seed, Optuna parameters and readouts), kept in
     the record. -> (record, reused)."""
     check_config(cfg, spec)
+    refuse_text_backbone(spec, cfg["backbone"])        # code part 4
     if step not in STEPS:
         raise SearchError(f"step {step!r}")
     if cfg["route"] == "tree" and route is None:
@@ -776,7 +813,16 @@ def write_index(folder):
     """trials_index.csv from the JSON files (.part, then renamed): one row
     per trial; a repeat's row names the trial it repeats and leaves the
     numbers empty, so no configuration's numbers appear twice."""
-    recs = read_records(folder)
+    path = os.path.join(folder, "trials_index.csv")
+    with open(path + ".part", "w", encoding="utf-8", newline="") as fh:
+        fh.write(index_text(read_records(folder)))
+    os.replace(path + ".part", path)
+    return path
+
+
+def index_text(recs):
+    """trials_index.csv's text for these records (write_index; the
+    manifest's M6 compares the file with it)."""
     buf = io.StringIO()
     w = csv.writer(buf, lineterminator="\n")
     w.writerow(INDEX_COLUMNS)
@@ -789,11 +835,7 @@ def write_index(folder):
         w.writerow([r["trial"], r["step"], r["config_id"], "",
                     repr(s["mean_balanced"]), repr(s["sd_balanced"]),
                     repr(s["mean_crop"]), repr(s["sd_crop"])])
-    path = os.path.join(folder, "trials_index.csv")
-    with open(path + ".part", "w", encoding="utf-8", newline="") as fh:
-        fh.write(buf.getvalue())
-    os.replace(path + ".part", path)
-    return path
+    return buf.getvalue()
 
 
 def winner_and_ties(folder, job, threshold_se=2.0, n_draws=10):
@@ -1032,9 +1074,11 @@ def check_resume(records, provenance, optuna_version):
 
 def discard_parts(folder):
     """Remove .part files (a trial or index killed while being written; its
-    trial number was never used). -> their names."""
+    trial number was never used; since code part 4 also a rerun or the
+    winner's record). -> their names."""
     out = []
-    for d in (folder, os.path.join(folder, "trials")):
+    for d in (folder, os.path.join(folder, "trials"),
+              os.path.join(folder, "reruns"), os.path.join(folder, "winner")):
         if os.path.isdir(d):
             for name in sorted(os.listdir(d)):
                 if name.endswith(".part"):
@@ -1067,6 +1111,7 @@ def run_search(spec, backbone, readouts, folder, provenance, score,
                           f"{spec.search['optuna']} (decision 13)")
     if os.path.exists(os.path.join(folder, "search_manifest.json")):
         raise SearchError(f"{folder}: this backbone's search is complete")
+    refuse_text_backbone(spec, backbone)               # code part 4
     space = search_space(spec, backbone, readouts)
     no_tree = spec.space["tree_route"]["not_for_rules"]
     done = {"asks": 0, "scored": 0, "repeats": 0,
@@ -1077,6 +1122,10 @@ def run_search(spec, backbone, readouts, folder, provenance, score,
         hist = search_history(records, spec, backbone, space)
         n = len(hist)
         if n == spec.search["trials"]:
+            # code part 4: a kill between the last record and its index
+            # would leave the index one ask behind; the manifest's M6
+            # compares the file with the records
+            write_index(folder)
             return done
         study = rebuild_study([(p, v) for _, p, v in hist], space)
         study.sampler = tpe_sampler(spec, backbone, n)
@@ -1123,8 +1172,775 @@ def trial_scorer(spec, job, vectors, folder, provenance, device="cpu",
     return score
 
 
-def step2_choice(folder, spec):
-    """Step 2's readouts (decision 12a), read from its records: code part 4.
-    Until then the search cannot be started from run.py (agreed with Mario,
-    8 December 2026)."""
-    raise SearchError("step 2 (code part 4) must choose the readouts first")
+# ===================================== step 2, reruns, winner and manifest
+# WP25b code part 4; project doc "WP25 config decisions", decisions 12a and
+# 12b, and five points agreed with Mario on 9 December 2026:
+#   1  run.py scores only the procedure's own steps (--config removed)
+#   2  reruns are kept in <backbone>/reruns/, outside everything that reads
+#      trials/ (ties, repeats, index, Optuna's history, counts)
+#   3  the winner's full record, <backbone>/winner/, is written here, before
+#      the manifest that holds its hash
+#   4  text backbones are refused in every step until the text part exists
+#   5  the reruns: the winner, then the scored trials in trial order, each
+#      only if it brings a value not yet covered, until every value the
+#      scored trials hold is covered; values never scored are listed
+
+MANIFEST = "search_manifest.json"
+FAILED = "search_manifest.failed.json"
+SCORE_SHAPES = {"species_balanced": 3, "species_crop": 3,
+                "macro_balanced": 2, "macro_crop": 2, "top3_balanced": 2,
+                "areas_balanced": 1, "areas_crop": 1}
+# M1: every record and rerun shares these with the run writing the manifest
+# (one commit, one set of library versions, the same spec and inputs);
+# run.yaml (paths only) and the device may differ: neither changes a number
+# (the inputs are pinned, and M5 shows reruns exact).
+PROV_SAME = ("commit", "versions", "spec_sha256", "inputs_sha256")
+# The budget the manifest's timings are set against (schedule v3, Budget:
+# the 23 November timed sample with stand-in code, +/- 2x).
+BUDGET = {"mean_s_per_configuration": 100.0,
+          "search_gpu_hours_eight_backbones": 110.0,
+          "source": "schedule v3, Budget (timed sample, 23 November 2026, "
+                    "stand-in code, +/- 2x)"}
+
+
+def refuse_text_backbone(spec, backbone):
+    """Point 4 (9 December 2026): a text backbone's search needs zero-shot
+    in its space and the blend after it (decision 4c), and its folder must
+    hold one commit (M1), so nothing is scored for it until the text part
+    exists."""
+    if backbone in spec.rules["text_backbones"]:
+        raise SearchError(f"{backbone} is a text backbone: refused until the "
+                          "text part (zero-shot in the search space, the "
+                          "blend step) exists")
+
+
+# ------------------------------------------------------------------ step 2
+def step2_configs(spec, backbone):
+    """Step 2's configurations (decision 12a): every readout stored for the
+    backbone, in the extraction spec's order, at step 1's defaults under
+    each processing option (centring, then scaling, in the spec's orders):
+    36 for nine readouts, 20 for five. Step 1's configuration is one."""
+    if backbone not in spec.backbones:
+        raise SearchError(f"backbone {backbone!r}")
+    base = spec.default(backbone)
+    out = []
+    for r in spec.backbones[backbone]["arrays"]:
+        for c in spec.raw["processing"]["centring"]["options"]:
+            for s in spec.raw["processing"]["scaling"]["options"]:
+                out.append(check_config(dict(base, readout=r, centring=c,
+                                             scaling=s,
+                                             rule=dict(base["rule"])), spec))
+    return out
+
+
+def step2_result(records, spec, backbone):
+    """Step 2's outcome, read from the backbone's records (decisions 12a,
+    6). Refused unless step 2 is complete: step 1's record (step1, the
+    default configuration) and one step2 record of every other step-2
+    configuration, all on the spec's job, and no other step-1 or step-2
+    record. A readout's step-2 score is its best of four (decision 6's
+    order: highest mean balanced area, equal means the earliest trial); the
+    readouts are ranked by metrics.best_n on their best configurations'
+    per-draw areas, the spec's `keep` kept, those tied with the last kept
+    reported. -> {"configurations", "readouts": {readout: {"trials":
+    {"<centring>/<scaling>": trial}, "best_trial", "best_processing",
+    "mean_balanced"}}, "kept" (ranked), "tied_with_third", "choice" (the
+    kept readouts in the extraction spec's order)}"""
+    cfgs = step2_configs(spec, backbone)
+    want = {config_id(c): c for c in cfgs}
+    default = config_id(spec.default(backbone))
+    got = {}
+    for r in records:
+        if r["step"] not in ("step1", "step2"):
+            continue
+        cid = r["config_id"]
+        if r["job"] != spec.job or cid not in want:
+            raise SearchError(f"trial {r['trial']}: a {r['step']} record that "
+                              f"is not one of step 2's configurations on "
+                              f"{spec.job}")
+        if (r["step"] == "step1") != (cid == default):
+            raise SearchError(f"trial {r['trial']}: step 1 is the default "
+                              "configuration, and only it")
+        if cid in got:
+            raise SearchError(f"trial {r['trial']}: trial {got[cid]['trial']}"
+                              "'s configuration recorded again in steps 1-2")
+        got[cid] = r
+    if len(got) != len(want):
+        raise SearchError(f"step 2 is not complete: {len(got)} of "
+                          f"{len(want)} configurations scored")
+    readouts, best = {}, []
+    for ro in spec.backbones[backbone]["arrays"]:
+        four = [got[config_id(c)] for c in cfgs if c["readout"] == ro]
+        (b,), _ = metrics.best_n(
+            [{"id": r["config_id"], "order": r["trial"],
+              "areas": r["scores"]["areas_balanced"]} for r in four], 1,
+            spec.n_draws, spec.raw["ties"]["threshold_se"])
+        br = next(r for r in four if r["trial"] == b["order"])
+        readouts[ro] = {
+            "trials": {f"{r['config']['centring']}/{r['config']['scaling']}":
+                       r["trial"] for r in four},
+            "best_trial": br["trial"],
+            "best_processing": f"{br['config']['centring']}/"
+                               f"{br['config']['scaling']}",
+            "mean_balanced": br["scores"]["mean_balanced"]}
+        best.append({"id": ro, "order": br["trial"],
+                     "areas": br["scores"]["areas_balanced"]})
+    kept, tied = metrics.best_n(best, spec.keep, spec.n_draws,
+                                spec.raw["ties"]["threshold_se"])
+    k = [t["id"] for t in kept]
+    return {"configurations": len(want), "readouts": readouts, "kept": k,
+            "tied_with_third": [t["id"] for t in tied],
+            "choice": [a for a in spec.backbones[backbone]["arrays"]
+                       if a in k]}
+
+
+def step2_choice(folder, spec, backbone):
+    """Step 2's readouts, in the extraction spec's order (decision 12a),
+    read from the records; refused until step 2 is complete (step2_result)
+    and for a text backbone."""
+    refuse_text_backbone(spec, backbone)
+    return step2_result(read_records(folder), spec, backbone)["choice"]
+
+
+def step2_scorer(spec, job, vectors, folder, provenance, device="cpu"):
+    """score(cfg) -> (record, reused): run_trial on the step2 step (step 2's
+    configurations are all on the direct route)."""
+    def score(cfg):
+        return run_trial(cfg, "step2", spec, job, vectors, folder,
+                         provenance, device)
+    return score
+
+
+def run_step2(spec, backbone, folder, score, log=None):
+    """Step 2 (decision 12a): every step-2 configuration not yet scored on
+    the job, in step2_configs order, recorded as the backbone's next trial
+    by score(cfg) (step2_scorer); step 1's configuration returns its
+    record. Resumes by the same call. Refused: a text backbone, a complete
+    backbone, and step 1 not yet recorded (the procedure's order).
+    -> {"scored", "reused"}"""
+    refuse_text_backbone(spec, backbone)
+    if os.path.exists(os.path.join(folder, MANIFEST)):
+        raise SearchError(f"{folder}: this backbone's search is complete")
+    default = spec.default(backbone)
+    if not any(r["step"] == "step1" and r["job"] == spec.job
+               and r["config"] == default for r in read_records(folder)):
+        raise SearchError("step 1 first: its record is not in the folder")
+    done = {"scored": 0, "reused": 0}
+    for cfg in step2_configs(spec, backbone):
+        rec, reused = score(cfg)
+        done["reused" if reused else "scored"] += 1
+        if log:
+            log(f"{'reused' if reused else 'scored'} trial {rec['trial']}: "
+                f"{cfg['readout']}, {cfg['centring']}/{cfg['scaling']}, "
+                f"balanced area {rec['scores']['mean_balanced']:.4f}")
+    return done
+
+
+# ------------------------------------------------------------------ reruns
+def rerun_path(folder, trial, cid):
+    """<folder>/reruns/<trial, 5 digits>_<config id>.json (point 2)."""
+    return os.path.join(folder, "reruns", f"{trial:05d}_{cid}.json")
+
+
+def read_reruns(folder):
+    """Every rerun of a backbone, in the order of the trials rerun. Each
+    file checked: its name is its trial and its id, its id its
+    configuration's; a trial rerun twice is refused."""
+    out = []
+    rdir = os.path.join(folder, "reruns")
+    if not os.path.isdir(rdir):
+        return out
+    for name in sorted(os.listdir(rdir)):
+        if name.endswith(".part"):
+            continue
+        with open(os.path.join(rdir, name), encoding="utf-8") as fh:
+            rec = json.load(fh)
+        if name != os.path.basename(rerun_path(folder, rec["rerun_of"],
+                                               rec["config_id"])):
+            raise SearchError(f"reruns/{name}: holds a rerun of trial "
+                              f"{rec['rerun_of']}, configuration "
+                              f"{rec['config_id'][:12]}...")
+        if config_id(rec["config"]) != rec["config_id"]:
+            raise SearchError(f"reruns/{name}: config_id does not match its "
+                              "configuration")
+        out.append(rec)
+    nums = [r["rerun_of"] for r in out]
+    if len(set(nums)) != len(nums):
+        raise SearchError(f"{rdir}: a trial rerun twice")
+    return out
+
+
+def trial_rescorer(spec, job, vectors, device="cpu", route=None):
+    """rescore(cfg) -> (decision 5's numbers, timings): the configuration
+    scored from scratch (vectors read and processed, every draw and k),
+    never through run_trial's lookup of a configuration already scored.
+    `route`: the job's tree route (job_route), for tree configurations."""
+    def rescore(cfg):
+        check_config(cfg, spec)
+        refuse_text_backbone(spec, cfg["backbone"])
+        t0 = time.time()
+        start = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        X = vectors(cfg, job)
+        t1 = time.time()
+        scores, secs = score_trial(cfg, spec, job, X, device, route)
+        t2 = time.time()
+        return scores, {"vectors_s": t1 - t0, "rule_and_score_s": t2 - t1,
+                        "per_k_s": {str(k): v for k, v in secs.items()},
+                        "start": start,
+                        "end": time.strftime("%Y-%m-%dT%H:%M:%SZ",
+                                             time.gmtime())}
+    return rescore
+
+
+def rerun_trial(rec, folder, provenance, rescore):
+    """Rerun one recorded, scored trial (decision 12b, M5; point 2): its
+    configuration rescored by rescore(cfg) (trial_rescorer) and written to
+    reruns/<trial>_<config id>.json via .part, never into trials/. A trial
+    already rerun returns that rerun. Refused: a repeat (it holds no
+    numbers), a complete backbone. -> (rerun record, reused)"""
+    if "repeat_of" in rec:
+        raise SearchError(f"trial {rec['trial']} is a repeat (no numbers): "
+                          f"rerun trial {rec['repeat_of']}")
+    if os.path.exists(os.path.join(folder, MANIFEST)):
+        raise SearchError(f"{folder}: this backbone's search is complete")
+    for r in read_reruns(folder):
+        if r["rerun_of"] == rec["trial"]:
+            return r, True
+    scores, timings = rescore(rec["config"])
+    out = {"rerun_of": rec["trial"], "step": rec["step"], "job": rec["job"],
+           "config": rec["config"], "config_id": rec["config_id"],
+           "scores": _lists(scores), "timings": timings,
+           "provenance": provenance}
+    path = rerun_path(folder, rec["trial"], rec["config_id"])
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    text = json.dumps(out, sort_keys=True, indent=1, ensure_ascii=True,
+                      allow_nan=False)
+    with open(path + ".part", "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(text + "\n")
+    os.replace(path + ".part", path)
+    return out, False
+
+
+def rerun_differs(orig, rerun):
+    """M5 for one trial: the draws whose balanced or per-crop area differs
+    from the original's (exact equality, decision 4d). -> [(area, draw)]"""
+    out = []
+    for key in ("areas_balanced", "areas_crop"):
+        a, b = orig["scores"][key], rerun["scores"][key]
+        if len(a) != len(b):
+            out.append((key, "length"))
+            continue
+        out += [(key, i) for i, (x, y) in enumerate(zip(a, b)) if x != y]
+    return out
+
+
+def setting_values(cfg, space, no_tree):
+    """A configuration's (parameter, value) pairs under the search's
+    encoding (decision 11a), keeping the values in the space: a step-1 or
+    step-2 readout not among the three kept adds none."""
+    rule = cfg["rule"]
+
+    def get(name):
+        if name == "rule":
+            return rule["name"]
+        if name.startswith(rule["name"] + "_"):
+            return rule[name[len(rule["name"]) + 1:]]
+        return cfg[name]
+    return {(k, v) for k, v in _walk(get, no_tree).items()
+            if v in space[k]}
+
+
+def rerun_set(records, winner_trial, space, no_tree):
+    """Decision 12b's reruns as agreed on 9 December (point 5): the winner,
+    then the scored trials in trial order (repeats passed over), each taken
+    only if it brings a value not yet covered, until every value the scored
+    trials hold is covered. -> (trials to rerun, in that order; number of
+    values covered; the space's values no scored trial holds, sorted)"""
+    scored = [r for r in records if "repeat_of" not in r]
+    vals = {r["trial"]: setting_values(r["config"], space, no_tree)
+            for r in scored}
+    target = set().union(*vals.values())
+    chosen, cov = [winner_trial], set(vals[winner_trial])
+    for r in scored:
+        if cov >= target:
+            break
+        if vals[r["trial"]] - cov:
+            chosen.append(r["trial"])
+            cov |= vals[r["trial"]]
+    every = {(k, v) for k, lst in space.items() for v in lst}
+    never = sorted(every - target, key=lambda kv: (kv[0], str(kv[1])))
+    return chosen, len(target), never
+
+
+# ------------------------------------------------------------------ winner
+def winner_predictions(cfg, spec, job, X, route, device="cpu"):
+    """The winner's per-query record (decision 5; point 3): for every draw,
+    k and query, the top-5 species with their probabilities (decision 10,
+    species_log_probabilities) and, at each route rank above species, the
+    taxon with the most probability in total (9d's summed reading).
+    `route` (job_route) gives the taxa on both routes. -> (columns, rows),
+    rows in draw, k, query order."""
+    graph = _graph(cfg, spec, X, device)
+    tree = cfg["route"] == "tree"
+    ranks = spec.route_ranks[:-1]
+    taxa = [route.taxa(i) for i in range(len(ranks))]
+    cols = (["draw", "k", "key", "species", "deployment"]
+            + [f"top{i}" for i in range(1, 6)]
+            + [f"p{i}" for i in range(1, 6)]
+            + [f"{r}_summed" for r in ranks])
+    rows = []
+    for d, dr in enumerate(job.draws):
+        for k in job.ks:
+            S, P = _scores(cfg, spec, job, X, d, k, graph, route, device)
+            order = classify.ranked(S, P, neg_inf=tree)
+            lp = species_log_probabilities(cfg, S, k)
+            top = order[:, :5]
+            p = np.exp(np.take_along_axis(lp, top, 1))
+            summed = [metrics.rank_predictions(lp, order, tx)[0]
+                      for tx, _ in taxa]
+            for i in range(len(top)):
+                rows.append(
+                    [d, k, job.pool_keys[dr["q_rows"][i]],
+                     job.species[dr["q_true"][i]], dr["q_dep"][i]]
+                    + [job.species[c] for c in top[i]]
+                    + [repr(float(x)) for x in p[i]]
+                    + [names[s[i]] for s, (_, names) in zip(summed, taxa)])
+    return cols, rows
+
+
+def trial_predictor(spec, job, vectors, device="cpu", route=None):
+    """predict(cfg) -> (rank recall, (columns, rows)): rank_scores (part 2)
+    and winner_predictions, on the configuration's vectors."""
+    def predict(cfg):
+        X = vectors(cfg, job)
+        return (rank_scores(cfg, spec, job, X, route, device),
+                winner_predictions(cfg, spec, job, X, route, device))
+    return predict
+
+
+def _probability_note(cfg, spec):
+    """How the winner's probabilities were made (decision 10; part 2)."""
+    name, tree = cfg["rule"]["name"], cfg["route"] == "tree"
+    if name == "prototype":
+        T, when = (cfg["rule"]["T"] if tree else T_REPORT), "every k"
+    elif name == "lda":
+        T, when = LDA_K1_T, "k = 1 only (nearest prototype there)"
+    else:
+        T, when = None, None
+    return {"rule": name, "route": cfg["route"],
+            "form": spec.raw["probabilities"][name],
+            "tree": "summed log-probabilities along each path" if tree
+            else None, "prototype_T": T, "T_applies": when}
+
+
+def _write_part(path, data):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path + ".part", "wb") as fh:
+        fh.write(data)
+    os.replace(path + ".part", path)
+
+
+def predictions_bytes(cols, rows):
+    """predictions.csv.gz's bytes: gzip with no name and time 0, so the same
+    rows always give the same bytes (and sha256)."""
+    buf = io.StringIO()
+    w = csv.writer(buf, lineterminator="\n")
+    w.writerow(cols)
+    w.writerows(rows)
+    out = io.BytesIO()
+    with gzip.GzipFile(filename="", mode="wb", fileobj=out, mtime=0) as gz:
+        gz.write(buf.getvalue().encode("utf-8"))
+    return out.getvalue()
+
+
+def write_winner(folder, spec, win, ties, rank, cols, rows, provenance):
+    """<folder>/winner/ (point 3): predictions.csv.gz, then winner.json
+    holding its sha256, each via .part. -> winner.json's sha256."""
+    wdir = os.path.join(folder, "winner")
+    pred = predictions_bytes(cols, rows)
+    _write_part(os.path.join(wdir, "predictions.csv.gz"), pred)
+    s = win["scores"]
+    doc = {"trial": win["trial"], "step": win["step"], "job": win["job"],
+           "config": win["config"], "config_id": win["config_id"],
+           "scores": {k: s[k] for k in ("mean_balanced", "sd_balanced",
+                                        "mean_crop", "sd_crop",
+                                        "areas_balanced", "areas_crop")},
+           "ties": [{"trial": t["trial"], "config_id": t["config_id"],
+                     "mean_balanced": t["scores"]["mean_balanced"]}
+                    for t in ties],
+           "probabilities": _probability_note(win["config"], spec),
+           "rank_recall": {r: {reading: _lists(v)
+                               for reading, v in by.items()}
+                           for r, by in rank.items()},
+           "rank_recall_averaged": spec.raw["record"]["rank_recall_averaged"],
+           "predictions": {"file": "predictions.csv.gz",
+                           "sha256": hashlib.sha256(pred).hexdigest(),
+                           "rows": len(rows), "columns": cols},
+           "provenance": provenance}
+    text = (json.dumps(doc, sort_keys=True, indent=1, ensure_ascii=True,
+                       allow_nan=False) + "\n").encode("ascii")
+    _write_part(os.path.join(wdir, "winner.json"), text)
+    return hashlib.sha256(text).hexdigest()
+
+
+# ---------------------------------------------------------- checks M1-M6
+def m1_problems(records, reruns, spec, provenance):
+    """M1: every record valid as 7c reads it (read_records has read it; a
+    scored record holds decision 5's numbers in their shapes, its means and
+    SDs those of its areas), and every record and rerun made with a clean
+    tree, at this commit, with this set of library versions, spec and
+    inputs."""
+    out = []
+    n, nk = spec.n_draws, len(spec.ks)
+    for r in records + reruns:
+        what = (f"rerun of trial {r['rerun_of']}" if "rerun_of" in r
+                else f"trial {r['trial']}")
+        p = r.get("provenance") or {}
+        if p.get("dirty") is not False:
+            out.append(f"{what}: made with uncommitted changes")
+        for key in PROV_SAME:
+            if p.get(key) != provenance.get(key):
+                out.append(f"{what}: {key} differs from this run's")
+        if "repeat_of" in r:
+            continue
+        s = r.get("scores") or {}
+        for key, nd in SCORE_SHAPES.items():
+            try:
+                a = np.asarray(s[key], dtype=float)
+            except (KeyError, TypeError, ValueError):
+                a = None
+            if a is None or a.ndim != nd or a.shape[:2] != (n, nk)[:nd] \
+                    or not np.isfinite(a).all():
+                out.append(f"{what}: {key} missing or not {nd}-d over "
+                           f"{n} draws")
+                break
+        else:
+            for key, area in (("balanced", "areas_balanced"),
+                              ("crop", "areas_crop")):
+                a = np.asarray(s[area], np.float64)
+                if s.get(f"mean_{key}") != float(a.mean()) or \
+                        s.get(f"sd_{key}") != float(a.std(ddof=1)):
+                    out.append(f"{what}: mean or SD of {area} not its "
+                               "areas'")
+        if "rerun_of" not in r and not r.get("timings"):
+            out.append(f"{what}: no timings")
+    return out
+
+
+def m2_problems(records, spec, backbone):
+    """M2: trial numbers 0, 1, ...; every record on the spec's job and this
+    backbone; trial 0 step 1, then step 2's other configurations in
+    step2_configs order, then the search's asks and nothing else; step 2
+    complete; exactly the spec's 500 asks."""
+    out = []
+    if [r["trial"] for r in records] != list(range(len(records))):
+        out.append("trial numbers are not 0, 1, 2, ...")
+    for r in records:
+        if r["job"] != spec.job or r["config"]["backbone"] != backbone:
+            out.append(f"trial {r['trial']}: not {backbone} on {spec.job}")
+    default = config_id(spec.default(backbone))
+    want = [("step1", default)] + [("step2", config_id(c))
+                                   for c in step2_configs(spec, backbone)
+                                   if config_id(c) != default]
+    got = [(r["step"], r["config_id"]) for r in records[:len(want)]]
+    if got != want:
+        bad = next((i for i, (g, w) in enumerate(zip(got, want)) if g != w),
+                   len(got))
+        out.append(f"steps 1-2 not as step2_configs gives them (first "
+                   f"difference at trial {bad})")
+    rest = records[len(want):]
+    if any(r["step"] != "search" for r in rest):
+        out.append("a record other than a search ask after step 2")
+    asks = sum(r["step"] == "search" for r in records)
+    if asks != spec.search["trials"]:
+        out.append(f"{asks} search asks, not {spec.search['trials']}")
+    try:
+        step2_result(records, spec, backbone)
+    except SearchError as e:
+        out.append(f"step 2: {e}")
+    return out
+
+
+def m3_problems(records, spec, backbone, space):
+    """M3: every search suggestion replayed (decision 11c): the study
+    rebuilt from the history before it, a sampler seeded for its ask, the
+    suggestion asked again, and equal to the record's. search_history
+    first checks each record's driver fields (asks, seeds, readouts equal
+    to step 2's choice, parameters). Stops at the first difference."""
+    try:
+        hist = search_history(records, spec, backbone, space)
+    except SearchError as e:
+        return [str(e)]
+    no_tree = spec.space["tree_route"]["not_for_rules"]
+    for n, (rec, params, _) in enumerate(hist):
+        study = rebuild_study([(p, v) for _, p, v in hist[:n]], space)
+        study.sampler = tpe_sampler(spec, backbone, n)
+        if ask_params(study, space, no_tree) != params:
+            return [f"ask {n} (trial {rec['trial']}): the replayed suggestion "
+                    "differs from the record's"]
+    return []
+
+
+def m4_problems(records):
+    """M4: every repeat names the earliest scored trial of its configuration
+    on its job, with the same configuration; no configuration scored twice
+    in trials/ (each later suggestion of it recorded as a repeat, decision
+    11b)."""
+    out, first = [], {}
+    for r in records:
+        key = (r["job"], r["config_id"])
+        o = first.get(key)
+        if "repeat_of" in r:
+            if o is None or o["trial"] != r["repeat_of"] or \
+                    o["config"] != r["config"]:
+                out.append(f"trial {r['trial']}: not a repeat of the earliest "
+                           "scored trial of its configuration")
+        elif o is not None:
+            out.append(f"trial {r['trial']}: trial {o['trial']}'s "
+                       "configuration scored again")
+        else:
+            first[key] = r
+    return out
+
+
+def m5_problems(records, reruns, chosen):
+    """M5: every trial of the rerun set rerun, and every rerun in reruns/
+    (the set and any made by --rerun) equal to its original in both areas
+    in every draw, exactly."""
+    out = []
+    by = {r["trial"]: r for r in records}
+    done = {r["rerun_of"]: r for r in reruns}
+    for t in chosen:
+        if t not in done:
+            out.append(f"trial {t}: in the rerun set, not rerun")
+    for t, rr in sorted(done.items()):
+        o = by.get(t)
+        if o is None or "repeat_of" in o or o["config_id"] != rr["config_id"]:
+            out.append(f"rerun of trial {t}: no scored trial of its "
+                       "configuration")
+            continue
+        diff = rerun_differs(o, rr)
+        if diff:
+            out.append(f"rerun of trial {t}: differs at {diff}")
+    return out
+
+
+def index_problems(folder, records):
+    """M6's first part: trials_index.csv as written equals the index
+    recomputed from the JSON files."""
+    path = os.path.join(folder, "trials_index.csv")
+    if not os.path.exists(path):
+        return ["trials_index.csv missing"]
+    with open(path, encoding="utf-8", newline="") as fh:
+        disk = fh.read()
+    return [] if disk == index_text(records) else [
+        "trials_index.csv differs from the JSON files"]
+
+
+def m6_problems(folder, records, spec, win, ties, winner_sha):
+    """M6: trials_index.csv, the winner and the ties as written equal those
+    recomputed from the JSON files; winner/ as written (its hash, the
+    predictions file's hash)."""
+    out = index_problems(folder, records)
+    w2, t2 = winner_and_ties(folder, spec.job,
+                             spec.raw["ties"]["threshold_se"], spec.n_draws)
+    if (w2["trial"], [t["trial"] for t in t2]) != \
+            (win["trial"], [t["trial"] for t in ties]):
+        out.append("the winner or ties differ when recomputed")
+    wdir = os.path.join(folder, "winner")
+    try:
+        with open(os.path.join(wdir, "winner.json"), "rb") as fh:
+            raw = fh.read()
+        doc = json.loads(raw)
+        with open(os.path.join(wdir, "predictions.csv.gz"), "rb") as fh:
+            pred = fh.read()
+    except (OSError, ValueError) as e:
+        return out + [f"winner/: {e}"]
+    if hashlib.sha256(raw).hexdigest() != winner_sha:
+        out.append("winner/winner.json differs from the one written")
+    if (doc.get("trial"), doc.get("config_id"),
+            [t["trial"] for t in doc.get("ties", [])]) != \
+            (w2["trial"], w2["config_id"], [t["trial"] for t in t2]):
+        out.append("winner/winner.json's winner or ties differ from those "
+                   "recomputed")
+    if hashlib.sha256(pred).hexdigest() != \
+            (doc.get("predictions") or {}).get("sha256"):
+        out.append("winner/predictions.csv.gz differs from its hash")
+    return out
+
+
+# ---------------------------------------------------------------- manifest
+def _counts(records, spec, s2):
+    scored = [r for r in records if "repeat_of" not in r]
+    srch = [r for r in records if r["step"] == "search"]
+
+    def key(r):
+        return f"{r['config']['rule']['name']}/{r['config']['route']}"
+    return {"step2_configurations": s2["configurations"],
+            "search_asks": len(srch),
+            "search_scored": sum("repeat_of" not in r for r in srch),
+            "search_repeats": sum("repeat_of" in r for r in srch),
+            "distinct_configurations_in_search":
+                len({r["config_id"] for r in srch}),
+            "distinct_configurations": len({r["config_id"] for r in scored}),
+            "trials": len(records),
+            "scored_trials_by_rule_and_route":
+                dict(sorted(Counter(map(key, scored)).items())),
+            "search_asks_by_rule_and_route":
+                dict(sorted(Counter(map(key, srch)).items()))}
+
+
+def _timing(records):
+    scored = [r for r in records if "repeat_of" not in r]
+    by = defaultdict(list)
+    for r in scored:
+        t = r["timings"]
+        by[f"{r['config']['rule']['name']}/{r['config']['route']}"].append(
+            t["vectors_s"] + t["rule_and_score_s"])
+    every = [x for v in by.values() for x in v]
+    return {"seconds_per_trial_by_rule_and_route": {
+                k: {"trials": len(v), "mean": float(np.mean(v)),
+                    "median": float(np.median(v)), "total": float(np.sum(v))}
+                for k, v in sorted(by.items())},
+            "scored_trials": len(every),
+            "mean_s_per_trial": float(np.mean(every)),
+            "total_gpu_hours": float(np.sum(every)) / 3600.0,
+            "budget": BUDGET}
+
+
+def _sensitivity(records, win, ties):
+    """Decision 1's items for this backbone: the winner's per-crop area,
+    its rank by per-crop area among the distinct configurations (1 = best),
+    and whether the best by per-crop area is the winner or tied with it."""
+    scored = [r for r in records if "repeat_of" not in r]
+    wc = win["scores"]["mean_crop"]
+    best = sorted(scored, key=lambda r: (-r["scores"]["mean_crop"],
+                                         r["trial"]))[0]
+    near = {win["trial"]} | {t["trial"] for t in ties}
+    return {"winner_mean_crop": wc,
+            "winner_rank_by_crop": 1 + sum(r["scores"]["mean_crop"] > wc
+                                           for r in scored),
+            "best_by_crop": {"trial": best["trial"],
+                             "config_id": best["config_id"],
+                             "mean_crop": best["scores"]["mean_crop"]},
+            "best_by_crop_is_winner_or_tied": best["trial"] in near}
+
+
+def _fail(folder, report, log):
+    path = os.path.join(folder, FAILED)
+    _write_part(path, (json.dumps(report, sort_keys=True, indent=1,
+                                  ensure_ascii=True, allow_nan=False)
+                       + "\n").encode("ascii"))
+    if log:
+        for k, v in report["checks"].items():
+            log(f"{k}: {'pass' if v['passed'] else 'FAIL'} "
+                f"{'; '.join(v['problems'][:3])}")
+    return {"passed": False, "path": path, "report": report}
+
+
+def close_search(spec, backbone, folder, provenance, rescore, predict,
+                 log=None):
+    """The search manifest (decision 12b; points 2, 3 and 5): run once a
+    backbone's 500 asks are recorded, and resumed by the same call.
+
+    M1-M4 and the index part of M6 first; only if they pass, the reruns
+    (rerun_set, by rescore(cfg), trial_rescorer; reruns already made are
+    kept), M5, the winner's record (predict(cfg), trial_predictor) and M6.
+    If every check passes, search_manifest.json is written via .part and
+    closes the folder; otherwise search_manifest.failed.json, and the
+    backbone is refused from then on (a check that fails is examined, never
+    run again until it passes). Refused: a text backbone; a complete
+    backbone; one with a failed manifest; an Optuna version other than the
+    spec's (M3 replays with it). .part files are discarded first.
+    -> {"passed", "path", "report"}"""
+    import optuna
+    refuse_text_backbone(spec, backbone)
+    if os.path.exists(os.path.join(folder, MANIFEST)):
+        raise SearchError(f"{folder}: this backbone's search is complete")
+    if os.path.exists(os.path.join(folder, FAILED)):
+        raise SearchError(f"{folder}: its manifest failed; examine {FAILED}")
+    if optuna.__version__ != spec.search["optuna"]:
+        raise SearchError(f"Optuna {optuna.__version__}, not the spec's "
+                          f"{spec.search['optuna']} (decision 13)")
+    try:
+        asks = sum(r["step"] == "search" for r in read_records(folder))
+    except (SearchError, KeyError, ValueError):
+        asks = None                     # unreadable records: M1 reports it
+    if asks is not None and asks < spec.search["trials"]:
+        raise SearchError(f"the search is not finished: {asks} of "
+                          f"{spec.search['trials']} asks recorded")
+    start = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    discarded = discard_parts(folder)
+    checks = {m: {"passed": None, "problems": []} for m in
+              ("M1", "M2", "M3", "M4", "M5", "M6")}
+    report = {"backbone": backbone, "job": spec.job, "checks": checks,
+              "provenance": dict(provenance, start=start),
+              "discarded": discarded}
+
+    def put(m, problems):
+        checks[m] = {"passed": not problems, "problems": problems}
+        return not problems
+    try:
+        records = read_records(folder)
+        reruns = read_reruns(folder)
+    except (SearchError, KeyError, ValueError) as e:
+        put("M1", [f"records unreadable: {e}"])
+        return _fail(folder, report, log)
+    ok = put("M1", m1_problems(records, reruns, spec, provenance))
+    ok &= put("M2", m2_problems(records, spec, backbone))
+    if checks["M2"]["passed"]:
+        s2 = step2_result(records, spec, backbone)
+        space = search_space(spec, backbone, s2["choice"])
+        ok &= put("M3", m3_problems(records, spec, backbone, space))
+    ok &= put("M4", m4_problems(records))
+    if index_problems(folder, records):
+        ok = put("M6", index_problems(folder, records))
+    if not ok:
+        return _fail(folder, report, log)
+    win, ties = winner_and_ties(folder, spec.job,
+                                spec.raw["ties"]["threshold_se"], spec.n_draws)
+    no_tree = spec.space["tree_route"]["not_for_rules"]
+    chosen, covered, never = rerun_set(records, win["trial"], space, no_tree)
+    by = {r["trial"]: r for r in records}
+    for t in chosen:
+        rr, reused = rerun_trial(by[t], folder, provenance, rescore)
+        if log:
+            log(f"rerun of trial {t}: {'kept' if reused else 'made'}")
+    reruns = read_reruns(folder)
+    ok = put("M1", m1_problems(records, reruns, spec, provenance))
+    ok &= put("M5", m5_problems(records, reruns, chosen))
+    report["reruns"] = {"trials": chosen, "values_covered": covered,
+                        "values_never_scored": [list(v) for v in never],
+                        "other_reruns": [r["rerun_of"] for r in reruns
+                                         if r["rerun_of"] not in chosen]}
+    if not ok:
+        return _fail(folder, report, log)
+    rank, (cols, rows) = predict(win["config"])
+    wsha = write_winner(folder, spec, win, ties, rank, cols, rows,
+                        provenance)
+    if not put("M6", m6_problems(folder, records, spec, win, ties, wsha)):
+        return _fail(folder, report, log)
+    s = win["scores"]
+    report.update({
+        "spec_version": spec.raw["version"],
+        "counts": _counts(records, spec, s2),
+        "step2": s2,
+        "winner": {"trial": win["trial"], "step": win["step"],
+                   "config": win["config"], "config_id": win["config_id"],
+                   **{k: s[k] for k in ("mean_balanced", "sd_balanced",
+                                        "mean_crop", "sd_crop")}},
+        "ties": [{"trial": t["trial"], "config_id": t["config_id"],
+                  "mean_balanced": t["scores"]["mean_balanced"],
+                  "sd_balanced": t["scores"]["sd_balanced"]} for t in ties],
+        "sensitivity": _sensitivity(records, win, ties),
+        "timing": _timing(records),
+        "winner_record_sha256": wsha})
+    report["provenance"]["end"] = time.strftime("%Y-%m-%dT%H:%M:%SZ",
+                                                time.gmtime())
+    path = os.path.join(folder, MANIFEST)
+    _write_part(path, (json.dumps(report, sort_keys=True, indent=1,
+                                  ensure_ascii=True, allow_nan=False)
+                       + "\n").encode("ascii"))
+    if log:
+        log(f"all checks pass: {path}")
+    return {"passed": True, "path": path, "report": report}

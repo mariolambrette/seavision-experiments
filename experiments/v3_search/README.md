@@ -12,7 +12,7 @@ full there.
 |---|---|
 | `spec.yaml` | **What** is searched and how it is scored. Committed before the code that reads it (WP25a's values before WP25a's code; WP25b's, in fields of their own, before WP25b's). Editable until WP26's first trial (the text manifest is pinned once extracted); frozen from then: a change is a new version (`v3.1`) in its own output folder (decision 7a). |
 | `run.yaml` | Where from and where to. The only file with machine paths; it never changes what is produced. |
-| `run.py` | Thin entry script: scores the step-1 configuration of a backbone (`--step1 --backbone <name>`) or one configuration file (`--config cfg.json`), on either route, records it as the backbone's next trial and rewrites `trials_index.csv`; or runs the TPE search (`--search --backbone <name>`, WP25b code part 3), which resumes from its records when the same command is run again. The work is in `evaluate/search.py`; a tree-route configuration reads WP16's tree through `evaluate.taxonomy.load()` (`search.job_route`). `--search` refuses until step 2 exists (code part 4), because the search is asked over step 2's readouts. |
+| `run.py` | Thin entry script, one backbone per command, scoring only the procedure's own steps (WP25b code part 4: `--config` removed, so no configuration chosen by hand can enter a backbone's ties): `--step1` the default configuration; `--step2` (after step 1) every readout under the four processing options; `--search` the TPE search over step 2's three readouts to the 500th ask, then the reruns, the winner's record and the search manifest; `--rerun <trial>` one recorded trial rescored into `reruns/` and compared exactly. Each records its trials and rewrites `trials_index.csv`; killed at any point, the same command resumes. The work is in `evaluate/search.py`; a tree-route configuration reads WP16's tree through `evaluate.taxonomy.load()` (`search.job_route`). The four text backbones are refused until the text part exists. |
 | `README.md` | This file. |
 
 Nothing in `spec.yaml` is `PENDING` any more. `inputs.text_manifest_sha256`
@@ -70,7 +70,7 @@ and `determinism` are unchanged since WP25a, as the code requires.
 | `seeds` | 12345; MLP seed sha256('{seed}\|mlp\|{job}\|{draw}\|{k}'); TPE 12345 | Decision 4d: sha256 as the split and draws; the same MLP seed for every configuration at a draw and k keeps comparisons paired. |
 | `determinism` | deterministic algorithms, no TF32, float32 classifiers, float64 statistics; reruns exact | Decision 4d: a trial rerun on the same workstation must match exactly (as WP24's re-embedding check did). |
 | `record` | one JSON per trial; config id = sha256 of its canonical JSON; index, manifest and winner computed from the JSON files | Decisions 5 and 7c. |
-| `record.manifest_checks`, `rerun_check`, `repeat_record` | M1–M6; the winner plus trials until every value of every setting has been rerun; a repeat records the trial it repeats | Decision 12b: the manifest is written only if every check passes (records valid, numbering, every suggestion replayed, repeats, exact reruns, index recomputed); reruns cover every code path with no number to choose. |
+| `record.manifest_checks`, `rerun_check`, `repeat_record` | M1–M6; the winner, then the scored trials in trial order, each rerun only if it brings a value not yet covered, until every value the scored trials hold is covered; a repeat records the trial it repeats | Decision 12b: the manifest is written only if every check passes (M1 records valid, one commit, clean tree, one set of versions; M2 numbering, step 2 complete, exactly 500 asks; M3 every suggestion replayed; M4 repeats; M5 reruns exact in both areas, every draw; M6 index, winner and ties recomputed, `winner/` as written); reruns cover every code path with no number to choose. Read exactly on 9 December 2026 (code part 4): a trial adding no value is skipped (a median of about 18 reruns per backbone, against about 100 rerunning every trial passed), and values the search never scored are listed in the manifest rather than failing it. |
 | `record.rank_recall` | genus, family and order recall by summed probability, and by the predicted species' ancestors | Decision 9d: the summed reading on both routes answers whether the tree route reaches a more accurate genus (WP28's route swap is the named test); the ancestors' reading, calibration-free, in the supplement (Bertinetto *et al.*, 2020). |
 | `record.rank_recall_averaged` | over_species | Decided 8 December (WP25b code part 2): each query right or wrong at the rank, balanced by deployment within its species, then the mean over species, as the score; per crop stored too. Under this weighting the summed reading is the call that maximises expected recall at the rank (each taxon weighs as much as its species); averaged over taxa, it would lean against taxa with few species. As per-level results on iNat21 (Valmadre, 2022), whose validation set holds 10 images per species. |
 
@@ -99,9 +99,11 @@ not recomputed. A missing, extra or out-of-range field is refused.
 (`evaluate.search.canonical`: keys sorted, no spaces, ASCII).
 
 **Refused for now:** zero-shot and the blend, until the text extraction
-exists and `text_manifest_sha256` is set (7 December 2026). The tree route
-runs from WP25b's code part 2 (8 December 2026). `run.py --search` refuses
-until step 2 chooses the readouts (code part 4).
+exists and `text_manifest_sha256` is set (7 December 2026); and every step for
+the four text backbones (CLIP LAION-2B, BioCLIP 2, BioCLIP 2.5 Huge, SigLIP 2),
+until the text part adds zero-shot to their space and the blend after it
+(9 December 2026, code part 4: a backbone's folder must hold one commit, M1).
+The tree route runs from WP25b's code part 2 (8 December 2026).
 
 ## Output (`run.yaml` `out`)
 
@@ -112,9 +114,19 @@ results/v3_search/<backbone>/
                                     and the readouts it was asked over; a repeat (decision 11b) holds
                                     `repeat_of`, the earlier trial it repeats, and no numbers
   trials_index.csv                  computed from the JSON files; a repeat's row gives `repeat_of`, numbers empty
-  search_manifest.json              commit, spec and input hashes, versions, GPU, counts, step 2, winner, ties,
-                                    sensitivity items, timings against the budget; written only if M1-M6 pass
-  winner/                           the winner's full record (decision 5; rank recall both ways, 9d)
+  reruns/<trial>_<config id>.json   M5's reruns (and --rerun's), named by the trial rerun: its configuration and
+                                    its numbers rescored from scratch; never read with trials/, so never in the
+                                    ties, the index, the repeats or Optuna's history
+  winner/winner.json                the winner, its ties, genus, family and order recall both ways (9d), how its
+                                    probabilities were made, the predictions file's sha256
+  winner/predictions.csv.gz         one row per draw, k and query: true species, deployment, top-5 species and
+                                    their probabilities (decision 10), the summed-reading taxon at each rank
+                                    (gzip with no name and time 0: the same rows give the same bytes)
+  search_manifest.json              provenance, counts, step 2, winner, ties, sensitivity items, timings against
+                                    the budget, the reruns and the values never scored, winner.json's sha256, the
+                                    checks; written only if M1-M6 pass, and then the folder is closed
+  search_manifest.failed.json       instead, if a check fails: every check's problems; the backbone is refused
+                                    from then on (a failed check is examined, never run again until it passes)
 ```
 
 ## Before WP26 (decision 7a)

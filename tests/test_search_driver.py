@@ -38,9 +38,10 @@ every answer worked out by hand or by a second, independent implementation.
                  hand: each configuration counted once
   9  wiring      the real scorer (run_trial) on the direct and the tree
                  route; a step-2 record scored for real reused at ask 0;
-                 run.py --search refused until step 2 exists (code part 4),
-                 and, with step 2 stood in, resuming a search to its 500th
-                 ask through run_trial with run.py's provenance
+                 run.py --search refused until step 2 is complete, and,
+                 with step 2 stood in, resuming a search to its 500th ask
+                 through run_trial with run.py's provenance, then handing
+                 over to the manifest (code part 4)
 
 The stand-in scorer (groups 5-8) writes records with made-up areas through
 the record path: real trials on the world take seconds to minutes each, so
@@ -990,12 +991,13 @@ def test_wiring(spec, space, run, root, tmp, A):
     real_gs = R.git_state
     R.git_state = lambda r: {"commit": "abc123", "dirty": False,
                              "status": [], "diff": None}
-    real = (S.step2_choice, S.score_trial, S.Vectors)
+    real = (S.step2_choice, S.score_trial, S.Vectors, S.close_search)
     try:
-        check("run.py --search refused until step 2 exists (code part 4), "
-              "nothing written", raises(
+        check("run.py --search refused until step 2 is complete, nothing "
+              "written", raises(
                   lambda: R.main(["--run", rp, "--search", "--backbone",
-                                  "fake"]), SystemExit, "step 2 (code part 4)")
+                                  "fake"]), SystemExit,
+                  "step 2 is not complete")
               and not os.listdir(os.path.join(out, "fake")))
         check("run.py --search refused without --backbone", raises(
             lambda: R.main(["--run", rp, "--search"]), SystemExit,
@@ -1023,9 +1025,17 @@ def test_wiring(spec, space, run, root, tmp, A):
 
             def __call__(self, cfg, job_):
                 return "no vectors"
-        S.step2_choice = lambda folder, spec_: list(READOUTS)
+        closed = []
+
+        def spy_close(spec_, backbone, folder, prov, rescore, predict,
+                      log=None):
+            closed.append((backbone, folder, len(S.read_records(folder)),
+                           callable(rescore), callable(predict)))
+            return {"passed": True, "path": "spy"}
+        S.step2_choice = lambda folder, spec_, backbone: list(READOUTS)
         S.score_trial = fake_score
         S.Vectors = NoVectors
+        S.close_search = spy_close
         buf = io.StringIO()
         with redirect_stdout(buf):
             R.main(["--run", rp, "--search", "--backbone", "fake"])
@@ -1039,6 +1049,13 @@ def test_wiring(spec, space, run, root, tmp, A):
               == [(r["search"], r["config"], r.get("repeat_of")) for r in a]
               and "420 asks this run" in buf.getvalue()
               and "all 500 asks recorded" in buf.getvalue())
+        check("... then the manifest, once, after the 500th ask (code part "
+              "4)", closed == [("fake", os.path.join(out, "fake"), 504, True,
+                                True)] and "search complete" in buf.getvalue())
+        S.close_search = lambda *a, **k: {"passed": False, "path": "spy.json"}
+        check("... a failed manifest stops run.py, naming its report", raises(
+            lambda: R.main(["--run", rp, "--search", "--backbone", "fake"]),
+            SystemExit, "MANIFEST CHECKS FAILED: see spy.json"))
         new = [r for r in b[80:] if "repeat_of" not in r]
         tree = [g for g in got if g[0] == "tree"]
         check("... scored through run_trial with run.py's provenance "
@@ -1056,7 +1073,7 @@ def test_wiring(spec, space, run, root, tmp, A):
               f"{len(new)} scored, {len(tree)} on the tree route")
     finally:
         R.git_state = real_gs
-        S.step2_choice, S.score_trial, S.Vectors = real
+        S.step2_choice, S.score_trial, S.Vectors, S.close_search = real
 
 
 def main():

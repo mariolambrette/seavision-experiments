@@ -42,14 +42,12 @@ from __future__ import annotations
 
 import copy
 import hashlib
-import io
 import json
 import math
 import os
 import shutil
 import sys
 import tempfile
-from contextlib import redirect_stdout
 from fractions import Fraction
 
 import numpy as np
@@ -900,31 +898,9 @@ def test_world_record(spec, run, job, rt, root, tmp):
           and reused2 and again["trial"] == rec["trial"] == 0
           and rec["config"]["rule"] == {"name": "prototype", "T": 0.007}
           and rec["config_id"] == S.config_id(cfg))
-    sys.path.insert(0, os.path.join(ROOT, "experiments", "v3_search"))
-    import importlib
-    R = importlib.import_module("run")
-    run2 = dict(run, out=os.path.join(tmp, "entry_tree"))
-    rp = os.path.join(tmp, "run_tree.yaml")
-    with open(rp, "w", encoding="utf-8") as fh:
-        yaml.safe_dump(run2, fh)
-    cp = os.path.join(tmp, "tree_cfg.json")
-    with open(cp, "w") as fh:
-        json.dump(cfg_of(rule={"name": "prototype", "T": 0.7},
-                         route="tree"), fh)
-    real_gs = R.git_state
-    R.git_state = lambda r: {"commit": "abc", "dirty": False, "status": [],
-                             "diff": None}
-    try:
-        out = io.StringIO()
-        with redirect_stdout(out):
-            R.main(["--run", rp, "--config", cp])
-        recs = S.read_records(os.path.join(run2["out"], "fake"))
-        check("run.py scores a tree-route configuration (the tree read and "
-              "pinned)", len(recs) == 1 and recs[0]["config"]["route"]
-              == "tree" and "tree_manifest_sha256" in recs[0][
-                  "provenance"]["inputs_sha256"])
-    finally:
-        R.git_state = real_gs
+    # code part 4: run.py's --config is removed; run.py gives tree-route
+    # configurations the job's route through --search (the driver's tests,
+    # group 9), and --rerun (the manifest's tests)
 
 
 # ------------------------------------------------------------------- 9 GPU
