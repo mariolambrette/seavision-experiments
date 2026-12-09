@@ -205,6 +205,8 @@ procedure:
     encoding: conditional_categorical          # 11a: each setting asked only where it applies, from the lists above
     ask_order: [readout, geometry, enhancement, tta, rule, rule_settings, route, prototype_T, centring, scaling]
     objective: maximise_mean_balanced_area
+    # trial_seed's {trial} is the search's ask number, 0-499: Optuna's trial
+    # number in the rebuilt study, not the record's (agreed 8 December, code part 3)
     trial_seed: "first 4 bytes, big-endian, of sha256('{seed}|tpe|{backbone}|{trial}')"   # 11c: a new sampler before each trial
     history: search_trials_only                # 11b: steps 1-2 are not in Optuna's history
     storage: none                              # 11c: the study rebuilt from the trial records at every start

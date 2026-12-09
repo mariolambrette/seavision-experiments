@@ -12,7 +12,7 @@ full there.
 |---|---|
 | `spec.yaml` | **What** is searched and how it is scored. Committed before the code that reads it (WP25a's values before WP25a's code; WP25b's, in fields of their own, before WP25b's). Editable until WP26's first trial (the text manifest is pinned once extracted); frozen from then: a change is a new version (`v3.1`) in its own output folder (decision 7a). |
 | `run.yaml` | Where from and where to. The only file with machine paths; it never changes what is produced. |
-| `run.py` | Thin entry script: scores the step-1 configuration of a backbone (`--step1 --backbone <name>`) or one configuration file (`--config cfg.json`), on either route, records it as the backbone's next trial and rewrites `trials_index.csv`. The work is in `evaluate/search.py`; a tree-route configuration reads WP16's tree through `evaluate.taxonomy.load()` (`search.job_route`). WP25b adds the Optuna driver. |
+| `run.py` | Thin entry script: scores the step-1 configuration of a backbone (`--step1 --backbone <name>`) or one configuration file (`--config cfg.json`), on either route, records it as the backbone's next trial and rewrites `trials_index.csv`; or runs the TPE search (`--search --backbone <name>`, WP25b code part 3), which resumes from its records when the same command is run again. The work is in `evaluate/search.py`; a tree-route configuration reads WP16's tree through `evaluate.taxonomy.load()` (`search.job_route`). `--search` refuses until step 2 exists (code part 4), because the search is asked over step 2's readouts. |
 | `README.md` | This file. |
 
 Nothing in `spec.yaml` is `PENDING` any more. `inputs.text_manifest_sha256`
@@ -64,7 +64,8 @@ and `determinism` are unchanged since WP25a, as the code requires.
 | `procedure.search` | TPE, 500 trials, first 100 random, seed 12345, sequential | The method's steps 4–6; sequential trials keep the search reproducible (decision 4d). |
 | `procedure.search.duplicates`, `history` | count and reuse; Optuna's history holds search trials only | Decision 11b: exactly 500 asks; a suggestion already scored (in the search, or in step 1 or 2) returns its stored result and counts (Optuna's FAQ). |
 | `procedure.search.optuna`, `tpe_settings`, `encoding`, `ask_order`, `objective` | Optuna 5.1.0; multivariate, grouped TPE, no constant liar; each setting asked only where it applies | Decisions 11a and 13: the multivariate kernel models interactions (Watanabe, 2023), `group` lets it work on a conditional space; Optuna pinned because `group` is experimental. |
-| `procedure.search.trial_seed`, `storage`, `resume` | a new sampler before each trial, seeded from sha256; no Optuna database; resume by the same command | Decision 11c: the study is rebuilt from the trial records at every start, so a killed run, resumed, makes exactly the suggestions of an uninterrupted one; refused on another commit or Optuna version. |
+| `procedure.search.trial_seed`, `storage`, `resume` | a new sampler before each ask, seeded from sha256; `{trial}` is the search's ask number, 0–499; no Optuna database; resume by the same command | Decision 11c: the study is rebuilt from the trial records before every ask, so a killed run, resumed, makes exactly the suggestions of an uninterrupted one; refused on another commit or Optuna version, and `.part` files discarded. The ask number, not the record's trial number (agreed 8 December, code part 3): it is Optuna's own numbering of the history it sees, and does not depend on how many step-1 and step-2 trials came first. |
+| `procedure.search.encoding` (as coded) | parameters `readout`, `geometry`, `enhancement`, `tta`, `rule`, `<rule>_<setting>` (`probe_C`, `mlp_width_fraction`, `mlp_alpha`, `knn_T`, `labelprop_K`), `route`, `prototype_T`, `centring`, `scaling`, each categorical over the spec's list | Decision 11a. Each setting has a name of its own, so one name always has one list of choices. The readouts are step 2's three, in the extraction spec's order; rules in the spec's order (zero-shot added with the text part); geometries in the extraction spec's order, then `average`. |
 | `ties` | balanced areas; tied if mean difference < 2 × SD/√10 (n − 1); identical tied; winner the highest mean, equal means by earliest trial | Decision 6, as agreed with Sareh. Descriptive: the draws share crops, so the SE is optimistic and the tied set a minimum (Dietterich, 1998; Nadeau and Bengio, 2003). |
 | `seeds` | 12345; MLP seed sha256('{seed}\|mlp\|{job}\|{draw}\|{k}'); TPE 12345 | Decision 4d: sha256 as the split and draws; the same MLP seed for every configuration at a draw and k keeps comparisons paired. |
 | `determinism` | deterministic algorithms, no TF32, float32 classifiers, float64 statistics; reruns exact | Decision 4d: a trial rerun on the same workstation must match exactly (as WP24's re-embedding check did). |
@@ -99,15 +100,18 @@ not recomputed. A missing, extra or out-of-range field is refused.
 
 **Refused for now:** zero-shot and the blend, until the text extraction
 exists and `text_manifest_sha256` is set (7 December 2026). The tree route
-runs from WP25b's code part 2 (8 December 2026).
+runs from WP25b's code part 2 (8 December 2026). `run.py --search` refuses
+until step 2 chooses the readouts (code part 4).
 
 ## Output (`run.yaml` `out`)
 
 ```
 results/v3_search/<backbone>/
   trials/<trial>_<config id>.json   one per trial, trial number in 5 digits (written as .part, then renamed);
-                                    a repeat (decision 11b) records only the trial it repeats
-  trials_index.csv                  computed from the JSON files
+                                    a search trial also holds `search`: its ask number, seed, Optuna parameters
+                                    and the readouts it was asked over; a repeat (decision 11b) holds
+                                    `repeat_of`, the earlier trial it repeats, and no numbers
+  trials_index.csv                  computed from the JSON files; a repeat's row gives `repeat_of`, numbers empty
   search_manifest.json              commit, spec and input hashes, versions, GPU, counts, step 2, winner, ties,
                                     sensitivity items, timings against the budget; written only if M1-M6 pass
   winner/                           the winner's full record (decision 5; rank recall both ways, 9d)

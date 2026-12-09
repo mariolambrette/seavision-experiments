@@ -16,7 +16,15 @@
   record         one JSON file per trial, <backbone>/trials/<trial>_<config
                  id>.json, written as .part then renamed; trials_index.csv;
                  the winner and its ties, computed from the JSON files
-                 (decisions 6, 7c; layout in experiments/v3_search/README.md)
+                 (decisions 6, 7c; layout in experiments/v3_search/README.md);
+                 a repeat's record names the trial it repeats and holds no
+                 numbers (11b)
+  search         (WP25b code part 3) the Optuna driver: the search space
+                 encoded conditionally over the spec's lists (11a); a new
+                 seeded TPE sampler before every ask, on a study rebuilt
+                 from the JSON records (11c); exactly 500 asks, a
+                 configuration already scored returning its stored result
+                 (11b); resume by the same call
 
 Refused for now (project doc, 7 December 2026): configurations that need
 text (zero-shot, the blend) until the text extraction exists and the spec's
@@ -44,6 +52,7 @@ import io
 import json
 import os
 import time
+import warnings
 from collections import defaultdict
 
 import numpy as np
@@ -138,6 +147,25 @@ IMPLEMENTED_PROBABILITIES = {
 IMPLEMENTED_RECORD = {"rank_recall": ["summed_probability",
                                       "predicted_species_ancestors"],
                       "rank_recall_averaged": "over_species"}
+# WP25b, code part 3 (decisions 11a-11c, 13): procedure.search, checked
+# exactly. The seed's {trial} is the search's ask number, 0 .. trials - 1,
+# which is Optuna's trial number in the rebuilt study (agreed with Mario,
+# 8 December 2026). procedure.step2_readouts is checked by part 4; part 3
+# reads only its `keep`.
+IMPLEMENTED_SEARCH = {
+    "sampler": "tpe", "trials": 500, "random_trials": 100, "seed": 12345,
+    "sequential": True, "duplicates": "count_and_reuse", "optuna": "5.1.0",
+    "tpe_settings": {"multivariate": True, "group": True,
+                     "constant_liar": False},
+    "encoding": "conditional_categorical",
+    "ask_order": ["readout", "geometry", "enhancement", "tta", "rule",
+                  "rule_settings", "route", "prototype_T", "centring",
+                  "scaling"],
+    "objective": "maximise_mean_balanced_area",
+    "trial_seed": "first 4 bytes, big-endian, of "
+                  "sha256('{seed}|tpe|{backbone}|{trial}')",
+    "history": "search_trials_only", "storage": "none",
+    "resume": "same_command"}
 T_REPORT = 0.07         # probabilities.prototype_T_reporting (decision 10b)
 LDA_K1_T = 0.07         # tree_route.lda_at_k1 (decisions 9c, 10a)
 SCORE_FIXED = {"area": "trapezoid_on_ln_k",
@@ -162,7 +190,7 @@ PINS = {"embeddings_verify_report_sha256": ("embeddings",
         "records_crops_sha256": ("records", "records_crops.csv.gz"),
         "split_crops_sha256": ("split", "split_crops.csv.gz"),
         "tree_manifest_sha256": ("taxonomy", taxonomy.MANIFEST)}
-INDEX_COLUMNS = ["trial", "step", "config_id", "mean_balanced",
+INDEX_COLUMNS = ["trial", "step", "config_id", "repeat_of", "mean_balanced",
                  "sd_balanced", "mean_crop", "sd_crop"]
 STEPS = ("step1", "step2", "search", "blend", "rerun")
 
@@ -234,6 +262,16 @@ class Spec:
         self.tree_spec = tree
         # order, family, genus, species: fixed by validate_spec
         self.route_ranks = list(tree["tree"]["route_ranks"])
+        # WP25b, code part 3: the Optuna driver.
+        proc = s.get("procedure") or {}
+        if proc.get("search") != IMPLEMENTED_SEARCH:
+            raise SearchError("spec 'procedure.search' is not what this "
+                              "code implements")
+        self.search = proc["search"]
+        self.keep = (proc.get("step2_readouts") or {}).get("keep")
+        if type(self.keep) is not int or self.keep < 1:
+            raise SearchError("spec 'procedure.step2_readouts.keep' must be "
+                              "a whole number of readouts")
 
     def default(self, backbone):
         """The step-1 configuration of a backbone (spec procedure)."""
@@ -634,7 +672,9 @@ def trial_path(folder, trial, cid):
 def read_records(folder):
     """Every trial record of a backbone, in trial order. Each file checked:
     its name is its trial and its id, and its id is its configuration's; a
-    trial number used twice is refused."""
+    trial number used twice is refused. A repeat (decision 11b) holds no
+    numbers and names an earlier, scored trial of the same configuration on
+    the same job; every other record holds its numbers."""
     out = []
     tdir = os.path.join(folder, "trials")
     if not os.path.isdir(tdir):
@@ -655,6 +695,23 @@ def read_records(folder):
     nums = [r["trial"] for r in out]
     if len(set(nums)) != len(nums):
         raise SearchError(f"{tdir}: a trial number used twice")
+    by_trial = {}                        # names sort in trial order
+    for rec in out:
+        if "repeat_of" in rec:
+            o = by_trial.get(rec["repeat_of"])
+            if o is None or "repeat_of" in o or \
+                    o["config_id"] != rec["config_id"] or \
+                    o["job"] != rec["job"]:
+                raise SearchError(f"trial {rec['trial']}: repeat_of names "
+                                  "no earlier scored trial of its "
+                                  "configuration")
+            if "scores" in rec:
+                raise SearchError(f"trial {rec['trial']}: a repeat holds no "
+                                  "numbers")
+        elif "scores" not in rec:
+            raise SearchError(f"trial {rec['trial']}: no scores, and not a "
+                              "repeat")
+        by_trial[rec["trial"]] = rec
     return out
 
 
@@ -675,11 +732,13 @@ def write_record(folder, rec):
 
 
 def run_trial(cfg, step, spec, job, vectors, folder, provenance,
-              device="cpu", route=None):
+              device="cpu", route=None, search=None):
     """Score one configuration and record it as the backbone's next trial,
     unless it has been scored already: then its record is returned and
     nothing is written. `route`: the job's tree route (job_route), needed
-    for a tree-route configuration. -> (record, reused)."""
+    for a tree-route configuration. `search`: the driver's fields for a
+    search trial (its ask, seed, Optuna parameters and readouts), kept in
+    the record. -> (record, reused)."""
     check_config(cfg, spec)
     if step not in STEPS:
         raise SearchError(f"step {step!r}")
@@ -707,19 +766,27 @@ def run_trial(cfg, step, spec, job, vectors, folder, provenance,
                        "end": time.strftime("%Y-%m-%dT%H:%M:%SZ",
                                             time.gmtime())},
            "provenance": provenance}
+    if search is not None:
+        rec["search"] = search
     write_record(folder, rec)
     return rec, False
 
 
 def write_index(folder):
-    """trials_index.csv from the JSON files (.part, then renamed)."""
+    """trials_index.csv from the JSON files (.part, then renamed): one row
+    per trial; a repeat's row names the trial it repeats and leaves the
+    numbers empty, so no configuration's numbers appear twice."""
     recs = read_records(folder)
     buf = io.StringIO()
     w = csv.writer(buf, lineterminator="\n")
     w.writerow(INDEX_COLUMNS)
     for r in recs:
+        if "repeat_of" in r:
+            w.writerow([r["trial"], r["step"], r["config_id"],
+                        r["repeat_of"], "", "", "", ""])
+            continue
         s = r["scores"]
-        w.writerow([r["trial"], r["step"], r["config_id"],
+        w.writerow([r["trial"], r["step"], r["config_id"], "",
                     repr(s["mean_balanced"]), repr(s["sd_balanced"]),
                     repr(s["mean_crop"]), repr(s["sd_crop"])])
     path = os.path.join(folder, "trials_index.csv")
@@ -731,11 +798,333 @@ def write_index(folder):
 
 def winner_and_ties(folder, job, threshold_se=2.0, n_draws=10):
     """Decision 6 over the backbone's trials on `job`, from the JSON files:
-    -> (winner record, records tied with it)."""
-    recs = [r for r in read_records(folder) if r["job"] == job]
+    -> (winner record, records tied with it). Repeats (11b) hold no numbers
+    and are left out, so each configuration counts once."""
+    recs = [r for r in read_records(folder)
+            if r["job"] == job and "repeat_of" not in r]
     by_trial = {r["trial"]: r for r in recs}
     win, tied = metrics.select(
         [{"id": r["config_id"], "order": r["trial"],
           "areas": r["scores"]["areas_balanced"]} for r in recs],
         n_draws, threshold_se)
     return by_trial[win["order"]], [by_trial[t["order"]] for t in tied]
+
+
+# ======================================================== the Optuna driver
+# WP25b code part 3; project doc "WP25 config decisions", decisions 11a-11c
+# and 13, and two points agreed with Mario on 8 December 2026: the readouts
+# are an argument (step 2's choice; code part 4 supplies it), stored in every
+# search record and checked on resume; the seed's {trial} is the search's ask
+# number (0 .. 499), Optuna's trial number in the rebuilt study.
+#
+# One code path for a fresh, a resumed and an uninterrupted search: before
+# every ask the study is rebuilt from the JSON records (search trials only,
+# repeats included, steps 1-2 not) and given a new TPE sampler seeded for
+# that ask, so ask n depends only on the records before it and on n.
+
+SEARCH_FIELDS = ("ask", "params", "readouts", "seed")
+FIRST_PARAMS = ("readout", "geometry", "enhancement", "tta", "rule")
+LAST_PARAMS = ("centring", "scaling")
+
+
+def search_space(spec, backbone, readouts):
+    """One backbone's search space (decision 11a): each parameter's choices,
+    in the order Optuna is given them. readout: the given readouts (step
+    2's choice) in the extraction spec's order, so the space depends only on
+    which were kept; geometry: the extraction spec's, then `average` where
+    its four geometries exist; rule: the spec's rules this code runs, in the
+    spec's order (zero-shot waits for the text part); <rule>_<setting>: the
+    spec's list; route, prototype_T, enhancement, tta, centring, scaling:
+    the spec's lists. -> {parameter: [choices]}"""
+    bb = spec.backbones.get(backbone)
+    if bb is None:
+        raise SearchError(f"backbone {backbone!r}")
+    if not isinstance(readouts, (list, tuple)) or \
+            len(set(readouts)) != len(readouts) or \
+            len(readouts) != spec.keep:
+        raise SearchError(f"the search needs step 2's {spec.keep} distinct "
+                          f"readouts, not {readouts!r}")
+    if not set(readouts) <= set(bb["arrays"]):
+        raise SearchError(f"readouts {sorted(set(readouts) - set(bb['arrays']))}"
+                          f" not stored for {backbone}")
+    geos = list(bb["geometries"])
+    if set(spec.space["geometry_average"]) <= set(geos):
+        geos.append("average")
+    space = {"readout": [a for a in bb["arrays"] if a in readouts],
+             "geometry": geos,
+             "enhancement": list(spec.space["enhancement"]),
+             "tta": list(spec.space["tta"]),
+             "rule": [r for r in spec.rules if r in RULE_SETTINGS]}
+    for (rule, key), (sec, lst) in SPEC_LISTS.items():
+        space[f"{rule}_{key}"] = list(spec.rules[sec][lst])
+    space["route"] = list(spec.space["routes"])
+    space["prototype_T"] = list(spec.space["prototype_T"])
+    for p in LAST_PARAMS:
+        space[p] = list(spec.raw["processing"][p]["options"])
+    return space
+
+
+def _walk(get, no_tree):
+    """The encoding (decision 11a; spec ask_order): get(name) for each
+    parameter that applies, in ask order -> {parameter: value}. A rule's
+    settings only for that rule; the route not for rules without a tree
+    route (9c); prototype's T only on the tree route (10a)."""
+    p = {}
+    for name in FIRST_PARAMS:
+        p[name] = get(name)
+    rule = p["rule"]
+    for key in RULE_SETTINGS[rule]:
+        p[f"{rule}_{key}"] = get(f"{rule}_{key}")
+    if rule not in no_tree:
+        p["route"] = get("route")
+    if rule == "prototype" and p.get("route") == "tree":
+        p["prototype_T"] = get("prototype_T")
+    for name in LAST_PARAMS:
+        p[name] = get(name)
+    return p
+
+
+def decode(params, backbone):
+    """Optuna's parameters -> the configuration (decision 7b)."""
+    name = params["rule"]
+    rule = {"name": name}
+    for key in RULE_SETTINGS[name]:
+        rule[key] = params[f"{name}_{key}"]
+    if "prototype_T" in params:
+        rule["T"] = params["prototype_T"]
+    return {"backbone": backbone, "readout": params["readout"],
+            "geometry": params["geometry"],
+            "enhancement": params["enhancement"], "tta": params["tta"],
+            "centring": params["centring"], "scaling": params["scaling"],
+            "rule": rule, "route": params.get("route", "direct")}
+
+
+def encode(cfg, space, no_tree):
+    """A configuration -> Optuna's parameters, in ask order. Refused: a
+    value not among its parameter's choices, or a field the encoding does
+    not ask (so decode(encode(cfg)) is cfg)."""
+    rule = cfg["rule"]
+
+    def get(name):
+        try:
+            if name == "rule":
+                v = rule["name"]
+            elif name.startswith(rule["name"] + "_"):
+                v = rule[name[len(rule["name"]) + 1:]]
+            else:
+                v = cfg[name]
+        except KeyError as e:
+            raise SearchError(f"configuration lacks {e}") from e
+        if v not in space[name]:
+            raise SearchError(f"{name} = {v!r} not in the search space")
+        return v
+    params = _walk(get, no_tree)
+    if decode(params, cfg["backbone"]) != cfg:
+        raise SearchError("the configuration holds a field the search "
+                          "does not ask")
+    return params
+
+
+def tpe_seed(seed, backbone, ask):
+    """Decision 11c: the first 4 bytes, big-endian, of
+    sha256('{seed}|tpe|{backbone}|{ask}'), ask the search's ask number."""
+    h = hashlib.sha256(f"{seed}|tpe|{backbone}|{ask}".encode("utf-8"))
+    return int.from_bytes(h.digest()[:4], "big")
+
+
+def tpe_sampler(spec, backbone, ask):
+    """A new TPESampler for one ask (decisions 11a, 11c): the spec's
+    settings, all else Optuna's defaults, seeded for that ask."""
+    import optuna
+    s = spec.search
+    with warnings.catch_warnings():      # `group` is experimental: pinned, 13
+        warnings.simplefilter("ignore", optuna.exceptions.ExperimentalWarning)
+        return optuna.samplers.TPESampler(
+            n_startup_trials=s["random_trials"],
+            seed=tpe_seed(s["seed"], backbone, ask), **s["tpe_settings"])
+
+
+def rebuild_study(history, space):
+    """An in-memory study holding the search's history (decision 11c; no
+    storage): each (parameters, value) added as a finished trial, in ask
+    order, its parameters' distributions over the space's choices."""
+    import optuna
+    from optuna.distributions import CategoricalDistribution
+    optuna.logging.set_verbosity(optuna.logging.WARNING)
+    study = optuna.create_study(direction="maximize")
+    for params, value in history:
+        study.add_trial(optuna.trial.create_trial(
+            params=params,
+            distributions={k: CategoricalDistribution(space[k])
+                           for k in params},
+            value=value))
+    return study
+
+
+def ask_params(study, space, no_tree):
+    """One ask: the study's sampler suggests each parameter that applies,
+    in ask order (11a). -> {parameter: value}"""
+    trial = study.ask()
+    return _walk(lambda name: trial.suggest_categorical(name, space[name]),
+                 no_tree)
+
+
+def search_history(records, spec, backbone, space):
+    """The search's history from the backbone's records (decisions 11b,
+    11c): its search trials in trial order, each checked: made by the
+    driver, on the spec's job and this backbone, asks numbered 0, 1, ...,
+    asked over these readouts, its seed and parameters those its ask and
+    configuration give. A repeat's value is its original's.
+    -> [(record, parameters, value)]"""
+    no_tree = spec.space["tree_route"]["not_for_rules"]
+    by_trial = {r["trial"]: r for r in records}
+    out = []
+    for rec in records:
+        if rec["step"] != "search":
+            continue
+        s = rec.get("search")
+        if not isinstance(s, dict) or set(s) != set(SEARCH_FIELDS):
+            raise SearchError(f"trial {rec['trial']}: a search trial not "
+                              "made by the driver")
+        if rec["job"] != spec.job or rec["config"]["backbone"] != backbone:
+            raise SearchError(f"trial {rec['trial']}: not this backbone's "
+                              f"search on {spec.job}")
+        n = len(out)
+        if s["ask"] != n:
+            raise SearchError(f"trial {rec['trial']}: ask {s['ask']}, "
+                              f"expected {n} (asks numbered in trial order)")
+        if s["readouts"] != space["readout"]:
+            raise SearchError(f"trial {rec['trial']}: the search was asked "
+                              f"over readouts {s['readouts']}, not "
+                              f"{space['readout']}")
+        if s["seed"] != tpe_seed(spec.search["seed"], backbone, n):
+            raise SearchError(f"trial {rec['trial']}: seed is not ask {n}'s")
+        check_config(rec["config"], spec)
+        params = encode(rec["config"], space, no_tree)
+        if s["params"] != params:
+            raise SearchError(f"trial {rec['trial']}: parameters differ "
+                              "from its configuration")
+        orig = by_trial[rec["repeat_of"]] if "repeat_of" in rec else rec
+        out.append((rec, params, orig["scores"]["mean_balanced"]))
+    if len(out) > spec.search["trials"]:
+        raise SearchError(f"{len(out)} search asks recorded, more than "
+                          f"{spec.search['trials']}")
+    return out
+
+
+def check_resume(records, provenance, optuna_version):
+    """Decision 11c: a search resumes only on the commit and the Optuna
+    version of every record already in the backbone's folder."""
+    if (provenance.get("versions") or {}).get("optuna") != optuna_version:
+        raise SearchError("the provenance does not record this Optuna "
+                          f"version, {optuna_version}")
+    for r in records:
+        p = r.get("provenance") or {}
+        if p.get("commit") != provenance.get("commit"):
+            raise SearchError(f"trial {r['trial']} was made at commit "
+                              f"{p.get('commit')}, not this one "
+                              f"({provenance.get('commit')}): refused")
+        if (p.get("versions") or {}).get("optuna") != optuna_version:
+            raise SearchError(f"trial {r['trial']} was made with Optuna "
+                              f"{(p.get('versions') or {}).get('optuna')},"
+                              f" not {optuna_version}: refused")
+
+
+def discard_parts(folder):
+    """Remove .part files (a trial or index killed while being written; its
+    trial number was never used). -> their names."""
+    out = []
+    for d in (folder, os.path.join(folder, "trials")):
+        if os.path.isdir(d):
+            for name in sorted(os.listdir(d)):
+                if name.endswith(".part"):
+                    os.remove(os.path.join(d, name))
+                    out.append(name)
+    return out
+
+
+def run_search(spec, backbone, readouts, folder, provenance, score,
+               log=None):
+    """The TPE search of one backbone (decisions 11a-11c), up to the spec's
+    500 asks, resuming where its records stop (the same call again).
+
+    Before every ask: the records read and checked, the study rebuilt from
+    the search's history, a new sampler seeded for this ask. A suggestion
+    already scored on the job (in the search, step 1 or step 2) is recorded
+    as a repeat of its earliest trial, with no numbers and nothing
+    recomputed, and counts; any other is scored by score(cfg, fields),
+    which records it (trial_scorer). trials_index.csv is rewritten after
+    every ask.
+
+    Refused: an Optuna version other than the spec's; records made at
+    another commit or with another Optuna version; readouts other than
+    those the search was asked over; a complete backbone. .part files are
+    discarded first. -> this call's {"asks", "scored", "repeats",
+    "discarded"}"""
+    import optuna
+    if optuna.__version__ != spec.search["optuna"]:
+        raise SearchError(f"Optuna {optuna.__version__}, not the spec's "
+                          f"{spec.search['optuna']} (decision 13)")
+    if os.path.exists(os.path.join(folder, "search_manifest.json")):
+        raise SearchError(f"{folder}: this backbone's search is complete")
+    space = search_space(spec, backbone, readouts)
+    no_tree = spec.space["tree_route"]["not_for_rules"]
+    done = {"asks": 0, "scored": 0, "repeats": 0,
+            "discarded": discard_parts(folder)}
+    while True:
+        records = read_records(folder)
+        check_resume(records, provenance, optuna.__version__)
+        hist = search_history(records, spec, backbone, space)
+        n = len(hist)
+        if n == spec.search["trials"]:
+            return done
+        study = rebuild_study([(p, v) for _, p, v in hist], space)
+        study.sampler = tpe_sampler(spec, backbone, n)
+        params = ask_params(study, space, no_tree)
+        # valid by construction: decode is shown to give a valid
+        # configuration for every one in the space, run_trial checks every
+        # configuration it scores, and a repeat's is an earlier record's
+        cfg = decode(params, backbone)
+        cid = config_id(cfg)
+        fields = {"ask": n, "params": params, "readouts": space["readout"],
+                  "seed": tpe_seed(spec.search["seed"], backbone, n)}
+        orig = next((r for r in records if r["config_id"] == cid
+                     and r["job"] == spec.job), None)
+        if orig is not None:
+            rec = {"trial": max(r["trial"] for r in records) + 1,
+                   "step": "search", "job": spec.job, "config": cfg,
+                   "config_id": cid, "repeat_of": orig["trial"],
+                   "search": fields, "provenance": provenance}
+            write_record(folder, rec)
+            done["repeats"] += 1
+            what = f"repeat of trial {orig['trial']}"
+        else:
+            rec = score(cfg, fields)
+            done["scored"] += 1
+            what = f"balanced area {rec['scores']['mean_balanced']:.4f}"
+        done["asks"] += 1
+        write_index(folder)
+        if log:
+            log(f"ask {n}: trial {rec['trial']}, {what}")
+
+
+def trial_scorer(spec, job, vectors, folder, provenance, device="cpu",
+                 route=None):
+    """The driver's scorer: one configuration scored on the search step and
+    recorded with the driver's fields (run_trial). `route`: the job's tree
+    route (job_route), used by tree-route configurations."""
+    def score(cfg, fields):
+        rec, reused = run_trial(cfg, "search", spec, job, vectors, folder,
+                                provenance, device, route, search=fields)
+        if reused:
+            raise SearchError(f"trial {rec['trial']}: already scored, so the "
+                              "driver should have recorded a repeat")
+        return rec
+    return score
+
+
+def step2_choice(folder, spec):
+    """Step 2's readouts (decision 12a), read from its records: code part 4.
+    Until then the search cannot be started from run.py (agreed with Mario,
+    8 December 2026)."""
+    raise SearchError("step 2 (code part 4) must choose the readouts first")
