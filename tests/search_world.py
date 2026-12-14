@@ -14,7 +14,11 @@ will read for real.
                    removes; noise along two directions that whitening
                    removes; the mirror view an independent look; CLAHE extra
                    noise. square_m00 is an exact copy of square_m10, and
-                   distort of letterbox.
+                   distort of letterbox; built with copies=False (WP25b code
+                   part 5, the end-to-end search) both are drawn on their
+                   own instead, with no species signal, so no configuration
+                   ties exactly with the planted one. The default world is
+                   unchanged (its random draws come first).
   tree             (WP25b) a made-up collation shaped like the real one,
                    built into a tree by WP16's own code
                    (evaluate.taxonomy.v3_build, checks T1-T8), read by the
@@ -162,8 +166,9 @@ def _split_files(recs, split, rec_dir, split_dir):
 
 
 def _embeddings(keys, info, emb, n_species, d, rng, sig, off, big, own,
-                view, clahe):
-    """One made-up backbone, `fake`, in WP24's layout (module docstring)."""
+                view, clahe, copies=True):
+    """One made-up backbone, `fake`, in WP24's layout (module docstring).
+    copies=False: square_m00 and distort drawn on their own, no signal."""
     mu = rng.normal(size=(n_species, d))
     mu /= np.linalg.norm(mu, axis=1, keepdims=True)        # species centres
     offs = {s: off * rng.normal(size=d) for s in SURVEYS}
@@ -181,9 +186,9 @@ def _embeddings(keys, info, emb, n_species, d, rng, sig, off, big, own,
         for opt in OPTIONS:
             enh = opt.split("-")[0]
             for a in ARRAYS:
-                if geo == "square_m00":            # an exact copy
+                if copies and geo == "square_m00":   # an exact copy
                     x = arrays[("square_m10", opt, a)]
-                elif geo == "distort":             # an exact copy
+                elif copies and geo == "distort":    # an exact copy
                     x = arrays[("letterbox", opt, a)]
                 else:
                     s = strength[a] if geo == "square_m10" else 0.0
@@ -211,9 +216,10 @@ def _embeddings(keys, info, emb, n_species, d, rng, sig, off, big, own,
 
 
 def build(tmp, n_species=69, d=16, seed=0, sig=1.0, off=1.5, big=3.0,
-          own=0.25, view=0.45, clahe=0.45):
-    """Write the world under tmp (the tree too). -> (run, repo root, fixed
-    species)."""
+          own=0.25, view=0.45, clahe=0.45, copies=True):
+    """Write the world under tmp (the tree too). copies=False: no exact
+    copies among the geometries (module docstring). -> (run, repo root,
+    fixed species)."""
     rng = np.random.default_rng(seed)
     rec_dir = os.path.join(tmp, "records")
     split_dir = os.path.join(tmp, "split")
@@ -223,7 +229,7 @@ def build(tmp, n_species=69, d=16, seed=0, sig=1.0, off=1.5, big=3.0,
     n_fixed = _split_files(recs, split, rec_dir, split_dir)
     emb = os.path.join(tmp, "embeddings", "v3")
     _embeddings([r[0] for r in recs], info, emb, n_species, d, rng, sig, off,
-                big, own, view, clahe)
+                big, own, view, clahe, copies)
     # the draws, by WP23's own code (checks D1-D12, or it stops)
     real = _load(os.path.join(ROOT, "experiments", "v3_draws", "spec.yaml"))
     run_d = {"spec": "experiments/v3_draws/spec.yaml", "records": rec_dir,
