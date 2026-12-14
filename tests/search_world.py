@@ -96,16 +96,18 @@ def _load(path):
         return yaml.safe_load(fh)
 
 
-def _records(n_species):
+def _records(n_species, train_sizes=(20,)):
     """Records and split rows. Every tenth species is big enough for
-    k = 100; deployments of unequal sizes; surveys in turn."""
+    k = 100; deployments of unequal sizes; surveys in turn. train_sizes:
+    each species' training deployments (WP25c's smoke tests give it enough
+    to be usable at k = 50 there)."""
     recs, split, info, video = [], [], {}, 0
     for i in range(n_species):
         sp, genus = str(99_990 + i), f"Gen{i // 3}"   # 5 and 6 digits
         val = ([60, 50, 20, 12] if i % 10 == 0
                else [30 + i % 7, 22 + i % 5, 15, 12])
-        for part, sizes in (("train", [20]), ("validation", val),
-                            ("test", list(val))):
+        for part, sizes in (("train", list(train_sizes)),
+                            ("validation", val), ("test", list(val))):
             for n in sizes:
                 video += 1
                 vid, survey = f"V{video:06d}", SURVEYS[video % 4]
@@ -216,16 +218,17 @@ def _embeddings(keys, info, emb, n_species, d, rng, sig, off, big, own,
 
 
 def build(tmp, n_species=69, d=16, seed=0, sig=1.0, off=1.5, big=3.0,
-          own=0.25, view=0.45, clahe=0.45, copies=True):
+          own=0.25, view=0.45, clahe=0.45, copies=True, train_sizes=(20,)):
     """Write the world under tmp (the tree too). copies=False: no exact
-    copies among the geometries (module docstring). -> (run, repo root,
-    fixed species)."""
+    copies among the geometries (module docstring). train_sizes: each
+    species' training deployments (_records). -> (run, repo root, fixed
+    species)."""
     rng = np.random.default_rng(seed)
     rec_dir = os.path.join(tmp, "records")
     split_dir = os.path.join(tmp, "split")
     os.makedirs(rec_dir)
     os.makedirs(split_dir)
-    recs, split, info = _records(n_species)
+    recs, split, info = _records(n_species, train_sizes)
     n_fixed = _split_files(recs, split, rec_dir, split_dir)
     emb = os.path.join(tmp, "embeddings", "v3")
     _embeddings([r[0] for r in recs], info, emb, n_species, d, rng, sig, off,
