@@ -27,15 +27,23 @@ every answer worked out by hand or by a second, independent implementation.
                scores that differ while the results agree (the rule's, and
                the prototype's alone as k-NN's tie-breaker), non-finite
                vectors and non-finite scores each caught and the next
-               configuration still run; search._scores restored
+               configuration still run; search._scores restored; on a CUDA
+               device, CUDA started once, before the first peak-memory
+               reset (torch.cuda's calls stood in)
   6  main      smoke.py end to end on the world: exit 0, the report's
                fields by hand and nothing else in it or in --out, no score
                anywhere, the results and draws folders untouched; a dirty
                tree, a non-empty --out, a crop outside training, a draws
                spec the code does not implement and a configuration that
                fails each stop it or fail it
-  7  GPU       (skipped without CUDA) group 5's run on cuda:0, its peak
-               memory recorded
+  7  GPU       (skipped without CUDA) smoke.py's main on the world on
+               cuda:0 in a fresh process, where nothing has touched CUDA, as
+               in a real run: exit 0, each configuration ok, its peak memory
+               recorded; and, as a control, the same with CUDA's start stood
+               in by a no-op fails as the first real run did ("Invalid
+               device argument"), so the process reproduces a real run's
+               order. (Run in group 5's process, as first written, the check
+               passed while the real run failed: group 6 had started CUDA.)
 
 Only cheap configurations are scored here (the whole eleven take about ten
 minutes on the world on two CPU cores; they were run once by hand).
@@ -52,6 +60,7 @@ import io
 import json
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 from contextlib import redirect_stdout
@@ -82,6 +91,7 @@ ENTRY_KEYS = {"config", "config_id", "ran", "error", "vectors_finite",
               "seconds", "peak_gpu_bytes", "ok"}
 CLEAN = {"commit": "abc123", "dirty": False, "status": [], "diff": None}
 CONFIGS = M.configs           # kept: group 6 stands a cheap set in for it
+CHILD = "--gpu-child"
 
 
 def check(name, ok, detail=""):
@@ -463,8 +473,9 @@ def cheap(spec, backbone="fake"):
     return [c[0], c[1], c[2], c[9]]
 
 
-def test_scoring(W, device="cpu", label="5 scoring"):
-    print(f"{label}: run_smoke on the world ({device})")
+def test_scoring(W):
+    device = "cpu"
+    print("5 scoring: run_smoke on the world (cpu)")
     run, spec, tmp = W["run"], W["spec"], W["tmp"]
     job, spec_s, run_s = W["job"]
     route = S.job_route(spec_s, run_s, job)
@@ -485,14 +496,36 @@ def test_scoring(W, device="cpu", label="5 scoring"):
           all(set(e) == ENTRY_KEYS and set(e["seconds"]) ==
               {"vectors", "first", "second"} for e in ents)
           and not keys_in(ents) & SCORE_KEYS)
-    gpu = [e["peak_gpu_bytes"] for e in ents]
-    if device == "cpu":
-        check("no GPU memory recorded on the CPU", gpu == [None] * 4)
-    else:
-        check("peak GPU memory recorded for each", all(
-            isinstance(g, int) and g > 0 for g in gpu), str(gpu))
-    if device != "cpu":
-        return
+    check("no GPU memory recorded on the CPU",
+          [e["peak_gpu_bytes"] for e in ents] == [None] * 4)
+    # CUDA started before the first peak-memory reset (WP25c's first run
+    # failed there): torch.cuda's calls stood in, so the order shows here
+    import torch
+    calls, real_cuda = [], {n: getattr(torch.cuda, n) for n in (
+        "init", "empty_cache", "reset_peak_memory_stats",
+        "max_memory_allocated")}
+
+    def reset(d=None):
+        if "init" not in calls:
+            raise RuntimeError("Invalid device argument (stand-in)")
+        calls.append("reset")
+    torch.cuda.init = lambda: calls.append("init")
+    torch.cuda.empty_cache = lambda: calls.append("empty")
+    torch.cuda.reset_peak_memory_stats = reset
+    torch.cuda.max_memory_allocated = lambda d=None: calls.append("max") or 123
+    fixed = {"mean_balanced": 0.5}
+    try:
+        e = quiet(lambda: M.run_smoke(cfgs[:2], spec_s, job, vec, "cuda:0",
+                                      route, scorer=lambda *a: (fixed, {})))
+    finally:
+        for n, f in real_cuda.items():
+            setattr(torch.cuda, n, f)
+    check("on a CUDA device, CUDA started once, before the first peak-memory "
+          "reset (torch.cuda's calls stood in)",
+          calls.count("init") == 1 and calls[0] == "init"
+          and calls.count("reset") == 2
+          and all(x["ok"] and x["peak_gpu_bytes"] == 123 for x in e),
+          f"{calls} {[x['error'] for x in e]}")
     # point a: a text backbone is scored here, refused by run_trial
     raw = yaml.safe_load(open(run["spec"], encoding="utf-8"))
     raw["rules"]["text_backbones"] = ["fake"]
@@ -708,7 +741,68 @@ def test_main(W):
         M.git_state, M.configs, S.score_trial, M.check_training_only = real
 
 
+def gpu_child(rp, out, mode, device="cuda:0"):
+    """Group 7's child process: smoke.py's main on the world, in a process
+    where nothing else has touched CUDA, as in a real run. mode 'noinit'
+    stands torch.cuda.init in by a no-op (the control). Writes
+    <out>.child.json (beside --out, after the run)."""
+    import torch
+    before = torch.cuda.is_initialized()
+    M.git_state = lambda root: dict(CLEAN)
+    M.configs = lambda spec, backbones=None: cheap(spec)
+    if mode == "noinit":
+        torch.cuda.init = lambda: None
+    code = None
+    try:
+        quiet(lambda: M.main(["--out", out, "--run", rp, "--device",
+                              device]))
+    except SystemExit as e:
+        code = e.code
+    with open(out + ".child.json", "w", encoding="utf-8") as fh:
+        json.dump({"initialised_before": before, "code": code}, fh)
+
+
+def test_gpu(W):
+    print("7 GPU: smoke.py on cuda:0 in a fresh process, as a real run")
+    res = {}
+    for mode in ("fixed", "noinit"):
+        out = os.path.join(W["tmp"], f"gpu_{mode}")
+        r = subprocess.run([sys.executable, os.path.abspath(__file__), CHILD,
+                            os.path.join(W["tmp"], "run.yaml"), out, mode],
+                           capture_output=True, text=True, timeout=3600)
+        cj, rj = out + ".child.json", os.path.join(out, "smoke_report.json")
+        res[mode] = (json.load(open(cj, encoding="utf-8"))
+                     if os.path.exists(cj) else {},
+                     json.load(open(rj, encoding="utf-8"))
+                     if os.path.exists(rj) else {},
+                     (r.stderr or "")[-300:])
+    child, rep, err = res["fixed"]
+    ents = rep.get("configurations", [])
+    check("fresh processes: CUDA not started before smoke.py runs",
+          child.get("initialised_before") is False
+          and res["noinit"][0].get("initialised_before") is False, err)
+    check("exit 0; each of the 4 configurations ran, finite, identical "
+          "twice", child.get("code") == 0 and rep.get("passed") is True
+          and len(ents) == 4 and all(e["ok"] for e in ents),
+          err or str([e["error"] for e in ents]))
+    check("peak GPU memory recorded for each", len(ents) == 4 and all(
+        isinstance(e["peak_gpu_bytes"], int) and e["peak_gpu_bytes"] > 0
+        for e in ents), str([e.get("peak_gpu_bytes") for e in ents]))
+    child, rep, err = res["noinit"]
+    ents = rep.get("configurations", [])
+    check("control: CUDA's start stood in by a no-op, every configuration "
+          "fails as the first real run did ('Invalid device argument'), so "
+          "this process reproduces a real run's order",
+          child.get("code") == 1 and rep.get("passed") is False
+          and len(ents) == 4 and all(
+              not e["ran"] and "Invalid device argument" in (e["error"] or "")
+              for e in ents), err or str([e["error"] for e in ents]))
+
+
 def main():
+    if len(sys.argv) > 4 and sys.argv[1] == CHILD:
+        gpu_child(*sys.argv[2:])
+        return
     classify.deterministic()                    # before any CUDA work
     tmp = tempfile.mkdtemp(prefix="search_smoke_")
     try:
@@ -750,7 +844,7 @@ def main():
         guarded("6 main", lambda: test_main(W))
         import torch
         if torch.cuda.is_available():
-            guarded("7 GPU", lambda: test_scoring(W, "cuda:0", "7 GPU"))
+            guarded("7 GPU", lambda: test_gpu(W))
         else:
             print("7 GPU: skipped (no CUDA)")
     finally:

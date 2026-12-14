@@ -222,6 +222,13 @@ def run_smoke(cfgs, spec, job, vectors, device, route, log=print,
     import torch
     scorer = scorer or search.score_trial
     cuda = str(device).startswith("cuda")
+    if cuda:
+        # CUDA starts lazily, on its first use. Nothing before the scoring
+        # uses the GPU (vectors are read and processed on the CPU), so the
+        # first peak-memory reset would come before CUDA has started, which
+        # PyTorch refuses ("Invalid device argument": WP25c's first run,
+        # 14 December). Start it here, once.
+        torch.cuda.init()
     entries = []
     for i, cfg in enumerate(cfgs, 1):
         e = {"config": cfg, "config_id": search.config_id(cfg), "ran": False,
