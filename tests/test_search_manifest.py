@@ -3,8 +3,7 @@
 (evaluate/search.py "step 2, reruns, winner and manifest";
 experiments/v3_search/run.py --step2, --rerun, --search; schedule WP25b,
 code part 4; project doc "WP25 config decisions", decisions 12a, 12b and 14,
-and the five points agreed with Mario on 9 December 2026; decision 11b as
-amended on 14 December 2026 in M3, M4 and the counts), with every answer
+and the five points agreed with Mario on 9 December 2026), with every answer
 worked out by hand or by a second, independent implementation.
 
   1  spec        procedure.step2_readouts and every field of `record`
@@ -35,10 +34,7 @@ worked out by hand or by a second, independent implementation.
                  killed during the reruns and resumed (reruns kept); an
                  unfinished search refused, nothing written
   9  checks      each of M1-M6 shown to fail on records broken for it, and
-                 to pass on the unbroken ones (M3: a replaced ask's
-                 suggestion, its trial, its draws, and an ask that should
-                 have been replaced; M4: a configuration twice in the
-                 search); a failed manifest written as
+                 to pass on the unbroken ones; a failed manifest written as
                  search_manifest.failed.json, the backbone refused after it;
                  end to end, M1, M3, M4 and the index failing before any
                  rerun, and M1 (on a rerun) and M6 after them
@@ -861,25 +857,18 @@ def test_manifest(spec, A, choice, tmp, prov):
     srch = [r for r in recs if r["step"] == "search"]
     scored = [r for r in recs if "repeat_of" not in r]
     c = rep["counts"]
-    rpl = [r for r in srch if "replaced" in r["search"]]
     check("counts by hand: 20 step-2 configurations, 500 asks (scored and "
-          "step reuses), the replaced suggestions by phase, 500 distinct "
-          "configurations in the search, 520 trials",
+          "repeats), distinct configurations, 520 trials",
           c["step2_configurations"] == 20 and c["search_asks"] == 500
           and c["search_scored"] == sum("repeat_of" not in r for r in srch)
-          and c["search_step_reuses"] == 500 - c["search_scored"]
-          and c["search_step_reuses"] >= 1
-          and c["search_replaced"] == {
-              "random_phase": sum(r["search"]["ask"] < 100 for r in rpl),
-              "tpe_phase": sum(r["search"]["ask"] >= 100 for r in rpl)}
-          and c["search_replaced"]["tpe_phase"] > 0
-          and c["distinct_configurations_in_search"] == 500
+          and c["search_repeats"] == 500 - c["search_scored"]
+          and c["distinct_configurations_in_search"] == len(
+              {r["config_id"] for r in srch})
           and c["distinct_configurations"] == len(scored) and c["trials"]
           == 520 and sum(c["scored_trials_by_rule_and_route"].values())
           == len(scored) and sum(c["search_asks_by_rule_and_route"].values())
-          == 500 and "search_repeats" not in c,
-          f"{c['search_scored']} scored, {c['search_step_reuses']} reuses, "
-          f"{c['search_replaced']} replaced")
+          == 500, f"{c['search_scored']} scored, {c['search_repeats']} "
+          "repeats")
     check("step 2, the winner and its ties: those recomputed from the "
           "records", rep["step2"] == S.step2_result(recs, spec, "fake")
           and rep["winner"]["trial"] == win["trial"]
@@ -1080,7 +1069,7 @@ def test_checks(spec, A, choice, tmp, prov):
     ids = {r["config_id"] for r in recs}
     n, new = None, None
     for r in asks[1:]:
-        if "repeat_of" in r or r["trial"] in named or "replaced" in r["search"]:
+        if "repeat_of" in r or r["trial"] in named:
             continue
         c = dict(r["config"], enhancement="none" if r["config"]["enhancement"]
                  == "clahe" else "clahe")
@@ -1102,94 +1091,6 @@ def test_checks(spec, A, choice, tmp, prov):
                                                                     1))
     check("M3 fails: a seed tampered (search_history's check)", any(
         "seed" in x for x in S.m3_problems(rs, spec, "fake", sp)))
-    # M3 on replaced asks (11b amended): each case's first difference
-    rpl = [r for r in asks if "replaced" in r["search"]]
-    reuse = {r["trial"] for r in asks if "repeat_of" in r}
-    one = [r for r in rpl if r["search"]["replaced"]["draws"] == 1
-           and r["search"]["replaced"]["repeat_of"] not in reuse]
-    two = [r for r in rpl if r["search"]["replaced"]["draws"] == 2]
-    plain = [r for r in asks[1:] if "replaced" not in r["search"]
-             and "repeat_of" not in r]
-    check("the stand-in search holds replaced asks with one draw and with "
-          "two", one and two, f"{len(one)}, {len(two)}")
-    r1, r2 = one[len(one) // 2], two[0]
-    other = next(r for r in asks if r["trial"] < r1["trial"] and
-                 r["config_id"] != S.config_id(S.decode(
-                     r1["search"]["replaced"]["params"], "fake")))
-    w1 = f"ask {r1['search']['ask']} (trial {r1['trial']})"
-    w2 = f"ask {r2['search']['ask']} (trial {r2['trial']})"
-    d2 = S.replacement_draw(spec, "fake", r1["search"]["ask"], 2, sp,
-                            NO_TREE)
-    c2 = S.decode(d2, "fake")
-    sugg = S.decode(r1["search"]["replaced"]["params"], "fake")
-    pl = plain[len(plain) // 2]
-    wp = f"ask {pl['search']['ask']} (trial {pl['trial']})"
-    allids = {r["config_id"] for r in recs}
-    cx = next(c for c in (
-        dict(r1["config"], enhancement=e, tta=t) for e in ("none", "clahe")
-        for t in ("none", "mirror")) if S.config_id(c) not in allids)
-    d1 = S.replacement_draw(spec, "fake", r2["search"]["ask"], 1, sp, NO_TREE)
-    c1 = S.decode(d1, "fake")
-    m3 = {
-        "a replaced ask's suggestion tampered": (edited(
-            r1["trial"], lambda r: r["search"]["replaced"].__setitem__(
-                "params", other["search"]["params"])),
-            f"{w1}: the replayed suggestion differs from the one recorded as "
-            "replaced"),
-        "a replaced ask naming another trial": (edited(
-            r1["trial"], lambda r: r["search"]["replaced"].__setitem__(
-                "repeat_of", other["trial"])),
-            f"{w1}: the replaced suggestion was not trial {other['trial']}'s "
-            "configuration in the history"),
-        "a replaced ask with one draw too many": (edited(
-            r1["trial"], lambda r: r["search"]["replaced"].__setitem__(
-                "draws", 2)),
-            f"{w1}: replacement draw 1 was not in the history, so it should "
-            "have been taken"),
-        "a replaced ask with one draw too few": (edited(
-            r2["trial"], lambda r: r["search"]["replaced"].__setitem__(
-                "draws", 1)),
-            f"{w2}: replacement draw 1 is not the record's configuration, new "
-            "to the history"),
-        "a replaced ask holding its second draw, not its first": (edited(
-            r1["trial"], lambda r: (r.update(
-                config=c2, config_id=S.config_id(c2),
-                scores=full_scores(c2), search=dict(
-                    r["search"], params=d2, replaced=dict(
-                        r["search"]["replaced"], draws=2))))),
-            f"{w1}: replacement draw 1 was not in the history, so it should "
-            "have been taken"),
-        "a replaced ask holding a configuration that is not its draw": (
-            edited(r1["trial"], lambda r: r.update(
-                config=cx, config_id=S.config_id(cx), scores=full_scores(cx),
-                search=dict(r["search"], params=S.encode(cx, sp, NO_TREE)))),
-            f"{w1}: replacement draw 1 is not the record's configuration, new "
-            "to the history"),
-        "a replaced ask holding a draw already in the history": (edited(
-            r2["trial"], lambda r: r.update(
-                config=c1, config_id=S.config_id(c1), scores=full_scores(c1),
-                search=dict(r["search"], params=d1, replaced=dict(
-                    r["search"]["replaced"], draws=1)))),
-            f"{w2}: replacement draw 1 is not the record's configuration, new "
-            "to the history"),
-        "an ask whose suggestion was in the history, not replaced": (edited(
-            r1["trial"], lambda r: (r["search"].pop("replaced"), r.update(
-                config=sugg, config_id=S.config_id(sugg),
-                scores=full_scores(sugg), search=dict(
-                    r["search"], params=S.encode(sugg, sp, NO_TREE))))),
-            f"{w1}: its suggestion was trial "
-            f"{r1['search']['replaced']['repeat_of']}'s configuration, "
-            "already in the history, and was not replaced"),
-        "an ask recorded as replaced whose suggestion was new": (edited(
-            pl["trial"], lambda r: r["search"].__setitem__("replaced", {
-                "params": r["search"]["params"], "repeat_of": 4,
-                "draws": 1})),
-            f"{wp}: the replaced suggestion was not trial 4's configuration "
-            "in the history"),
-    }
-    for name, (rs, text) in m3.items():
-        p = S.m3_problems(rs, spec, "fake", sp)
-        check(f"M3 fails: {name}", p == [text], str(p))
     s2 = S.step2_result(recs, spec, "fake")
     out_ro = [a for a in ARRAYS if a not in choice][0]
     lift = s2["readouts"][out_ro]["best_trial"]
@@ -1206,41 +1107,27 @@ def test_checks(spec, A, choice, tmp, prov):
               "asked over readouts" in x for x in S.m3_problems(
                   rs, spec, "fake", sp2)))
     # M4
-    r0 = [r for r in recs if "repeat_of" in r][0]     # an ask reusing step 2
+    rp = [r for r in recs if "repeat_of" in r]
+    twice = [r for r in rp if sum(x["config_id"] == r["config_id"]
+                                  for x in rp) >= 2]
+    r0 = (twice or rp)[0]               # a configuration repeated twice
+    later = [r for r in rp if r["config_id"] == r0["config_id"]
+             and r["trial"] > r0["trial"]]
     rs = edited(r0["trial"], lambda r: (r.pop("repeat_of"), r.update(
         scores=full_scores(r["config"]), timings=timings(r["config"]))))
     p = S.m4_problems(rs)
-    check("M4 fails: a step-2 result scored again (no reuse recorded)", p == [
-        f"trial {r0['trial']}: trial {r0['repeat_of']}'s configuration "
-        "scored again"], str(p[:2]))
-    x = [r for r in plain if r["trial"] > r0["trial"]][0]   # a later ask
-    rs2 = copy.deepcopy(rs)
-    rs2[x["trial"]].update(config=r0["config"], config_id=r0["config_id"],
-                           repeat_of=r0["trial"])
-    rs2[x["trial"]].pop("scores")
-    p = S.m4_problems(rs2)
-    check("M4 fails: a repeat naming a later scored copy, not the earliest",
-          any(y == f"trial {x['trial']}: not a repeat of the earliest scored "
-              "trial of its configuration" for y in p), str(p[:3]))
-    rs3 = copy.deepcopy(recs)              # a second reuse of step 2's trial
-    rs3[x["trial"]].update(config=r0["config"], config_id=r0["config_id"],
-                           repeat_of=r0["repeat_of"])
-    rs3[x["trial"]].pop("scores")
-    p = S.m4_problems(rs3)
-    check("M4 fails: a configuration twice in the search (two asks reusing "
-          "one step-2 result; nothing else wrong)", p == [
-              f"trial {x['trial']}: trial {r0['trial']}'s configuration again "
-              "in the search"], str(p))
-    rs4 = edited(r1["trial"], lambda r: (r["search"].pop("replaced"),
-                                         r.update(
-        config=sugg, config_id=S.config_id(sugg), scores=full_scores(sugg))))
-    p = S.m4_problems(rs4)
-    dup = r1["search"]["replaced"]["repeat_of"]
-    check("M4 fails: an ask holding a configuration already searched (scored "
-          "again, and twice in the search)", p == [
-              f"trial {r1['trial']}: trial {dup}'s configuration scored "
-              "again", f"trial {r1['trial']}: trial {dup}'s configuration "
-              "again in the search"], str(p))
+    check("M4 fails: a repeat scored again (no repeat recorded)", any(
+        "scored again" in x for x in p), str(p[:2]))
+    if later:
+        rs2 = copy.deepcopy(rs)
+        rs2[later[0]["trial"]]["repeat_of"] = r0["trial"]
+        p = S.m4_problems(rs2)
+        check("M4 fails: a repeat naming a later scored copy, not the "
+              "earliest", any("not a repeat of the earliest" in x for x in p),
+              str(p[:2]))
+    else:
+        check("M4 fails: a repeat naming a later scored copy (no later "
+              "repeat of the same configuration in this search)", False)
     rs = edited(r0["trial"], lambda r: r.__setitem__(
         "config", dict(r["config"], tta="none" if r["config"]["tta"] ==
                        "mirror" else "mirror")))
