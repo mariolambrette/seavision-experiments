@@ -199,7 +199,9 @@ procedure:
     random_trials: 100
     seed: 12345
     sequential: true                           # one backbone per process, trials one after another
-    duplicates: count_and_reuse                # 11b: a suggestion already scored (search, step 1 or 2) returns its stored result and counts
+    duplicates: replace_with_random_draw       # 11b amended 14 December 2026: a suggestion already in the search's history is replaced by a random draw (every ask, the random phase included); a step-1 or step-2 match returns its stored result; every ask counts
+    replacement_seed: "first 4 bytes, big-endian, of sha256('{seed}|replace|{backbone}|{ask}|{draw}')"   # a new RandomSampler per draw, draws 1, 2, ...; the first draw not in the search's history is taken
+    replacement_max_draws: 100                 # a guard against a bug: the search stops with an error if every draw for one ask is already in the history
     optuna: 5.1.0                              # decision 13: pinned in env/environment_v3.yml (ee39966)
     tpe_settings: {multivariate: true, group: true, constant_liar: false}   # 11a; everything else Optuna's defaults
     encoding: conditional_categorical          # 11a: each setting asked only where it applies, from the lists above
@@ -249,7 +251,7 @@ record:
   index: trials_index.csv                      # computed from the JSON files
   manifest: search_manifest.json
   manifest_checks: [M1_records, M2_numbering, M3_replay, M4_repeats, M5_reruns, M6_index]   # 12b: written only if all pass
-  repeat_record: repeat_of_earlier_trial       # 11b: no numbers, so the sequence of asks can be rebuilt
+  repeat_record: repeat_of_step1_or_step2_trial   # 11b amended: a search ask reusing a step-1 or step-2 result; no numbers. A replaced ask's record holds search.replaced (the suggestion, the trial it duplicated, the draws taken)
   winner_record: [top5_species_with_probabilities, recall_by_rank]
   rank_recall: [summed_probability, predicted_species_ancestors]   # 9d: on both routes; the first reported, the second in the supplement
   rank_recall_averaged: over_species           # 8 December (code part 2): each query right or wrong at the rank, balanced by deployment within its species, mean over species; per crop stored too

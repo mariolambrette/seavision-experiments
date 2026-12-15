@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """The end-to-end planted search (schedule WP25; project doc "WP25 config
 decisions": decision 14 as amended 9 December 2026, and "WP25b code", part
-5's four points). Not a gate test (it takes hours): run once on the
-workstation from a clean commit, its summary recorded in the WP25 doc, and
-again whenever the driver or the closing code changes.
+5's four points; rerun under decision 11b as amended 14 December 2026, "11b
+amended: the code", point 4). Not a gate test (it takes hours): run once on
+the workstation from a clean commit, its summary recorded in the WP25 doc,
+and again whenever the driver or the closing code changes.
 
     python tests/search_end_to_end.py --out <empty folder outside the repo>
     python tests/search_end_to_end.py --check-only <that folder>
@@ -51,6 +52,12 @@ outputs: the negative controls, which run after the checks):
       (trial numbers, configurations, ids, the search fields, every score
       at full precision, the provenance) must match, which checks that
       scoring reproduces exactly across separate processes.
+
+Also reported, deciding nothing (11b amended, point 4): A's path: the
+first ask whose configuration holds all six planted values, the ask that
+scored the winner, the configurations scored, the step-1 and step-2 reuses
+and the replaced suggestions by phase (with the winner and its ties, as
+before).
 
 Writes <out>/e2e_log.json (the processes, the kill notes, what was seen
 after each kill) and <out>/e2e_report.json; prints a summary; exits 0 only
@@ -484,8 +491,8 @@ def _controls(t, log):
     scored = [n for n in trials if "scores" in _load(
         os.path.join(B, "trials", n)) and _load(
         os.path.join(B, "trials", n))["step"] == "search"]
-    repeat = next(n for n in trials if "repeat_of" in _load(
-        os.path.join(B, "trials", n)))
+    replaced = [n for n in trials if "replaced" in (_load(
+        os.path.join(B, "trials", n)).get("search") or {})]
     rerun = sorted(os.listdir(os.path.join(B, "reruns")))[-1]
 
     def case(name, check, edit, path, expect=True, also=()):
@@ -535,9 +542,16 @@ def _controls(t, log):
          expect=False)
     case("R4: a trial record removed", cmp, os.remove,
          os.path.join(tr, scored[len(scored) // 2]))
-    case("R4: a repeat names another trial", cmp,
-         lambda p: _edit_json(p, lambda r: r.__setitem__(
-             "repeat_of", r["repeat_of"] + 1)), os.path.join(tr, repeat))
+    case("R4: a replaced ask names another trial", cmp,
+         lambda p: _edit_json(p, lambda r: r["search"]["replaced"].
+                              __setitem__("repeat_of", r["search"][
+                                  "replaced"]["repeat_of"] + 1)),
+         os.path.join(tr, replaced[-1]))
+    case("R4: a replaced ask's draws changed", cmp,
+         lambda p: _edit_json(p, lambda r: r["search"]["replaced"].
+                              __setitem__("draws", r["search"]["replaced"]
+                                          ["draws"] + 1)),
+         os.path.join(tr, replaced[0]))
     case("R4: a search record's seed changed", cmp,
          lambda p: _edit_json(p, lambda r: r["search"].__setitem__(
              "seed", r["search"]["seed"] + 1)), os.path.join(tr, scored[1]))
@@ -588,9 +602,10 @@ def _controls(t, log):
                     "found a problem" if compare(empty) else "found none"))
     finally:
         shutil.rmtree(empty, ignore_errors=True)
-    case("R4: the manifest's counts changed", cmp,
-         lambda p: _edit_json(p, lambda m: m["counts"].__setitem__(
-             "search_repeats", m["counts"]["search_repeats"] + 1)),
+    case("R4: the manifest's counts changed (replaced in the TPE phase)",
+         cmp, lambda p: _edit_json(p, lambda m: m["counts"][
+             "search_replaced"].__setitem__("tpe_phase", m["counts"][
+                 "search_replaced"]["tpe_phase"] + 1)),
          os.path.join(B, S.MANIFEST))
     case("R4: the manifest's winner area changed", cmp,
          lambda p: _edit_json(p, lambda m: m["winner"].__setitem__(
@@ -720,8 +735,31 @@ def _controls(t, log):
 
 
 # ================================================================= report
+def path_figures(folder):
+    """A's search path (11b amended, point 4; reported only): the first ask
+    whose configuration holds all six planted values, its trial; the ask
+    that scored the winner; the asks replaced and their draws."""
+    p = planted()
+    allr = S.read_records(folder)
+    recs = [r for r in allr if r["step"] == "search"]
+    hit = next((r for r in recs if all(r["config"][k] == p[k]
+                                       for k in SIX)), None)
+    win = _load(os.path.join(folder, S.MANIFEST))["winner"]["trial"]
+    wrec = next(r for r in allr if r["trial"] == win)
+    rpl = [r for r in recs if "replaced" in r["search"]]
+    return {"first_ask_with_the_six_planted_values":
+                None if hit is None else hit["search"]["ask"],
+            "its_trial": None if hit is None else hit["trial"],
+            "winner_trial": win,
+            "winner_ask": (wrec.get("search") or {}).get("ask"),
+            "replaced_asks": [r["search"]["ask"] for r in rpl],
+            "replacement_draws": [r["search"]["replaced"]["draws"]
+                                  for r in rpl]}
+
+
 def summarise(out, log, req, ctl):
-    lines = ["", "END-TO-END PLANTED SEARCH (WP25b code part 5)"]
+    lines = ["", "END-TO-END PLANTED SEARCH (WP25b code part 5; 11b "
+             "amended)"]
     g = log.get("git", {})
     lines.append(f"repository: {g.get('commit')} "
                  f"({'clean' if g.get('dirty') is False else 'NOT CLEAN'}); "
@@ -742,9 +780,18 @@ def summarise(out, log, req, ctl):
         m = _load(os.path.join(folder_of(out, "A"), S.MANIFEST))
         c, w = m["counts"], m["winner"]
         lines.append(f"search: {c['search_asks']} asks, {c['search_scored']}"
-                     f" scored, {c['search_repeats']} repeats; step 2 kept "
-                     f"{m['step2']['kept']} (tied with the third "
+                     f" scored, {c['search_step_reuses']} reusing step 1 or "
+                     f"2; suggestions replaced: "
+                     f"{c['search_replaced']['random_phase']} in the random "
+                     f"phase, {c['search_replaced']['tpe_phase']} after it; "
+                     f"step 2 kept {m['step2']['kept']} (tied with the third "
                      f"{m['step2']['tied_with_third']})")
+        path = path_figures(folder_of(out, "A"))
+        lines.append(f"path: the six planted values first at ask "
+                     f"{path['first_ask_with_the_six_planted_values']} "
+                     f"(trial {path['its_trial']}); the winner scored at ask "
+                     f"{path['winner_ask']} (trial {path['winner_trial']})")
+        report["path"] = path
         lines.append(f"winner: trial {w['trial']}, "
                      f"{S.canonical(w['config'])}")
         lines.append(f"  balanced area {w['mean_balanced']:.4f} (SD "

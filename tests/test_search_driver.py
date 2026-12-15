@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Checks of the v3 search's Optuna driver (evaluate/search.py "the Optuna
 driver", experiments/v3_search/run.py --search; schedule WP25b, code part
-3; project doc "WP25 config decisions", decisions 11a-11c, 13 and 14), with
-every answer worked out by hand or by a second, independent implementation.
+3; project doc "WP25 config decisions", decisions 11a-11c, 13 and 14, and
+decision 11b as amended on 14 December 2026: a suggestion already in the
+search's history replaced by seeded random draws), with every answer worked
+out by hand or by a second, independent implementation.
 
   1  spec        the real spec loads; every procedure.search field changed,
                  or one added, refused; step 2's keep read
@@ -14,26 +16,34 @@ every answer worked out by hand or by a second, independent implementation.
                  back, each its own id
   3  seeds       the per-ask seed rebuilt by two independent
                  implementations; the random phase depends on the ask's
-                 seed only
+                 seed only; the replacement seeds rebuilt independently;
+                 a replacement draw equal to an independent RandomSampler
+                 walk; the draws counted; the 100-draw stop firing when
+                 every configuration of the space is taken
   4  random      over many seeds each rule gets about a sixth of the random
                  phase and the tree route about half of the asks that have
-                 one; a flat encoding (set aside in 11a) fails the same check
+                 one, and so do the replacement draws; a flat encoding (set
+                 aside in 11a) fails the same check
   5  search      a whole search of 500 asks on the shared world with a
                  stand-in scorer: every configuration valid with each
-                 setting only where it applies; every suggestion equal to an
-                 independent search kept in one live study (its own walk,
-                 seeds and values); repeats (step 1 or 2 included) recorded
+                 setting only where it applies; every ask equal to an
+                 independent search (its own history, walk, seeds, values
+                 and replacement draws); 500 distinct configurations;
+                 suggestions already in the history replaced, each naming
+                 the trial it duplicated; step-1 and step-2 results reused
                  with no numbers, never rescored, and counting; the study
-                 rebuilt from the JSON records equal to the history
+                 rebuilt from the JSON records equal to the history; a
+                 random-phase suggestion already in the history replaced
   6  resume      a search killed in the random phase, in the TPE phase and
                  mid-trial (a .part left), resumed (the last time in another
                  process, under another hash seed): records identical to the
                  uninterrupted search's; a finished search asks nothing more
   7  refusals    another Optuna version (running or recorded), another
                  commit, other readouts, a search trial not made by the
-                 driver, asks, seeds or parameters tampered, more than 500
-                 asks, another job, a complete backbone; repeats that name no
-                 earlier scored trial of their configuration
+                 driver, asks, seeds or parameters tampered, a malformed
+                 `replaced`, more than 500 asks, another job, a complete
+                 backbone; repeats that name no earlier scored trial of
+                 their configuration
   8  index       trials_index.csv, the winner and its ties with repeats, by
                  hand: each configuration counted once
   9  wiring      the real scorer (run_trial) on the direct and the tree
@@ -176,6 +186,36 @@ def indep_walk(trial, space):
     for n in ("centring", "scaling"):
         p[n] = sg(n, space[n])
     return p
+
+
+def indep_replace_seed(backbone, ask, draw, seed=12345):
+    """Decision 11b amended: the replacement seed, written independently of
+    search.replacement_seed."""
+    d = hashlib.sha256(("%d|replace|%s|%d|%d" % (seed, backbone, ask, draw))
+                       .encode())
+    return struct.unpack(">I", d.digest()[:4])[0]
+
+
+def indep_draw(backbone, ask, draw, space):
+    """One replacement draw, independently of search.replacement_draw: a new
+    RandomSampler seeded for the draw, the independent walk, a fresh
+    study."""
+    st = optuna.create_study(direction="maximize",
+                             sampler=optuna.samplers.RandomSampler(
+                                 seed=indep_replace_seed(backbone, ask, draw)))
+    return indep_walk(st.ask(), space)
+
+
+def indep_history_study(history, space):
+    """A study holding (parameters, value) pairs, in order, written
+    independently of search.rebuild_study."""
+    st = optuna.create_study(direction="maximize")
+    for p, v in history:
+        st.add_trial(optuna.trial.create_trial(
+            params=dict(p), value=v, distributions={
+                k: optuna.distributions.CategoricalDistribution(space[k])
+                for k in p}))
+    return st
 
 
 def indep_sampler(backbone, ask):
@@ -329,8 +369,14 @@ def test_spec(tmp):
         return raises(lambda: S.Spec(p, ROOT), S.SearchError, text)
     missed = [k for k in S.IMPLEMENTED_SEARCH if not refused(
         lambda s, k=k: s["procedure"]["search"].__setitem__(k, "other"))]
-    check("every procedure.search field changed: refused (15)",
-          not missed and len(S.IMPLEMENTED_SEARCH) == 15, str(missed))
+    check("every procedure.search field changed: refused (17)",
+          not missed and len(S.IMPLEMENTED_SEARCH) == 17, str(missed))
+    check("the replacement as decided (11b amended): random draws, the seed "
+          "string, at most 100 draws",
+          sp.search["duplicates"] == "replace_with_random_draw"
+          and sp.search["replacement_seed"] == "first 4 bytes, big-endian, "
+          "of sha256('{seed}|replace|{backbone}|{ask}|{draw}')"
+          and sp.search["replacement_max_draws"] == 100)
     cases = {
         "a field added": lambda s: s["procedure"]["search"].__setitem__(
             "n_jobs", 1),
@@ -343,6 +389,13 @@ def test_spec(tmp):
             "trials", 400),
         "Optuna 5.0.0": lambda s: s["procedure"]["search"].__setitem__(
             "optuna", "5.0.0"),
+        "duplicates counted and reused (11b before its amendment)":
+            lambda s: s["procedure"]["search"].__setitem__(
+                "duplicates", "count_and_reuse"),
+        "1,000 replacement draws": lambda s: s["procedure"]["search"]
+            .__setitem__("replacement_max_draws", 1000),
+        "the replacement seed missing": lambda s: s["procedure"]["search"]
+            .pop("replacement_seed"),
         "procedure.search missing": lambda s: s["procedure"].pop("search"),
     }
     for name, fn in cases.items():
@@ -503,6 +556,55 @@ def test_seeds(spec, space):
         e.sampler = S.tpe_sampler(spec, "fake", n)
         same &= S.ask_params(e, space, NO_TREE) == hist[n]
     check("random phase: ask n's suggestion depends only on n's seed", same)
+    # replacement draws (11b amended, point 2)
+    ok = all(S.replacement_seed(12345, bb, n, d) == indep_replace_seed(
+        bb, n, d) == int(hashlib.sha256(f"12345|replace|{bb}|{n}|{d}"
+                                        .encode()).hexdigest()[:8], 16)
+             for bb in ("fake", "clip_laion2b", "siglip2_naflex")
+             for n in range(500) for d in (1, 2, 3, 100))
+    check("replacement seeds rebuilt by two independent implementations "
+          "(6,000 draws)", ok)
+    check("replacement seeds differ by ask and draw, from the TPE seeds, and "
+          "fit Optuna's seed range", len(
+              {S.replacement_seed(12345, "a", n, d) for n in range(200)
+               for d in range(1, 6)}) == 1000
+          and not ({S.replacement_seed(12345, "a", n, 1) for n in range(500)}
+                   & {S.tpe_seed(12345, "a", n) for n in range(500)})
+          and all(0 <= S.replacement_seed(12345, "a", n, 1) < 2 ** 32
+                  for n in range(500)))
+    check("a replacement draw equals an independent RandomSampler walk on a "
+          "fresh study (asks 0, 99, 100, 499; draws 1-3)", all(
+              S.replacement_draw(spec, "fake", n, d, space, NO_TREE) ==
+              indep_draw("fake", n, d, space)
+              for n in (0, 99, 100, 499) for d in (1, 2, 3)))
+    ids = [S.config_id(indep_cfg("fake", indep_draw("fake", 7, d, space)))
+           for d in (1, 2, 3, 4)]
+    p, d = S.replace_suggestion(spec, "fake", 7, space, NO_TREE, {
+        i: 0 for i in ids[:3]})
+    p1, d1 = S.replace_suggestion(spec, "fake", 7, space, NO_TREE, {})
+    check("the first draw not in the history is taken, its draw counted "
+          "(draws 1-3 taken: draw 4; nothing taken: draw 1)",
+          len(set(ids)) == 4 and d == 4 and p == indep_draw("fake", 7, 4, space)
+          and d1 == 1 and p1 == indep_draw("fake", 7, 1, space))
+    every = {S.config_id(c): 0 for c in enumerate_space(
+        "fake", spec.backbones["fake"]["arrays"],
+        spec.backbones["fake"]["geometries"], READOUTS, spec.raw)[0]}
+    made = []
+    real_draw = S.replacement_draw
+
+    def spy(*a):
+        made.append(a[3])
+        return real_draw(*a)
+    S.replacement_draw = spy
+    try:
+        stopped = raises(lambda: S.replace_suggestion(
+            spec, "fake", 7, space, NO_TREE, every), S.SearchError,
+            "100 replacement draws")
+    finally:
+        S.replacement_draw = real_draw
+    check("every configuration of the space taken (7,920): the search stops "
+          "with an error after exactly 100 draws", stopped and len(every)
+          == 7920 and made == list(range(1, 101)))
 
 
 # ---------------------------------------------------------------- 4 random
@@ -531,6 +633,15 @@ def test_random(spec, space):
     check("random phase over 1,200 seeded asks: each rule about a sixth, the "
           "tree route about half (prototype's T does not raise it)", ok,
           str(dict(c)))
+    rules, routes = [], []
+    for i in range(1200):
+        p = S.replacement_draw(spec, "fake", i // 3, 1 + i % 3, space,
+                               NO_TREE)
+        rules.append(p["rule"])
+        routes.append(p.get("route"))
+    ok, c = shares_ok(rules, routes)
+    check("replacement draws over 1,200 seeds: the same shares (the random "
+          "phase's distribution)", ok, str(dict(c)))
     # negative control: one flat list of rule x route x setting (11a, set
     # aside) weights the random phase by each rule's number of settings
     flat = [("prototype", "direct")] + [("prototype", "tree")] * 3
@@ -559,7 +670,7 @@ def test_search(spec, space, tmp):
           len(srch) == 500 and [r["search"]["ask"] for r in srch]
           == list(range(500)) and [r["trial"] for r in srch]
           == list(range(4, 504)) and done["asks"] == 500
-          and done["scored"] + done["repeats"] == 500)
+          and done["scored"] + done["step_reuses"] == 500)
     valid, names = True, True
     for r in srch:
         valid &= not raises(lambda: S.check_config(r["config"], spec))
@@ -574,45 +685,74 @@ def test_search(spec, space, tmp):
               r["search"]["readouts"] == ["cls@2", "patch_mean@2", "final"]
               and r["search"]["seed"] == indep_seed("fake", r["search"]
                                                     ["ask"]) for r in srch))
-    # the independent search: one live study, its own walk, seeds, values
-    st = optuna.create_study(direction="maximize")
-    seen, same = {}, True
-    for r in recs:
-        if r["step"] != "search":
-            seen.setdefault(S.config_id(r["config"]),
-                            float(np.mean(standin_value(r["config"]))))
+    # the independent search: its own history, walk, seeds, values and
+    # replacement draws; steps 1-2 only spare a recomputation
+    steps = {S.config_id(r["config"]): float(np.mean(standin_value(
+        r["config"]))) for r in recs if r["step"] != "search"}
+    hist, taken, same, first_diff = [], {}, True, None
     for n, r in enumerate(srch):
+        st = indep_history_study(hist, space)
         st.sampler = indep_sampler("fake", n)
-        t = st.ask()
-        p = indep_walk(t, space)
+        sugg = indep_walk(st.ask(), space)
+        want = {}
+        cid = S.config_id(indep_cfg("fake", sugg))
+        p = sugg
+        if cid in taken:
+            d = 1
+            while True:
+                p = indep_draw("fake", n, d, space)
+                if S.config_id(indep_cfg("fake", p)) not in taken:
+                    break
+                d += 1
+            want = {"params": sugg, "repeat_of": taken[cid], "draws": d}
         cfg = indep_cfg("fake", p)
-        same &= cfg == r["config"] and p == r["search"]["params"]
-        v = seen.setdefault(S.config_id(cfg),
-                            float(np.mean(standin_value(cfg))))
-        st.tell(t, v)
-    check("every suggestion equals an independent search's (one live "
-          "study told each original's value; steps 1-2 not in its history)",
-          same)
-    rep = [r for r in srch if "repeat_of" in r]
+        ok = (cfg == r["config"] and p == r["search"]["params"]
+              and r["search"].get("replaced", {}) == want)
+        if not ok and first_diff is None:
+            first_diff = n
+        same &= ok
+        taken[S.config_id(cfg)] = 4 + n
+        hist.append((p, steps.get(S.config_id(cfg),
+                                  float(np.mean(standin_value(cfg))))))
+    check("every ask equals an independent search's: its suggestion, and, "
+          "where the suggestion was already in the history, its replacement "
+          "draws (11b amended)", same, f"first difference at ask "
+          f"{first_diff}")
+    rpl = [r for r in srch if "replaced" in r["search"]]
+    rand = sum(r["search"]["ask"] < 100 for r in rpl)
     by = {r["trial"]: r for r in recs}
+    check("suggestions already in the history replaced: each names an "
+          "earlier search trial of the suggested configuration", rpl
+          and done["replaced"] == len(rpl) and all(
+              r["search"]["replaced"]["repeat_of"] < r["trial"]
+              and by[r["search"]["replaced"]["repeat_of"]]["step"] == "search"
+              and by[r["search"]["replaced"]["repeat_of"]]["config"] ==
+              S.decode(r["search"]["replaced"]["params"], "fake")
+              and r["search"]["replaced"]["draws"] >= 1 for r in rpl))
+    check("500 distinct configurations in the search",
+          len({r["config_id"] for r in srch}) == 500)
+    rep = [r for r in srch if "repeat_of" in r]
     first_of = {}
     for r in recs:
         first_of.setdefault(r["config_id"], r["trial"])
-    check("ask 0 is a repeat of step 2's trial of the same configuration",
+    check("ask 0 reuses step 2's trial of the same configuration",
           srch[0].get("repeat_of") == 1 and srch[0]["config"] == first)
-    check("repeats: no numbers, each naming the earliest trial of its "
-          "configuration", rep and all(
+    check("reuses: no numbers, each naming the earliest trial of its "
+          "configuration, a step-1 or step-2 trial", rep and all(
               "scores" not in r and r["repeat_of"] == first_of[r["config_id"]]
-              and "repeat_of" not in by[r["repeat_of"]] for r in rep))
+              and by[r["repeat_of"]]["step"] in ("step1", "step2")
+              for r in rep) and len(rep) == done["step_reuses"])
     new = [(r["search"]["ask"], r["config_id"]) for r in srch
            if "repeat_of" not in r]
     check("the scorer called once for each new configuration, never for a "
-          "repeat", calls == new and len({c for _, c in calls}) == len(calls)
-          and len(calls) == done["scored"] and len(rep) == done["repeats"])
-    print(f"    ({len(new)} configurations scored, {len(rep)} repeats, "
-          f"{len({r['config_id'] for r in srch})} distinct)")
-    hist = S.search_history(recs, spec, "fake", space)
-    study = S.rebuild_study([(p, v) for _, p, v in hist], space)
+          "reuse", calls == new and len({c for _, c in calls}) == len(calls)
+          and len(calls) == done["scored"])
+    print(f"    ({len(new)} configurations scored, {len(rep)} reusing step 1 "
+          f"or 2, {len(rpl)} suggestions replaced: {rand} in the random "
+          f"phase, {len(rpl) - rand} after it; draws "
+          f"{dict(sorted(Counter(r['search']['replaced']['draws'] for r in rpl).items()))})")
+    hist2 = S.search_history(recs, spec, "fake", space)
+    study = S.rebuild_study([(p, v) for _, p, v in hist2], space)
     ft = study.trials
     ok = len(ft) == 500 and all(
         t.number == n and t.state == optuna.trial.TrialState.COMPLETE
@@ -623,11 +763,42 @@ def test_search(spec, space, tmp):
         and t.value == by[r.get("repeat_of", r["trial"])]["scores"]
         ["mean_balanced"] for n, (t, r) in enumerate(zip(ft, srch)))
     check("the study rebuilt from the JSON records equals the history "
-          "(search trials only; a repeat told its original's value)", ok)
-    live = st.trials
-    check("... and equals the independent live study's trials",
-          [t.params for t in live] == [t.params for t in ft]
-          and [t.value for t in live] == [t.value for t in ft])
+          "(search trials only; a reuse told its step trial's value)", ok)
+    check("... and equals the independent search's history",
+          [t.params for t in ft] == [p for p, _ in hist]
+          and [t.value for t in ft] == [v for _, v in hist])
+    # a random-phase suggestion already in the history is replaced (point 1):
+    # ask 10's suggestion depends only on its seed (group 3), so plant it as
+    # ask 9's configuration
+    R10 = indep_walk(optuna.create_study(
+        direction="maximize", sampler=indep_sampler("fake", 10)).ask(),
+        space)
+    c10 = indep_cfg("fake", R10)
+    G = os.path.join(tmp, "G", "fake")
+    os.makedirs(os.path.join(G, "trials"))
+    for f in sorted(os.listdir(os.path.join(folder, "trials")))[:13]:
+        shutil.copy(os.path.join(folder, "trials", f), os.path.join(G, "trials"))
+    planted_ok = c10 not in [r["config"] for r in recs[:13]]
+    standin_record(G, c10, "search", spec.job, PROV, {
+        "ask": 9, "params": R10, "readouts": ["cls@2", "patch_mean@2",
+                                             "final"],
+        "seed": indep_seed("fake", 9)}, trial=13)
+    attempt(lambda: S.run_search(spec, "fake", READOUTS, G, PROV,
+                                 standin_scorer(G, spec.job, PROV,
+                                                kill_at=11)))
+    a10 = [r for r in S.read_records(G) if r["step"] == "search"
+           and r["search"]["ask"] == 10]
+    d10 = 1
+    while S.config_id(indep_cfg("fake", indep_draw("fake", 10, d10, space))) \
+            in {S.config_id(r["config"]) for r in S.read_records(G)
+                if r["trial"] <= 13 and r["step"] == "search"}:
+        d10 += 1
+    check("a random-phase suggestion already in the history (planted as ask "
+          "9): replaced at ask 10, naming trial 13", planted_ok and a10
+          and a10[0]["search"].get("replaced") == {
+              "params": R10, "repeat_of": 13, "draws": d10}
+          and a10[0]["config"] == indep_cfg("fake", indep_draw(
+              "fake", 10, d10, space)))
     # a configuration scored on another job (WP27's test scoring) is not a
     # repeat: the driver scores it on the search's job
     N = [r["search"]["ask"] for r in srch if r["search"]["ask"] >= 100
@@ -843,32 +1014,69 @@ def test_refusals(spec, A, tmp):
     open(os.path.join(d, "search_manifest.json"), "w").close()
     check("refused: a complete backbone", raises(
         lambda: _resume(spec, d), S.SearchError, "complete"))
-    # repeats that are not repeats
-    rp = [r for r in S.read_records(A) if "repeat_of" in r][3]
+    # a malformed `replaced` (11b amended)
+    rpl = [r for r in S.read_records(A) if "replaced" in r.get("search", {})]
+    t = rpl[len(rpl) // 2]["trial"]
+    xcases = {
+        "replaced without its draws": lambda r: r["search"]["replaced"].pop(
+            "draws"),
+        "replaced with a field added": lambda r: r["search"]["replaced"]
+            .__setitem__("why", "x"),
+        "replaced with 0 draws": lambda r: r["search"]["replaced"]
+            .__setitem__("draws", 0),
+        "replaced with 101 draws": lambda r: r["search"]["replaced"]
+            .__setitem__("draws", 101),
+        "replaced with draws True": lambda r: r["search"]["replaced"]
+            .__setitem__("draws", True),
+        "replaced with draws 2.0": lambda r: r["search"]["replaced"]
+            .__setitem__("draws", 2.0),
+        "replaced with parameters not a mapping": lambda r: r["search"][
+            "replaced"].__setitem__("params", ["readout"]),
+        "replaced naming a trial as text": lambda r: r["search"]["replaced"]
+            .__setitem__("repeat_of", "12"),
+        "replaced not a mapping": lambda r: r["search"].__setitem__(
+            "replaced", 3),
+    }
+    for name, edit in xcases.items():
+        check(f"refused: {name}", raises(
+            lambda: _resume(spec, _copy(A, tmp, name, edit, t)),
+            S.SearchError, "`replaced` is not as the driver writes it"))
+    check("refused: a search trial with a field other than `replaced` added",
+          raises(lambda: _resume(spec, _copy(
+              A, tmp, "extra", lambda r: r["search"].__setitem__("why", 1),
+              t)), S.SearchError, "not made by the driver"))
+    # repeats that are not repeats (read_records), on ask 0's reuse of step
+    # 2's trial 1
+    rp = [r for r in S.read_records(A) if "repeat_of" in r][0]
     orig = rp["repeat_of"]
-    other = [r for r in S.read_records(A) if "repeat_of" not in r
-             and r["config_id"] != rp["config_id"] and r["trial"] < orig][0]
     rcases = {
         "names a later trial": (lambda r: r.__setitem__(
             "repeat_of", r["trial"] + 1), "earlier scored"),
         "names a missing trial": (lambda r: r.__setitem__(
             "repeat_of", 99999), "earlier scored"),
         "names another configuration": (lambda r: r.__setitem__(
-            "repeat_of", other["trial"]), "earlier scored"),
+            "repeat_of", 0), "earlier scored"),
         "names a repeat": (None, "earlier scored"),
         "names a trial on another job": (None, "earlier scored"),
         "holds numbers": (lambda r: r.__setitem__("scores", {}), "no numbers"),
     }
+    check("the reuse used for these cases: ask 0, step 2's trial 1, another "
+          "configuration at trial 0", rp["search"]["ask"] == 0 and orig == 1
+          and S.read_records(A)[0]["config_id"] != rp["config_id"])
     for name, (edit, text) in rcases.items():
         if name == "names a repeat":
-            later = [r for r in S.read_records(A) if "repeat_of" in r and
-                     r["config_id"] == rp["config_id"] and
-                     r["trial"] > rp["trial"]]
-            if not later:
-                check(f"repeat refused: {name}", False, "no later repeat")
-                continue
-            d = _copy(A, tmp, name, lambda r: r.__setitem__(
-                "repeat_of", rp["trial"]), later[0]["trial"])
+            # a later scored search record rewritten as a repeat of the
+            # reuse (under its own name, so only repeat_of is wrong)
+            d = _copy(A, tmp, name)
+            later = [r for r in S.read_records(d) if r["trial"] > rp["trial"]
+                     and "repeat_of" not in r][5]
+            os.remove(S.trial_path(d, later["trial"], later["config_id"]))
+            S.write_record(d, {"trial": later["trial"], "step": "search",
+                               "job": spec.job, "config": rp["config"],
+                               "config_id": rp["config_id"],
+                               "repeat_of": rp["trial"],
+                               "search": later["search"],
+                               "provenance": later["provenance"]})
         elif name == "names a trial on another job":
             d = _copy(A, tmp, name, lambda r: r.__setitem__(
                 "job", "main-test"), orig)
@@ -906,7 +1114,7 @@ def test_index(spec, tmp):
             "config": cfgs[key], "config_id": S.config_id(cfgs[key]),
             "repeat_of": of, "provenance": PROV})
     scored(0, "A", A_, "step1")
-    scored(1, "B", B_, "search")
+    scored(1, "B", B_, "step2")
     repeat(2, "B", 1)
     scored(3, "C", C_, "search")
     repeat(4, "A", 0)
@@ -922,7 +1130,7 @@ def test_index(spec, tmp):
         rows = list(csv.reader(fh))
     hand = [S.INDEX_COLUMNS,
             ["0", "step1", S.config_id(cfgs["A"]), "", repr(0.508)],
-            ["1", "search", S.config_id(cfgs["B"]), "", repr(0.606)],
+            ["1", "step2", S.config_id(cfgs["B"]), "", repr(0.606)],
             ["2", "search", S.config_id(cfgs["B"]), "1", ""],
             ["3", "search", S.config_id(cfgs["C"]), "", repr(0.605)],
             ["4", "search", S.config_id(cfgs["A"]), "0", ""]]
@@ -1048,6 +1256,7 @@ def test_wiring(spec, space, run, root, tmp, A):
                                      r.get("repeat_of")) for r in b]
               == [(r["search"], r["config"], r.get("repeat_of")) for r in a]
               and "420 asks this run" in buf.getvalue()
+              and "suggestions replaced" in buf.getvalue()
               and "all 500 asks recorded" in buf.getvalue())
         check("... then the manifest, once, after the 500th ask (code part "
               "4)", closed == [("fake", os.path.join(out, "fake"), 504, True,

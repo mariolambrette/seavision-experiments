@@ -17,14 +17,16 @@
                  id>.json, written as .part then renamed; trials_index.csv;
                  the winner and its ties, computed from the JSON files
                  (decisions 6, 7c; layout in experiments/v3_search/README.md);
-                 a repeat's record names the trial it repeats and holds no
-                 numbers (11b)
+                 a repeat's record names the step-1 or step-2 trial whose
+                 result it reuses and holds no numbers (11b amended)
   search         (WP25b code part 3) the Optuna driver: the search space
                  encoded conditionally over the spec's lists (11a); a new
                  seeded TPE sampler before every ask, on a study rebuilt
-                 from the JSON records (11c); exactly 500 asks, a
-                 configuration already scored returning its stored result
-                 (11b); resume by the same call
+                 from the JSON records (11c); exactly 500 asks; a suggestion
+                 already in the search's history replaced by seeded random
+                 draws, a step-1 or step-2 configuration reusing its stored
+                 result (11b, amended 14 December 2026); resume by the same
+                 call
   close          (WP25b code part 4) step 2 (decision 12a: every readout
                  under the four processing options, its best of four, the
                  best three); the reruns, kept in <backbone>/reruns/, the
@@ -160,9 +162,17 @@ IMPLEMENTED_RECORD = {"rank_recall": ["summed_probability",
 # which is Optuna's trial number in the rebuilt study (agreed with Mario,
 # 8 December 2026). procedure.step2_readouts is checked by part 4; part 3
 # reads only its `keep`.
+# Decision 11b amended (14 December 2026; four points agreed with Mario): a
+# suggestion already in the search's history is replaced by draws from
+# Optuna's RandomSampler, one new sampler per draw, seeded as
+# replacement_seed, until a configuration not in the history comes; at most
+# replacement_max_draws draws per ask.
 IMPLEMENTED_SEARCH = {
     "sampler": "tpe", "trials": 500, "random_trials": 100, "seed": 12345,
-    "sequential": True, "duplicates": "count_and_reuse", "optuna": "5.1.0",
+    "sequential": True, "duplicates": "replace_with_random_draw",
+    "replacement_seed": "first 4 bytes, big-endian, of "
+                        "sha256('{seed}|replace|{backbone}|{ask}|{draw}')",
+    "replacement_max_draws": 100, "optuna": "5.1.0",
     "tpe_settings": {"multivariate": True, "group": True,
                      "constant_liar": False},
     "encoding": "conditional_categorical",
@@ -191,7 +201,7 @@ IMPLEMENTED_RECORD_PART4 = {
     "manifest": "search_manifest.json",
     "manifest_checks": ["M1_records", "M2_numbering", "M3_replay",
                         "M4_repeats", "M5_reruns", "M6_index"],
-    "repeat_record": "repeat_of_earlier_trial",
+    "repeat_record": "repeat_of_step1_or_step2_trial",
     "winner_record": ["top5_species_with_probabilities", "recall_by_rank"],
     "rerun_check": ["winner", "every_setting_value_once"]}
 T_REPORT = 0.07         # probabilities.prototype_T_reporting (decision 10b)
@@ -710,7 +720,8 @@ def read_records(folder):
     its name is its trial and its id, and its id is its configuration's; a
     trial number used twice is refused. A repeat (decision 11b) holds no
     numbers and names an earlier, scored trial of the same configuration on
-    the same job; every other record holds its numbers."""
+    the same job (since 11b's amendment, a step-1 or step-2 trial: M4);
+    every other record holds its numbers."""
     out = []
     tdir = os.path.join(folder, "trials")
     if not os.path.isdir(tdir):
@@ -811,8 +822,8 @@ def run_trial(cfg, step, spec, job, vectors, folder, provenance,
 
 def write_index(folder):
     """trials_index.csv from the JSON files (.part, then renamed): one row
-    per trial; a repeat's row names the trial it repeats and leaves the
-    numbers empty, so no configuration's numbers appear twice."""
+    per trial; a repeat's row names the trial whose result it reuses and
+    leaves the numbers empty, so no configuration's numbers appear twice."""
     path = os.path.join(folder, "trials_index.csv")
     with open(path + ".part", "w", encoding="utf-8", newline="") as fh:
         fh.write(index_text(read_records(folder)))
@@ -861,10 +872,16 @@ def winner_and_ties(folder, job, threshold_se=2.0, n_draws=10):
 #
 # One code path for a fresh, a resumed and an uninterrupted search: before
 # every ask the study is rebuilt from the JSON records (search trials only,
-# repeats included, steps 1-2 not) and given a new TPE sampler seeded for
-# that ask, so ask n depends only on the records before it and on n.
+# steps 1-2 not) and given a new TPE sampler seeded for that ask, so ask n
+# depends only on the records before it and on n.
+#
+# Decision 11b amended (14 December 2026): a suggestion already in the
+# search's history is replaced by random draws (replace_suggestion), so the
+# history holds each configuration once; a replaced ask's record holds
+# search.replaced.
 
 SEARCH_FIELDS = ("ask", "params", "readouts", "seed")
+REPLACED_FIELDS = ("draws", "params", "repeat_of")
 FIRST_PARAMS = ("readout", "geometry", "enhancement", "tta", "rule")
 LAST_PARAMS = ("centring", "scaling")
 
@@ -986,6 +1003,43 @@ def tpe_sampler(spec, backbone, ask):
             seed=tpe_seed(s["seed"], backbone, ask), **s["tpe_settings"])
 
 
+def replacement_seed(seed, backbone, ask, draw):
+    """Decision 11b amended: the first 4 bytes, big-endian, of
+    sha256('{seed}|replace|{backbone}|{ask}|{draw}'), draws 1, 2, ..."""
+    h = hashlib.sha256(f"{seed}|replace|{backbone}|{ask}|{draw}"
+                       .encode("utf-8"))
+    return int.from_bytes(h.digest()[:4], "big")
+
+
+def replacement_draw(spec, backbone, ask, draw, space, no_tree):
+    """One replacement draw (11b amended, point 2): Optuna's RandomSampler,
+    new for this draw and seeded for it, through the same walk as every ask,
+    so the random phase's distribution (each setting uniform given those
+    before it). The sampler ignores the history, so an empty study serves.
+    -> {parameter: value}"""
+    import optuna
+    optuna.logging.set_verbosity(optuna.logging.WARNING)
+    study = optuna.create_study(
+        direction="maximize", sampler=optuna.samplers.RandomSampler(
+            seed=replacement_seed(spec.search["seed"], backbone, ask, draw)))
+    return ask_params(study, space, no_tree)
+
+
+def replace_suggestion(spec, backbone, ask, space, no_tree, taken):
+    """Draws 1, 2, ... until one gives a configuration whose id is not in
+    `taken` (the search's history). -> (parameters, draws taken). Stops
+    with an error after the spec's replacement_max_draws: a guard against a
+    bug, never reached in practice (no configuration's chance per draw
+    exceeds 1/2,880 on the real spec)."""
+    for draw in range(1, spec.search["replacement_max_draws"] + 1):
+        params = replacement_draw(spec, backbone, ask, draw, space, no_tree)
+        if config_id(decode(params, backbone)) not in taken:
+            return params, draw
+    raise SearchError(f"ask {ask}: {spec.search['replacement_max_draws']} "
+                      "replacement draws, every one already in the search's "
+                      "history")
+
+
 def rebuild_study(history, space):
     """An in-memory study holding the search's history (decision 11c; no
     storage): each (parameters, value) added as a finished trial, in ask
@@ -1016,7 +1070,8 @@ def search_history(records, spec, backbone, space):
     11c): its search trials in trial order, each checked: made by the
     driver, on the spec's job and this backbone, asks numbered 0, 1, ...,
     asked over these readouts, its seed and parameters those its ask and
-    configuration give. A repeat's value is its original's.
+    configuration give; a replaced ask's `replaced` well formed (its
+    meaning is M3's). A repeat's value is its original's.
     -> [(record, parameters, value)]"""
     no_tree = spec.space["tree_route"]["not_for_rules"]
     by_trial = {r["trial"]: r for r in records}
@@ -1025,9 +1080,21 @@ def search_history(records, spec, backbone, space):
         if rec["step"] != "search":
             continue
         s = rec.get("search")
-        if not isinstance(s, dict) or set(s) != set(SEARCH_FIELDS):
+        if not isinstance(s, dict) or not (
+                set(s) == set(SEARCH_FIELDS) or
+                set(s) == set(SEARCH_FIELDS) | {"replaced"}):
             raise SearchError(f"trial {rec['trial']}: a search trial not "
                               "made by the driver")
+        if "replaced" in s:
+            r = s["replaced"]
+            if not isinstance(r, dict) or set(r) != set(REPLACED_FIELDS) \
+                    or not isinstance(r["params"], dict) \
+                    or type(r["draws"]) is not int \
+                    or not 1 <= r["draws"] <= \
+                    spec.search["replacement_max_draws"] \
+                    or type(r["repeat_of"]) is not int:
+                raise SearchError(f"trial {rec['trial']}: its `replaced` is "
+                                  "not as the driver writes it")
         if rec["job"] != spec.job or rec["config"]["backbone"] != backbone:
             raise SearchError(f"trial {rec['trial']}: not this backbone's "
                               f"search on {spec.job}")
@@ -1094,17 +1161,19 @@ def run_search(spec, backbone, readouts, folder, provenance, score,
 
     Before every ask: the records read and checked, the study rebuilt from
     the search's history, a new sampler seeded for this ask. A suggestion
-    already scored on the job (in the search, step 1 or step 2) is recorded
-    as a repeat of its earliest trial, with no numbers and nothing
-    recomputed, and counts; any other is scored by score(cfg, fields),
-    which records it (trial_scorer). trials_index.csv is rewritten after
+    already in the search's history is replaced by random draws
+    (replace_suggestion; decision 11b amended), the record holding
+    `replaced`. The configuration then used, if a step-1 or step-2 one, is
+    recorded as a repeat of that trial, with no numbers and nothing
+    recomputed; any other is scored by score(cfg, fields), which records it
+    (trial_scorer). Every ask counts. trials_index.csv is rewritten after
     every ask.
 
     Refused: an Optuna version other than the spec's; records made at
     another commit or with another Optuna version; readouts other than
     those the search was asked over; a complete backbone. .part files are
-    discarded first. -> this call's {"asks", "scored", "repeats",
-    "discarded"}"""
+    discarded first. -> this call's {"asks", "scored", "step_reuses",
+    "replaced", "discarded"}"""
     import optuna
     if optuna.__version__ != spec.search["optuna"]:
         raise SearchError(f"Optuna {optuna.__version__}, not the spec's "
@@ -1114,7 +1183,7 @@ def run_search(spec, backbone, readouts, folder, provenance, score,
     refuse_text_backbone(spec, backbone)               # code part 4
     space = search_space(spec, backbone, readouts)
     no_tree = spec.space["tree_route"]["not_for_rules"]
-    done = {"asks": 0, "scored": 0, "repeats": 0,
+    done = {"asks": 0, "scored": 0, "step_reuses": 0, "replaced": 0,
             "discarded": discard_parts(folder)}
     while True:
         records = read_records(folder)
@@ -1133,24 +1202,38 @@ def run_search(spec, backbone, readouts, folder, provenance, score,
         # valid by construction: decode is shown to give a valid
         # configuration for every one in the space, run_trial checks every
         # configuration it scores, and a repeat's is an earlier record's
-        cfg = decode(params, backbone)
-        cid = config_id(cfg)
         fields = {"ask": n, "params": params, "readouts": space["readout"],
                   "seed": tpe_seed(spec.search["seed"], backbone, n)}
+        taken = {r["config_id"]: r["trial"] for r, _, _ in hist}
+        cid = config_id(decode(params, backbone))
+        note = ""
+        if cid in taken:                               # 11b amended
+            new, draws = replace_suggestion(spec, backbone, n, space,
+                                            no_tree, taken)
+            fields["params"] = new
+            fields["replaced"] = {"params": params, "repeat_of": taken[cid],
+                                  "draws": draws}
+            done["replaced"] += 1
+            note = (f" (replacing a suggestion of trial {taken[cid]}'s "
+                    f"configuration, {draws} draw{'s' * (draws > 1)})")
+            params = new
+        cfg = decode(params, backbone)
+        cid = config_id(cfg)
         orig = next((r for r in records if r["config_id"] == cid
                      and r["job"] == spec.job), None)
-        if orig is not None:
+        if orig is not None:                 # a step-1 or step-2 result
             rec = {"trial": max(r["trial"] for r in records) + 1,
                    "step": "search", "job": spec.job, "config": cfg,
                    "config_id": cid, "repeat_of": orig["trial"],
                    "search": fields, "provenance": provenance}
             write_record(folder, rec)
-            done["repeats"] += 1
-            what = f"repeat of trial {orig['trial']}"
+            done["step_reuses"] += 1
+            what = f"reuses trial {orig['trial']}"
         else:
             rec = score(cfg, fields)
             done["scored"] += 1
             what = f"balanced area {rec['scores']['mean_balanced']:.4f}"
+        what += note
         done["asks"] += 1
         write_index(folder)
         if log:
@@ -1662,31 +1745,64 @@ def m2_problems(records, spec, backbone):
 
 
 def m3_problems(records, spec, backbone, space):
-    """M3: every search suggestion replayed (decision 11c): the study
-    rebuilt from the history before it, a sampler seeded for its ask, the
-    suggestion asked again, and equal to the record's. search_history
-    first checks each record's driver fields (asks, seeds, readouts equal
-    to step 2's choice, parameters). Stops at the first difference."""
+    """M3: every search ask replayed whole (decisions 11c, 11b amended): the
+    study rebuilt from the history before it, a sampler seeded for its ask,
+    the suggestion asked again. Not replaced: it must equal the record's
+    parameters and not be in that history. Replaced: it must equal
+    `replaced.params` and be the configuration of `replaced.repeat_of` in
+    that history; then draws 1 .. `replaced.draws` replayed, every one but
+    the last in the history, the last equal to the record's parameters and
+    not in it. search_history first checks each record's driver fields
+    (asks, seeds, readouts equal to step 2's choice, parameters,
+    `replaced`'s form). Stops at the first difference."""
     try:
         hist = search_history(records, spec, backbone, space)
     except SearchError as e:
         return [str(e)]
     no_tree = spec.space["tree_route"]["not_for_rules"]
+    taken = {}                       # config id -> trial, the history so far
     for n, (rec, params, _) in enumerate(hist):
+        where = f"ask {n} (trial {rec['trial']})"
         study = rebuild_study([(p, v) for _, p, v in hist[:n]], space)
         study.sampler = tpe_sampler(spec, backbone, n)
-        if ask_params(study, space, no_tree) != params:
-            return [f"ask {n} (trial {rec['trial']}): the replayed suggestion "
-                    "differs from the record's"]
+        sugg = ask_params(study, space, no_tree)
+        sid = config_id(decode(sugg, backbone))
+        r = rec["search"].get("replaced")
+        if r is None:
+            if sugg != params:
+                return [f"{where}: the replayed suggestion differs from the "
+                        "record's"]
+            if sid in taken:
+                return [f"{where}: its suggestion was trial {taken[sid]}'s "
+                        "configuration, already in the history, and was not "
+                        "replaced"]
+        else:
+            if sugg != r["params"]:
+                return [f"{where}: the replayed suggestion differs from the "
+                        "one recorded as replaced"]
+            if taken.get(sid) != r["repeat_of"]:
+                return [f"{where}: the replaced suggestion was not trial "
+                        f"{r['repeat_of']}'s configuration in the history"]
+            for draw in range(1, r["draws"] + 1):
+                p = replacement_draw(spec, backbone, n, draw, space, no_tree)
+                new = config_id(decode(p, backbone)) not in taken
+                if draw < r["draws"] and new:
+                    return [f"{where}: replacement draw {draw} was not in the "
+                            "history, so it should have been taken"]
+                if draw == r["draws"] and (p != params or not new):
+                    return [f"{where}: replacement draw {draw} is not the "
+                            "record's configuration, new to the history"]
+        taken[rec["config_id"]] = rec["trial"]
     return []
 
 
 def m4_problems(records):
     """M4: every repeat names the earliest scored trial of its configuration
     on its job, with the same configuration; no configuration scored twice
-    in trials/ (each later suggestion of it recorded as a repeat, decision
-    11b)."""
-    out, first = [], {}
+    in trials/ (decision 11b); no configuration twice among the search's
+    records (11b amended: so every repeat reuses a step-1 or step-2 trial,
+    and the search's 500 asks are 500 distinct configurations)."""
+    out, first, searched = [], {}, {}
     for r in records:
         key = (r["job"], r["config_id"])
         o = first.get(key)
@@ -1700,6 +1816,12 @@ def m4_problems(records):
                        "configuration scored again")
         else:
             first[key] = r
+        if r["step"] == "search":
+            if key in searched:
+                out.append(f"trial {r['trial']}: trial {searched[key]}'s "
+                           "configuration again in the search")
+            else:
+                searched[key] = r["trial"]
     return out
 
 
@@ -1779,7 +1901,16 @@ def _counts(records, spec, s2):
     return {"step2_configurations": s2["configurations"],
             "search_asks": len(srch),
             "search_scored": sum("repeat_of" not in r for r in srch),
-            "search_repeats": sum("repeat_of" in r for r in srch),
+            "search_step_reuses": sum("repeat_of" in r for r in srch),
+            "search_replaced": {
+                "random_phase": sum("replaced" in r["search"] and
+                                    r["search"]["ask"] <
+                                    spec.search["random_trials"]
+                                    for r in srch),
+                "tpe_phase": sum("replaced" in r["search"] and
+                                 r["search"]["ask"] >=
+                                 spec.search["random_trials"]
+                                 for r in srch)},
             "distinct_configurations_in_search":
                 len({r["config_id"] for r in srch}),
             "distinct_configurations": len({r["config_id"] for r in scored}),

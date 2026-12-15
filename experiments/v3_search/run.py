@@ -169,7 +169,8 @@ def run_search(args, run, spec, gs, folder):
         search.trial_scorer(spec, job, vec, folder, prov, str(dev), route),
         log=print)
     print(f"{done['asks']} asks this run ({done['scored']} scored, "
-          f"{done['repeats']} repeats); {len(done['discarded'])} .part "
+          f"{done['step_reuses']} reusing step 1 or 2, {done['replaced']} "
+          f"suggestions replaced); {len(done['discarded'])} .part "
           f"files discarded; all {spec.search['trials']} asks recorded")
     out = search.close_search(
         spec, args.backbone, folder, prov,
