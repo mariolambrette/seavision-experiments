@@ -1,0 +1,52 @@
+{
+  "archive_lines_skipped": {},
+  "checks": {
+    "N1": true,
+    "N2": true,
+    "N3": true,
+    "N4": true,
+    "N5": true,
+    "N6": true
+  },
+  "counts": {
+    "blank_ranks": {
+      "class": 520
+    },
+    "fixed_matched_by": {
+      "gbif_name": 66,
+      "gbif_no_english": 0,
+      "gbif_synonym": 1,
+      "worms_only": 0,
+      "worms_other_name": 2
+    },
+    "matched_by": {
+      "gbif_name": 517,
+      "gbif_no_english": 1,
+      "gbif_synonym": 12,
+      "worms_only": 0,
+      "worms_other_name": 15
+    },
+    "shared_common_names": 7,
+    "species": 545,
+    "without_english_name": [
+      398611
+    ]
+  },
+  "elapsed_s": 64.6,
+  "files_sha256": {
+    "names.csv": "D3CDC4929F9ED2B2C0ED6A04F7B74AB2CE0EDFD8DDC4AAC00E7A7FA1B52EA031"
+  },
+  "inputs_sha256": {
+    "gbif_backbone_sha256": "2897887CC7FB6FE27188C5B0FA5CE2B14762B43C61CEECD1E3DFAD25083F5770",
+    "records_crops_sha256": "F093151A573AE558ACF12363962F87A3E2B332A7A0FD3066F49AA5A9C1121A43",
+    "repo_files.fixed_species": "F6EEA68C185BCA39431D2E6EDFF3CB3C333AB3D641659E2440897CCF9E7EF29E",
+    "repo_files.tree_categories": "0E23A3EA8DCBDFAB1C2355DEE345FDFDA28D1FD6BC344C47F5BE882B1ED97C94",
+    "repo_files.tree_nodes": "A9CFFC303CF1164352730C62F1EDB7131FF5B51C7313160958B0441634DC3888",
+    "repo_files.worms_names": "2B034F0F3FCA2F35E4B14F0EE7A760AA3B94C1FA44BAEA07AD350667795BC271"
+  },
+  "provenance": {
+    "commit": "41d4491406abb80b6e82fa286b832cfc259b2ccc"
+  },
+  "spec_sha256_normalised": "85A59363A7457DA54E430A4209CD0CC3F84AF72E46326B66B27D4FFDC7D2F25E",
+  "written": "2026-12-16T08:56:27"
+}
