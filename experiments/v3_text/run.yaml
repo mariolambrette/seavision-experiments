@@ -1,0 +1,16 @@
+# v3 text: where from (schedule WP25, "The text part").
+#
+# Nothing here changes what is produced; WHAT is in spec.yaml. This is the
+# only place machine paths appear (copy it and change the paths to reproduce
+# the work elsewhere). Every input is checked against the sha256
+# pinned in spec.yaml before anything is written; the repo files the spec
+# names are read from this repository.
+
+spec: experiments/v3_text/spec.yaml
+
+# GBIF Backbone Taxonomy, edition of 28 August 2023
+# (https://hosted-datasets.gbif.org/datasets/backbone/2023-08-28/backbone.zip).
+gbif_backbone: D:/marineai/classification-experiments/taxonomy/gbif/2023-08-28/backbone.zip
+
+# The v3 split's record list (WP22): which species are OzFish's.
+records_crops: D:/marineai/classification-experiments/splits/v3/records/records_crops.csv.gz

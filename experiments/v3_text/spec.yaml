@@ -1,0 +1,140 @@
+# v3 text specification (schedule WP25, decision 2 and "The text part").
+#
+# WHAT the text embeddings are made from: the names of OzFish's species as the
+# image-text backbones know them, the three strings written from each name,
+# and the prompt templates each backbone puts them in. Committed before the
+# code that reads it; the code reads it, checks it and records its sha256.
+# WHERE from is in run.yaml, which never changes what is produced.
+# Field-by-field reference and the reason for every value: README.md; the
+# decisions themselves: project doc "WP25 config decisions", decision 2
+# (4 December 2026) and "The text part", points 1-5 (15 December 2026).
+#
+# Nothing here reads an image, an embedding or a score.
+#
+# `names` and `strings` are frozen once the names table is built, the rest
+# once the text embeddings are extracted: a change is a new version
+# (`version: v3.1`, written to its own folder).
+
+spec_format: 1
+version: v3
+decided: 2026-12-15
+
+# ------------------------------------------------------------------ inputs
+inputs:
+  # Pinned by the sha256 of the file's bytes (as Get-FileHash).
+  gbif_backbone_sha256: 2897887CC7FB6FE27188C5B0FA5CE2B14762B43C61CEECD1E3DFAD25083F5770   # backbone.zip, edition of 28 August 2023 (point 1)
+  records_crops_sha256: F093151A573AE558ACF12363962F87A3E2B332A7A0FD3066F49AA5A9C1121A43   # splits/v3/records/records_crops.csv.gz (= v3_search spec): which species are OzFish's
+  # Files in this repo, hashed with line endings normalised and trailing
+  # newlines removed (the repository's file rule).
+  repo_files:
+    fixed_species:                                     # the 69 fixed species (WP22)
+      path: experiments/v3_split/published/fixed_species.csv
+      sha256_normalised: F6EEA68C185BCA39431D2E6EDFF3CB3C333AB3D641659E2440897CCF9E7EF29E
+    tree_categories:                                   # each species' WoRMS name (WP16)
+      path: experiments/v3_tree/published/categories.csv
+      sha256_normalised: 0E23A3EA8DCBDFAB1C2355DEE345FDFDA28D1FD6BC344C47F5BE882B1ED97C94
+    tree_nodes:                                        # its WoRMS lineage, for a species GBIF lacks
+      path: experiments/v3_tree/published/nodes.csv
+      sha256_normalised: A9CFFC303CF1164352730C62F1EDB7131FF5B51C7313160958B0441634DC3888
+    worms_names:                                       # WoRMS's other names for the species step 1 cannot use
+      path: experiments/v3_text/worms_names.json
+      sha256_normalised: 2B034F0F3FCA2F35E4B14F0EE7A760AA3B94C1FA44BAEA07AD350667795BC271
+
+# ------------------------------------------------------------------- names
+# One row per OzFish species (no genus, family or order: zero-shot runs on
+# the direct route only, point 4). Rules alone, no row edited by hand, so a
+# deployed SeaVision can do the same for a new species (point 1).
+names:
+  species: ozfish
+  gbif: {kingdom: Animalia, rank: species}             # the rows of the archive that are read
+  # Matching (point 3): exact spellings only, in this order.
+  #   worms_name         GBIF's accepted species of that name, else the
+  #                      accepted species the name is a synonym of
+  #   all_names_in_worms if that gives no species with an English name: the
+  #                      same look-up for all the species' names in WoRMS
+  #                      (accepted and other), taking the GBIF species most
+  #                      of them lead to, with its English name if it has one
+  #   worms_lineage      if GBIF has none of its names: the WoRMS name and
+  #                      lineage, no common name
+  match: [worms_name, all_names_in_worms, worms_lineage]
+  if_several: [most_names, most_english_names, lowest_taxon_id]   # an old name can belong to another fish too
+  # The common name (point 2): the English name listed most often, over every
+  # row of GBIF with the species' exact name that belongs to it.
+  english:
+    language: en
+    case: lowered
+    choose: most_listed
+    ties: first_in_file
+    count_over: rows_of_the_same_name
+
+# ----------------------------------------------------------------- strings
+# The three forms (2a) and how they are written (point 5): BioCLIP's wording;
+# a rank GBIF leaves blank is left out, nothing put in its place.
+strings:
+  ranks: [kingdom, phylum, class, order, family, genus]   # then the species epithet
+  blank_rank: left_out
+  placeholder_suffix: incertae sedis                   # a WoRMS placeholder counts as blank (WP16 decision 1)
+  scientific: "{name}"
+  common: "{common}"                                   # no English name: {name}
+  taxonomic_common: "{ranks} {epithet} with common name {common}"   # no English name: "{ranks} {epithet}"
+
+# --------------------------------------------------------------- templates
+# Each model's authors' (2c; BioCLIP's amended 15 December). `sha256` is of
+# the list, one template per line, each with {} where the string goes.
+templates:
+  openai_80:                                           # open_clip.zero_shot_metadata.OPENAI_IMAGENET_TEMPLATES
+    n: 80
+    sha256: 4F976686FB651BB5803D4689DCD849F75EFE0EF19A3C801355BC9A6F03C8A5AF
+  bioclip_81:                                          # "a photo of {}." and then openai_80: BioCLIP's and BioCLIP 2's evaluation code
+    first: "a photo of {}."
+    then: openai_80
+    n: 81
+    sha256: 39AFC1812806F6934EFAF73F06A4ACADFCF8598BC91BE04AB7DBAFFCE1167E1F
+  siglip2_1:                                           # Hugging Face's SigLIP 2 documentation
+    list: ["This is a photo of {}."]
+    n: 1
+  combine: [l2, mean, l2]                              # each template's vector L2-normalised, averaged, normalised again
+
+# --------------------------------------------------------------- backbones
+# The four image-text backbones; checkpoints as experiments/v3_extract/spec.yaml.
+backbones:
+  clip_laion2b:    {templates: openai_80,  context: 77}
+  bioclip2:        {templates: bioclip_81, context: 77}
+  bioclip25_huge:  {templates: bioclip_81, context: 77}
+  siglip2_naflex:  {templates: siglip2_1,  context: 64, lowercase: true, padding: max_length}
+truncation: refuse                                     # a string longer than a model's context stops the run
+
+# -------------------------------------------------------------- extraction
+# How the vectors are made and stored: settled before any extraction code.
+extraction: PENDING
+
+# ---------------------------------------------------------------- expected
+# Known answers for the names table, from the extract of the same archive
+# (15 December 2026). The build stops on any difference.
+expected:
+  species: 545
+  matched_by: {gbif_name: 517, gbif_synonym: 12, worms_other_name: 15, gbif_no_english: 1, worms_only: 0}
+  fixed_matched_by: {gbif_name: 66, gbif_synonym: 1, worms_other_name: 2, gbif_no_english: 0, worms_only: 0}
+  blank_ranks: {class: 520}                            # all the bony fish; no other rank is blank
+  without_english_name: [398611]                       # Parapercis queenslandica
+  shared_common_names: 7                               # pairs of species, none of them both in the 69
+
+# ------------------------------------------------------------------ checks
+# Run on the table as written, before it is kept; any failure means nothing
+# is kept. Each is shown in the tests to fail on a table broken for it.
+checks:
+  N1: inputs equal their pins; WoRMS's file covers exactly the species that need it, under the names the tree uses, all accepted
+  N2: every OzFish species once, by AphiaID
+  N3: every match (the votes of its names included), rank and common name found again in the archive by a separate reading
+  N4: the three strings rebuilt from each row's own columns; none empty, none with a double space or a placeholder
+  N5: no two species share a scientific or a taxonomic string; the 69 each have an English name that no other of the 69 has
+  N6: counts equal `expected`
+
+# ----------------------------------------------------------------- outputs
+# Written straight into the repo: 545 rows, and the strings a result rests on
+# must travel with the code. UTF-8, LF line endings, sorted by species_id.
+outputs:
+  names:                                               # experiments/v3_text/published/names.csv
+    columns: [species_id, worms_name, matched_by, via_name, gbif_taxon_id, gbif_name, kingdom, phylum, class, order, family, genus, epithet,
+              common_name, times_listed, english_listings, scientific, common, taxonomic_common]
+  manifest: names_manifest.json                        # commit, spec and input sha256, counts, check results
