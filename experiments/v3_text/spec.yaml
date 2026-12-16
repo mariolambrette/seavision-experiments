@@ -105,8 +105,36 @@ backbones:
 truncation: refuse                                     # a string longer than a model's context stops the run
 
 # -------------------------------------------------------------- extraction
-# How the vectors are made and stored: settled before any extraction code.
-extraction: PENDING
+# How the vectors are made and stored (settled 16 December 2026). Frozen once
+# the vectors are made: a change is a new version (v3.1).
+extraction:
+  names_table_sha256_normalised: 57F91E3E9629ADFCBB3541EE007A22F19DA0C2CB702C19AB31321077FF3D249E   # published/names.csv
+  text_forms: [scientific, common, taxonomic_common]   # the second axis, in this order
+  precision: float32                                   # no autocast: so few strings that half precision saves nothing
+  names_per_batch: 10                                  # fixed, so a rerun is exact; open_clip's own zero-shot default
+  equal_strings: embedded_once                         # two species with one common name get the same vector exactly
+  vector: projected_text_output                        # the space of the images' `final` readout
+  logit_scale: exp_of_learned_value                    # stored per model, for zero-shot and the blend
+  # SigLIP 2's token row as Google's released code builds it: no start token,
+  # an end token, then padding on the right, all of it attended to (the model
+  # reads its answer off the last position).
+  siglip2_tokens: {start: none, end_id: 1, pad_id: 0, pad_side: right, mask: none}
+  widths: {clip_laion2b: 768, bioclip2: 768, bioclip25_huge: 1024, siglip2_naflex: 1152}
+  store:
+    output: "embeddings/v3_text/{backbone}/"
+    files: [vectors.npy, done.json]
+    dtype: float32
+    axes: [species, text_form, width]                  # unit length
+    species_order: names_table
+    manifest: text_manifest.json                       # embeddings/v3_text/; the search pins its sha256
+  library_tolerance: 1.0e-4                            # V5: largest difference in any number of a unit vector
+  checks:
+    V1: every backbone's inputs equal their pins (spec, names table, templates, checkpoint), its file its recorded sha256; one commit, one set of versions
+    V2: species x 3 x width, float32, finite, unit length, species in the names table's order; the width that of the stored image vectors
+    V3: no string longer than its model's context
+    V4: every vector and logit scale made again in a new process, identical
+    V5: every vector within library_tolerance of the one the model's own library gives for the same names and templates
+    V6: two names have the same vector exactly when they are the same string
 
 # ---------------------------------------------------------------- expected
 # Known answers for the names table, from the extract of the same archive

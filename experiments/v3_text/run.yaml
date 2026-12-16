@@ -14,3 +14,9 @@ gbif_backbone: D:/marineai/classification-experiments/taxonomy/gbif/2023-08-28/b
 
 # The v3 split's record list (WP22): which species are OzFish's.
 records_crops: D:/marineai/classification-experiments/splits/v3/records/records_crops.csv.gz
+
+# The text vectors go to <embeddings>/v3_text, beside the images' v3 (whose
+# `final` vectors' width is checked, never written to).
+embeddings: D:/marineai/classification-experiments/embeddings
+extract_spec: experiments/v3_extract/spec.yaml         # the checkpoints' pins
+device: cuda:0

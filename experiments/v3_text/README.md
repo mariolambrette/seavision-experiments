@@ -11,10 +11,12 @@ decisions*, decision 2 (4 December 2026) and "The text part", points 1–5
 
 | File | What it is |
 |---|---|
-| `spec.yaml` | **What** the text is. Committed before the code that reads it. `names` and `strings` are frozen once the names table is made, the rest once the embeddings are extracted: a change is a new version (`v3.1`). `extraction` is `PENDING`: settled before any extraction code. |
+| `spec.yaml` | **What** the text is. Committed before the code that reads it. `names` and `strings` are frozen once the names table is made, the rest once the embeddings are extracted: a change is a new version (`v3.1`). |
 | `run.yaml` | Where from. The only file with machine paths; it never changes what is produced. |
 | `worms_names.json` | WoRMS's records and other names for the 16 species whose WoRMS name alone leads to no GBIF species with an English name, as WoRMS gave them (fetched once, 15 December 2026, then pinned). |
 | `make_names.py` | Makes the names table (code in `evaluate/names.py`; tests in `tests/test_names.py`). |
+| `embed.py` | Makes one backbone's text vectors (code in `extract/text.py`; tests in `tests/test_text.py`). |
+| `verify.py` | Checks all four backbones' vectors and writes the manifest that the search's spec pins. |
 | `published/` | `names.csv`, one row per species, and `names_manifest.json`, as made by `make_names.py` and then committed. |
 
 ## The names table
@@ -72,6 +74,40 @@ lowercased and padded to 64 tokens. Each template's vector is L2-normalised,
 the mean taken and normalised again. A string longer than a model's context
 stops the run; none is cut short.
 
+## The vectors
+
+One command per backbone, then the check:
+
+    python experiments/v3_text/embed.py --backbone clip_laion2b
+    python experiments/v3_text/embed.py --backbone bioclip2
+    python experiments/v3_text/embed.py --backbone bioclip25_huge
+    python experiments/v3_text/embed.py --backbone siglip2_naflex
+    python experiments/v3_text/verify.py
+
+Each refuses uncommitted changes and an input that differs from its pin;
+checkpoints come from the local Hugging Face cache at the revision that
+embedded the images (`experiments/v3_extract/spec.yaml`), never downloaded.
+Output, outside the repo:
+
+    embeddings/v3_text/<backbone>/vectors.npy   [species, text form, width]
+    embeddings/v3_text/<backbone>/done.json     what it was made from, logit scale, longest strings
+    embeddings/v3_text/text_manifest.json       written by verify.py only if V1-V6 pass
+
+### `extraction`
+
+| Field | Value | Why |
+|---|---|---|
+| `names_table_sha256_normalised` | the published table's | The strings are the table's, rebuilt by nothing else. |
+| `text_forms` | `scientific`, `common`, `taxonomic_common` | The second axis of every array. |
+| `precision` | `float32` | The images were embedded in half precision to save time; here there are at most 132,000 short strings a model, so nothing is gained by it. |
+| `names_per_batch` | 10 | open_clip's own default for zero-shot. Fixed because the make-up of a batch can change a vector's last bits, and V4 asks for identical ones. |
+| `equal_strings` | `embedded_once` | Seven pairs of species share a common name, and one species has none: equal strings get equal vectors exactly, so their scores tie exactly. |
+| `vector` | `projected_text_output` | The space in which each model compares text with its `final` image output. |
+| `logit_scale` | `exp_of_learned_value` | Each model's own multiplier for turning cosines into probabilities (decision 4c). |
+| `siglip2_tokens` | no start token; end token 1; padding 0 on the right; no mask | As Google's released code builds the row (Tschannen *et al.*, 2025; google-research/big_vision, `SigLIP2_demo.ipynb`). The model reads its answer off the last position, so the side matters. The code builds the row itself and V5 compares it with the tokenizer's own. The tokenizer's files must be in the local cache (`tokenizer.json`, `tokenizer_config.json`, `special_tokens_map.json`, at the pinned revision): without them transformers makes an empty tokenizer, which the code refuses. |
+| `widths` | 768, 768, 1024, 1152 | Those of the image vectors (V2 compares them). |
+| `library_tolerance` | 1e-4 | V5: these vectors against the ones open_clip's `build_zero_shot_classifier`, or transformers' own tokenizer and text features, give. The batches differ, so they agree to rounding, not exactly. Wide enough for rounding through a deep model in float32, narrow enough to catch one template of the 81 left out (`tests/test_text.py`). |
+
 ## References
 
 - Grenié, M. *et al.* (2022) 'Harmonizing taxon names in biodiversity data: a
@@ -91,6 +127,9 @@ stops the run; none is cut short.
 - Tao, Z. *et al.* (2026) 'Beyond flat labels: level-restricted contrastive
   learning for hierarchical fine-grained vision classification', *CVPR 2026
   FGVC Workshop*. https://doi.org/10.48550/arXiv.2606.21838
+- Tschannen, M. *et al.* (2025) 'SigLIP 2: multilingual vision-language
+  encoders with improved semantic understanding, localization, and dense
+  features'. https://doi.org/10.48550/arXiv.2502.14786
 - WoRMS Editorial Board (2026) *World Register of Marine Species*.
   https://www.marinespecies.org (accessed 15 December 2026).
   https://doi.org/10.14284/170
