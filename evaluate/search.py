@@ -35,8 +35,8 @@
 
 The search is image-only and the same for all eight backbones (project doc,
 "The text part of the search", 16 December 2026). Text, zero-shot and the
-blend into a text backbone's winner, is scored afterwards in a step of its
-own (spec procedure.text_step), with its own records: refused here. The spec's
+blend into a text backbone's winner, is scored afterwards in a step of its own
+(evaluate/text_step.py), with its own records: refused here. The spec's
 rules for it are checked here all the same, so every search record's spec
 holds the values agreed before the first trial.
 
@@ -225,7 +225,8 @@ INDEX_COLUMNS = ["trial", "step", "config_id", "repeat_of", "mean_balanced",
                  "sd_balanced", "mean_crop", "sd_crop"]
 STEPS = ("step1", "step2", "search", "rerun")
 # The text step (project doc, "The text part of the search", points 1-3,
-# 16 December 2026): agreed before any trial, carried out by code of its own.
+# 16 December 2026): agreed before any trial, carried out by
+# evaluate/text_step.py.
 BLEND = {
     "into": "image_only_winner", "text_side_views": "the_winners",
     "weights": [0.25, 0.5, 0.75],
@@ -590,16 +591,20 @@ class Vectors:
                                      option=option)
         return self.stores[key]
 
-    def __call__(self, cfg, job):
-        """-> processed pool vectors [n_pool, d] float32, L2-normalised."""
+    def views(self, cfg, job, readout):
+        """One readout of the pool under the configuration's geometry,
+        enhancement and TTA: its stored views, unprocessed."""
         bb = self.spec.backbones[cfg["backbone"]]
         folders = processing.option_folders(cfg["geometry"],
                                             cfg["enhancement"], cfg["tta"],
                                             bb["geometries"])
-        views = [self._store(cfg["backbone"], g, o).array(job.pool_keys,
-                                                          cfg["readout"])
-                 for g, o in folders]
-        x = processing.average_views(views)
+        return [self._store(cfg["backbone"], g, o).array(job.pool_keys,
+                                                         readout)
+                for g, o in folders]
+
+    def __call__(self, cfg, job):
+        """-> processed pool vectors [n_pool, d] float32, L2-normalised."""
+        x = processing.average_views(self.views(cfg, job, cfg["readout"]))
         surveys = np.asarray(job.pool_surveys)
         p = processing.Processor(cfg["centring"], cfg["scaling"]).fit(
             x, surveys)
@@ -706,26 +711,36 @@ def species_log_probabilities(cfg, S, k):
     raise SearchError(f"rule {name!r}: no probabilities")
 
 
-def rank_scores(cfg, spec, job, X, route, device="cpu"):
-    """Genus, family and order recall of one configuration on its route
-    (decision 9d; computed for the winners, decision 5): at each rank above
-    species (the route ranks: order-level node, family, genus), each query's
+def rankings(cfg, spec, job, X, route, device="cpu"):
+    """each(d, k) -> (every class in order for every query of the draw, ties
+    broken; the species log-probabilities) of one configuration: what
+    rank_recall and prediction_rows read."""
+    graph = _graph(cfg, spec, X, device)
+    tree = cfg["route"] == "tree"
+
+    def each(d, k):
+        S, P = _scores(cfg, spec, job, X, d, k, graph, route, device)
+        return (classify.ranked(S, P, neg_inf=tree),
+                species_log_probabilities(cfg, S, k))
+    return each
+
+
+def rank_recall(each, spec, job, route):
+    """Genus, family and order recall from `each` (rankings; decision 9d,
+    computed for the winners, decision 5): at each rank above species (the
+    route ranks: order-level node, family, genus), each query's
     taxon read as the taxon with the most probability in total (`summed`,
     reported) and as the predicted species' taxon (`ancestors`, the
     supplement), scored as the species score is: balanced by deployment
     within each species, then the mean over species; per crop stored too.
     `route` (job_route) gives the taxa on both routes.
     -> {rank: {reading: metrics.score_hits(...)}}"""
-    graph = _graph(cfg, spec, X, device)
-    tree = cfg["route"] == "tree"
     ranks = spec.route_ranks[:-1]
     taxa = [route.taxa(i)[0] for i in range(len(ranks))]
     res = {r: {"summed": {}, "ancestors": {}} for r in ranks}
     for d, dr in enumerate(job.draws):
         for k in job.ks:
-            S, P = _scores(cfg, spec, job, X, d, k, graph, route, device)
-            order = classify.ranked(S, P, neg_inf=tree)
-            lp = species_log_probabilities(cfg, S, k)
+            order, lp = each(d, k)
             true = dr["q_true"]
             for r, tx in zip(ranks, taxa):
                 summed, anc = metrics.rank_predictions(lp, order, tx)
@@ -736,6 +751,12 @@ def rank_scores(cfg, spec, job, X, route, device="cpu"):
                         dr["q_dep"])
     return {r: {reading: metrics.score_hits(v, job.ks, job.n_draws, job.C)
                 for reading, v in by.items()} for r, by in res.items()}
+
+
+def rank_scores(cfg, spec, job, X, route, device="cpu"):
+    """rank_recall of one configuration."""
+    return rank_recall(rankings(cfg, spec, job, X, route, device), spec, job,
+                       route)
 
 
 # ------------------------------------------------------------------ record
@@ -1115,13 +1136,13 @@ def check_resume(records, provenance, optuna_version):
                               f" not {optuna_version}: refused")
 
 
-def discard_parts(folder):
+def discard_parts(folder, records=("winner",)):
     """Remove .part files (a trial or index killed while being written; its
     trial number was never used; since code part 4 also a rerun or the
-    winner's record). -> their names."""
+    winner's record, `records`). -> their names."""
     out = []
-    for d in (folder, os.path.join(folder, "trials"),
-              os.path.join(folder, "reruns"), os.path.join(folder, "winner")):
+    for d in [folder] + [os.path.join(folder, x)
+                         for x in ("trials", "reruns", *records)]:
         if os.path.isdir(d):
             for name in sorted(os.listdir(d)):
                 if name.endswith(".part"):
@@ -1502,15 +1523,13 @@ def rerun_set(records, winner_trial, space, no_tree):
 
 
 # ------------------------------------------------------------------ winner
-def winner_predictions(cfg, spec, job, X, route, device="cpu"):
-    """The winner's per-query record (decision 5; point 3): for every draw,
-    k and query, the top-5 species with their probabilities (decision 10,
-    species_log_probabilities) and, at each route rank above species, the
-    taxon with the most probability in total (9d's summed reading).
+def prediction_rows(each, spec, job, route):
+    """The per-query record (decision 5; point 3) from `each` (rankings):
+    for every draw, k and query, the top-5 species with their probabilities
+    and, at each route rank above species, the taxon with the most
+    probability in total (9d's summed reading).
     `route` (job_route) gives the taxa on both routes. -> (columns, rows),
     rows in draw, k, query order."""
-    graph = _graph(cfg, spec, X, device)
-    tree = cfg["route"] == "tree"
     ranks = spec.route_ranks[:-1]
     taxa = [route.taxa(i) for i in range(len(ranks))]
     cols = (["draw", "k", "key", "species", "deployment"]
@@ -1520,9 +1539,7 @@ def winner_predictions(cfg, spec, job, X, route, device="cpu"):
     rows = []
     for d, dr in enumerate(job.draws):
         for k in job.ks:
-            S, P = _scores(cfg, spec, job, X, d, k, graph, route, device)
-            order = classify.ranked(S, P, neg_inf=tree)
-            lp = species_log_probabilities(cfg, S, k)
+            order, lp = each(d, k)
             top = order[:, :5]
             p = np.exp(np.take_along_axis(lp, top, 1))
             summed = [metrics.rank_predictions(lp, order, tx)[0]
@@ -1535,6 +1552,12 @@ def winner_predictions(cfg, spec, job, X, route, device="cpu"):
                     + [repr(float(x)) for x in p[i]]
                     + [names[s[i]] for s, (_, names) in zip(summed, taxa)])
     return cols, rows
+
+
+def winner_predictions(cfg, spec, job, X, route, device="cpu"):
+    """prediction_rows of one configuration."""
+    return prediction_rows(rankings(cfg, spec, job, X, route, device), spec,
+                           job, route)
 
 
 def trial_predictor(spec, job, vectors, device="cpu", route=None):

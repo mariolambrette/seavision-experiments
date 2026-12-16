@@ -31,7 +31,8 @@ worked out by hand or by a second, independent implementation.
                  columns reproducing rank_scores' summed recall exactly, the
                  same bytes twice; M6 passes, and fails on winner/ tampered
   8  manifest    a whole stand-in search closed: every check passes, the
-                 contents by hand, the folder closed (every step refused);
+                 contents by hand, the folder closed (every step refused)
+                 and its winner found by the text step;
                  killed during the reruns and resumed (reruns kept); an
                  unfinished search refused, nothing written
   9  checks      each of M1-M6 shown to fail on records broken for it, and
@@ -71,6 +72,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from evaluate import classify as K  # noqa: E402
 from evaluate import metrics as M  # noqa: E402
 from evaluate import search as S  # noqa: E402
+from evaluate import text_step as TS  # noqa: E402
 from search_world import build, cfg_of  # noqa: E402
 from test_search_driver import Kill, standin_value  # noqa: E402
 
@@ -901,6 +903,11 @@ def test_manifest(spec, A, choice, tmp, prov):
               open(os.path.join(d, "winner", "winner.json"), "rb").read())
           .hexdigest() and rep["provenance"]["commit"] == "abc123"
           and "start" in rep["provenance"] and "end" in rep["provenance"])
+    got, err = attempt(lambda: TS.load_winner(spec, "fake", d))
+    check("the text step finds its winner in a folder closed by close_search "
+          "itself (evaluate/text_step.py)", err is None and got == next(
+              r for r in recs if r["trial"] == rep["winner"]["trial"]),
+          err or "")
     job_like = type("J", (), {"name": spec.job})
     closed = {
         "run_trial": lambda: S.run_trial(cfg_of(tta="none", rule={

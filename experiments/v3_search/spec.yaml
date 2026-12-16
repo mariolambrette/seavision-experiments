@@ -14,8 +14,8 @@
 # rules, processing, ties, seeds and determinism are unchanged since WP25a.
 #
 # The search is image-only and the same for all eight backbones. Text
-# (zero-shot, the blend) is scored afterwards, in procedure.text_step: its
-# rules are fixed here, before any trial, and its code comes later.
+# (zero-shot, the blend) is scored afterwards, in procedure.text_step
+# (evaluate/text_step.py): its rules are fixed here, before any trial.
 #
 # Editable until WP26's first trial. From WP26's first trial it is frozen: a
 # change is a new version (`version: v3.1`), written to its own output folder

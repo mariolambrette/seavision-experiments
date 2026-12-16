@@ -34,6 +34,9 @@ every answer worked out by hand or by a second, independent implementation.
                tree, a non-empty --out, a crop outside training, a draws
                spec the code does not implement and a configuration that
                fails each stop it or fail it
+  5a text      smoke.py --text: the real spec's 28 configurations by hand;
+               on the world, run, finite, identical twice, no score written;
+               a weight 0 that is not the stand-in winner fails it
   7  GPU       (skipped without CUDA) smoke.py's main on the world on
                cuda:0 in a fresh process, where nothing has touched CUDA, as
                in a real run: exit 0, each configuration ok, its peak memory
@@ -73,6 +76,7 @@ sys.path.insert(0, os.path.join(ROOT, "experiments", "v3_search"))
 from evaluate import classify  # noqa: E402
 from evaluate import draws as D  # noqa: E402
 from evaluate import search as S  # noqa: E402
+from evaluate import text_step as TS  # noqa: E402
 from search_world import build  # noqa: E402
 from splits.spec import load_yaml_strict  # noqa: E402
 import smoke as M  # noqa: E402
@@ -608,6 +612,98 @@ def test_scoring(W):
           and M.summary([])[0] is False)
 
 
+def test_text(W):
+    """smoke.py --text (16 December 2026; evaluate/text_step.py)."""
+    print("5a the text step's smoke run")
+    real = S.Spec(SPEC, ROOT)
+    got = M.text_configs(real)
+    hand = []
+    for b, geo, ro in (("clip_laion2b", "average", "patch_mean@15"),
+                       ("bioclip2", "average", "patch_mean@15"),
+                       ("bioclip25_huge", "average", "patch_mean@20"),
+                       ("siglip2_naflex", "native", "patch_mean@17")):
+        hand += [{"backbone": b, "kind": "zeroshot", "form": f,
+                  "geometry": geo, "enhancement": "clahe", "tta": "mirror"}
+                 for f in ("scientific", "common", "taxonomic_common")]
+        hand += [{"backbone": b, "readout": ro, "geometry": geo,
+                  "enhancement": "clahe", "tta": "mirror",
+                  "centring": "survey", "scaling": "whitening", "rule": r,
+                  "route": rt} for r, rt in (
+                      ({"name": "prototype"}, "direct"),
+                      ({"name": "lda"}, "direct"),
+                      ({"name": "labelprop", "K": 100}, "direct"),
+                      ({"name": "knn", "T": 0.007}, "tree"))]
+    check("the real spec's 28 by hand: per text backbone three zero-shot "
+          "forms and four stand-in winners", got == hand, str(len(got)))
+    run, tmp, spec = W["run"], W["tmp"], W["spec"]
+    rp, out = os.path.join(tmp, "run.yaml"), os.path.join(tmp, "smoke_text")
+    keep = (M.git_state, M.text_configs, TS.image_probabilities)
+    cfgs = [c for i, c in enumerate(M.text_configs(spec)) if i in (0, 3, 6)]
+    check("on the world: one zero-shot, nearest prototype, k-NN on the tree "
+          "route (the rest were run once by hand)",
+          [c.get("kind") or (c["rule"]["name"], c["route"]) for c in cfgs]
+          == ["zeroshot", ("prototype", "direct"), ("knn", "tree")])
+
+    def go(o, *more):
+        try:
+            quiet(lambda: M.main(["--text", "--out", o, "--run", rp,
+                                  "--device", "cpu", *more]))
+        except SystemExit as e:
+            return e.code
+    try:
+        M.git_state = lambda root: dict(CLEAN)
+        M.text_configs = lambda spec: cfgs
+        before = tree_hash(run["text"])
+        code = go(out)
+        rep = json.load(open(os.path.join(out, "smoke_report.json"),
+                             encoding="utf-8"))
+        check("exit 0; each ran, finite, identical twice",
+              code == 0 and rep["passed"] and [
+                  e["ok"] for e in rep["configurations"]] == [True] * 3,
+              str([e["error"] for e in rep["configurations"]]))
+        check("the same report and entries as the search's, no score in it; "
+              "the text manifest among the pins",
+              rep["what"].startswith("text step smoke run")
+              and all(set(e) == ENTRY_KEYS for e in rep["configurations"])
+              and not keys_in(rep) & SCORE_KEYS
+              and set(rep["provenance"]["inputs_sha256"]) == {
+                  *S.PINS, "text_manifest_sha256"})
+        check("nothing written but --out; the text vectors untouched",
+              tree_hash(run["out"]) is None
+              and tree_hash(run["out_text"]) is None
+              and tree_hash(run["text"]) == before)
+        TS.image_probabilities = lambda cfg, s, k, scale: np.full(
+            np.shape(s), 1 / 69) * (1 + np.arange(69))
+        code = go(out + "_w")
+        rep = json.load(open(os.path.join(out + "_w", "smoke_report.json"),
+                             encoding="utf-8"))
+        errs = [e["error"] or "" for e in rep["configurations"]]
+        check("weight 0 not the stand-in winner: that configuration fails, "
+              "naming what differs and no number; exit 1", code == 1
+              and [e["ok"] for e in rep["configurations"]] == [
+                  True, False, False]
+              and all("weight 0 is not the winner: ['areas_balanced'" in x
+                      for x in errs[1:])
+              and not any(c.isdigit() for x in errs[1:]
+                          for c in x.replace("weight 0", "").replace(
+                              "top3_balanced", "")), str(errs))
+        TS.image_probabilities = keep[2]
+        bad = os.path.join(tmp, "run_badtext.yaml")
+        other = os.path.join(tmp, "other_text")
+        shutil.copytree(run["text"], other)
+        with open(os.path.join(other, "text_manifest.json"), "a") as fh:
+            fh.write(" ")
+        with open(bad, "w", encoding="utf-8") as fh:
+            yaml.safe_dump(dict(run, text=other), fh)
+        check("text vectors other than the spec's pin: refused", "not the "
+              "pinned" in str(go(out + "_p", "--run", bad)))
+        check("run.yaml's out_text refused as --out", raises(
+            lambda: M.refuse_out(os.path.join(run["out_text"], "s"), run),
+            M.SmokeError, "run.yaml's out_text"))
+    finally:
+        M.git_state, M.text_configs, TS.image_probabilities = keep
+
+
 def test_main(W):
     print("6 main: smoke.py end to end on the world")
     run, tmp = W["run"], W["tmp"]
@@ -818,6 +914,7 @@ def main():
             return
         W["job"] = M.smoke_job(spec, run, W["folder"])
         guarded("5 scoring", lambda: test_scoring(W))
+        guarded("5a text", lambda: test_text(W))
         guarded("6 main", lambda: test_main(W))
         import torch
         if torch.cuda.is_available():

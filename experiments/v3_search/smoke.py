@@ -4,6 +4,7 @@ decisions", "WP25c", points (a)-(d), 14 December 2026). Thin: the work is
 in evaluate/search.py and evaluate/draws.py.
 
     python experiments/v3_search/smoke.py --out <empty folder outside the repo>
+    python experiments/v3_search/smoke.py --text --out <another empty folder>
 
 What it is for: the real code, on real embeddings at real sizes, once,
 before WP26's first trial freezes the spec, so that a crash, a GPU memory
@@ -34,6 +35,19 @@ counts: no validation data, and no score is written anywhere.
            the rule's and the prototype's scores, each draw and k, compared
            in memory). No score (point c).
 
+--text (16 December 2026) does the same for the text step
+(evaluate/text_step.py), on the same training job, for the four text
+backbones, each at its heaviest images (as above):
+
+  zero-shot  the three forms: scored, then its full record made (rank
+             recall, predictions)
+  blends     all nine into each of four stand-in winners, the cases whose
+             probabilities differ in kind: nearest prototype and LDA on the
+             direct route (the logit scale; LDA's k = 1), label propagation
+             (negatives clipped), soft k-NN on the tree route (species
+             excluded). Besides running, finite and repeating exactly, weight
+             0 must give the stand-in winner's own scoring, every number.
+
 Refuses: uncommitted changes; an --out that is not empty or lies inside
 the repository, run.yaml's results folder or its draws folder; inputs whose
 sha256 differs from the specs; any crop in the job's draws or pool that is
@@ -55,7 +69,7 @@ import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
-from evaluate import classify, processing, search  # noqa: E402
+from evaluate import classify, processing, search, text_step  # noqa: E402
 from evaluate import draws as D  # noqa: E402
 from extract.provenance import device_info, git_state, versions  # noqa: E402
 from splits.spec import load_yaml_strict  # noqa: E402
@@ -177,6 +191,72 @@ def configs(spec, backbones=None):
     return out
 
 
+def text_configs(spec):
+    """--text: per text backbone, the three zero-shot forms, then the four
+    stand-in winners, each at the heaviest images (configs' geometry, CLAHE
+    and mirror) and, for the winners, its readout and processing."""
+    rules = [({"name": "prototype"}, "direct"), ({"name": "lda"}, "direct"),
+             ({"name": "labelprop", "K": max(spec.rules["labelprop"]["K"])},
+              "direct"),
+             ({"name": "knn", "T": min(spec.rules["knn"]["T"])}, "tree")]
+    out = []
+    for b in spec.rules["text_backbones"]:
+        base = configs(spec, (b,))[0]
+        out += [c for c in text_step.zeroshot_configs(spec, b)
+                if all(c[k] == base[k] for k in ("geometry", "enhancement",
+                                                 "tta"))]
+        for rule, route in rules:
+            out.append({**base, "rule": rule, "route": route})
+            search.check_config(out[-1], spec)
+    return out
+
+
+class TextVectors:
+    """run_smoke's `vectors` for --text: a zero-shot configuration's image
+    side, or a stand-in winner's vectors as the search reads them."""
+
+    def __init__(self, vectors, texts):
+        self.vectors, self.texts = vectors, texts
+
+    def views(self, *a):
+        return self.vectors.views(*a)
+
+    def __call__(self, cfg, job):
+        if cfg.get("kind") == "zeroshot":
+            return text_step.image_side(self.vectors, cfg, job,
+                                        self.texts[cfg["backbone"]])
+        return self.vectors(cfg, job)
+
+
+def text_scorer(vectors, texts, route):
+    """run_smoke's `scorer` for --text: everything the text step computes
+    from one configuration; a weight 0 that is not the stand-in winner is an
+    error, which names no number."""
+    def score(cfg, spec, job, X, device, _tr):
+        text = texts[cfg["backbone"]]
+        if cfg.get("kind") == "zeroshot":
+            T = text.vectors[cfg["form"]]
+            out = [text_step.score_zeroshot(X, T, job)]
+            each = text_step.zeroshot_rankings(X, T, text.scale, job)
+        else:
+            b = text_step.Blender(cfg, spec, job, vectors, text, route,
+                                  device)
+            mix = spec.raw["blend"]
+            pairs = [(w, f) for w in mix["weights"] for f in mix["forms"]]
+            out = text_step.score_blends(b, [(0.0, text.forms[0])] + pairs)
+            own, _ = search.score_trial(cfg, spec, job, X, device, route)
+            bad = sorted(k for k in own if not np.array_equal(own[k],
+                                                              out[0][k]))
+            if bad:
+                raise SmokeError(f"weight 0 is not the winner: {bad}")
+            each = b.rankings(*pairs[-1])
+        each = text_step.once(each)
+        rank = search.rank_recall(each, spec, job, route)
+        _, rows = search.prediction_rows(each, spec, job, route)
+        return (out, rank, [[float(p) for p in r[10:15]] for r in rows]), None
+    return score
+
+
 # ==================================================================== run
 def _numbers(x):
     """Every number in a nested result, as one float64 array."""
@@ -240,7 +320,7 @@ def run_smoke(cfgs, spec, job, vectors, device, route, log=print,
             X = vectors(cfg, job)
             e["seconds"]["vectors"] = time.time() - t0
             e["vectors_finite"] = bool(np.isfinite(X).all())
-            tr = route if cfg["route"] == "tree" else None
+            tr = route if cfg.get("route") == "tree" else None
             if cuda:
                 torch.cuda.empty_cache()
                 torch.cuda.reset_peak_memory_stats(device)
@@ -276,6 +356,8 @@ def run_smoke(cfgs, spec, job, vectors, device, route, log=print,
 
 def line(e):
     c = e["config"]
+    if c.get("kind") == "zeroshot":
+        c = {**c, "rule": {"name": f"zeroshot {c['form']}"}, "route": "direct"}
     rule = c["rule"]["name"] + "".join(
         f" {k}={v}" for k, v in sorted(c["rule"].items()) if k != "name")
     s = e["seconds"]
@@ -296,10 +378,11 @@ def _real(p):
 
 
 def refuse_out(out, run, root=ROOT):
-    """--out must be empty and outside the repository, the results folder
+    """--out must be empty and outside the repository, the results folders
     and the draws folder (compared as real paths, case folded on Windows)."""
     o = _real(out)
     for name, p in (("the repository", root), ("run.yaml's out", run["out"]),
+                    ("run.yaml's out_text", run["out_text"]),
                     ("run.yaml's draws", run["draws"])):
         p = _real(p)
         if o == p or o.startswith(p.rstrip(os.sep) + os.sep):
@@ -321,6 +404,8 @@ def main(argv=None):
     ap.add_argument("--run", default=os.path.join(ROOT, "experiments",
                                                   "v3_search", "run.yaml"))
     ap.add_argument("--device", help="overrides run.yaml's device")
+    ap.add_argument("--text", action="store_true",
+                    help="the text step's smoke run instead")
     args = ap.parse_args(argv)
     gs = git_state(ROOT)
     if gs["dirty"] is not False:
@@ -337,7 +422,10 @@ def main(argv=None):
         dspec = load_yaml_strict(os.path.join(repo,
                                               spec.raw["inputs"]["draws_spec"]))
         D.validate_v3_spec(dspec)
-        cfgs = configs(spec)                 # refused before anything is read
+        # refused before anything is read
+        cfgs = text_configs(spec) if args.text else configs(spec)
+        if args.text:
+            pins["text_manifest_sha256"] = text_step.text_pin(spec, run)
         classify.deterministic()             # before any CUDA work
         import torch
         dev = torch.device(args.device or run["device"])
@@ -353,9 +441,14 @@ def main(argv=None):
         print(f"smoke-train: {len(species)} species, {len(job.pool_keys)} "
               f"crops in the pool, {[len(d['q_rows']) for d in job.draws]}"
               " queries per draw")
+        vec, scorer = search.Vectors(spec_s, run_s), None
+        if args.text:
+            texts = {b: text_step.Text(spec_s, run_s, b, job.species)
+                     for b in spec.rules["text_backbones"]}
+            vec = TextVectors(vec, texts)
+            scorer = text_scorer(vec, texts, route)
         t0 = time.time()
-        entries = run_smoke(cfgs, spec_s, job, search.Vectors(spec_s, run_s),
-                            dev, route)
+        entries = run_smoke(cfgs, spec_s, job, vec, dev, route, scorer=scorer)
     except (search.SearchError, D.DrawError, processing.ProcessingError,
             SmokeError) as e:
         sys.exit(f"\nSMOKE RUN NOT RUN: {e}")
@@ -365,7 +458,8 @@ def main(argv=None):
     v = versions()
     v.update({"python": platform.python_version(),
               "scikit-learn": sklearn.__version__, "scipy": scipy.__version__})
-    report = {"what": "WP25c smoke run: no score is recorded (point c)",
+    report = {"what": ("text step" if args.text else "WP25c") + " smoke run: "
+              "no score is recorded (point c)",
               "provenance": {"commit": gs["commit"], "dirty": gs["dirty"],
                              "spec_sha256": spec.sha256,
                              "run_yaml_sha256": D.sha256_file(args.run),

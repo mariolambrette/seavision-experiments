@@ -489,6 +489,25 @@ def ranked(scores, prototype_scores, top=None, neg_inf=False):
     return order if top is None else order[:, :top]
 
 
+def blend_ranked(p, winner_scores, prototype_scores, top=None):
+    """Classes in order for every query by blended probability; exact ties
+    by the winner's own score, then nearest prototype, then the lowest class
+    index (spec blend.ties), so at weight 0 the order is the winner's even
+    where its probabilities tie (label propagation's negatives are clipped).
+    winner_scores may hold minus infinity (the tree route). -> int64
+    [queries, top or C]."""
+    p, s, q = (np.asarray(x, np.float64) for x in
+               (p, winner_scores, prototype_scores))
+    if p.ndim != 2 or p.shape != s.shape or p.shape != q.shape:
+        raise ClassifyError("probabilities and scores differ in shape")
+    if not (np.isfinite(p).all() and np.isfinite(q).all()) or \
+            np.isnan(s).any() or (s == np.inf).any():
+        raise ClassifyError("probabilities or scores not finite")
+    idx = np.broadcast_to(np.arange(p.shape[1]), p.shape)
+    order = np.lexsort((idx, -q, -s, -p), axis=1)
+    return order if top is None else order[:, :top]
+
+
 # ============================================================ v3 tree route
 # Schedule WP25b; project doc "WP25 config decisions", decisions 9 and 10;
 # experiments/v3_search/spec.yaml `search_space.tree_route`, `prototype_T`,

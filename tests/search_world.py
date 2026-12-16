@@ -19,6 +19,15 @@ will read for real.
                    own instead, with no species signal, so no configuration
                    ties exactly with the planted one. The default world is
                    unchanged (its random draws come first).
+  text             (the text part, 16 December 2026) `fake`'s text vectors, in
+                   extract/text.py's layout, pinned in the world's search
+                   spec. Planted: form `scientific` points along each
+                   species' own direction in `final` (with the survey
+                   offsets and the two noisy axes taken out), `common` is
+                   half noise, `taxonomic_common` noise alone, so the best
+                   zero-shot is `scientific` on square_m10 (or its copy).
+                   The table is in descending AphiaID with five species the
+                   world does not have, so rows must be matched by id.
   tree             (WP25b) a made-up collation shaped like the real one,
                    built into a tree by WP16's own code
                    (evaluate.taxonomy.v3_build, checks T1-T8), read by the
@@ -215,6 +224,52 @@ def _embeddings(keys, info, emb, n_species, d, rng, sig, off, big, own,
     with open(os.path.join(emb, "verify_report.json"), "w",
               encoding="utf-8") as fh:
         json.dump({"all_clean": True}, fh)
+    return mu, np.stack(list(offs.values())), u
+
+
+TEXT_FORMS = ["scientific", "common", "taxonomic_common"]
+TEXT_SCALE = 20.0
+
+
+def _text(folder, species, mu, offs, u, seed=1):
+    """`fake`'s text vectors (module docstring). -> the manifest's sha256."""
+    rng = np.random.default_rng(seed)
+    basis = np.linalg.qr(np.concatenate([offs, u]).T)[0]
+    own = mu - (mu @ basis) @ basis.T
+    own /= np.linalg.norm(own, axis=1, keepdims=True)
+
+    def unit(x):
+        return x / np.linalg.norm(x, axis=-1, keepdims=True)
+    n, d = mu.shape
+    noise = [unit(rng.normal(size=(n, d))) for _ in range(2)]
+    v = np.stack([own, unit(own + noise[0]), noise[1]], 1)
+    ids = [int(s) for s in species] + [1000 + i for i in range(5)]
+    v = np.concatenate([v, unit(rng.normal(size=(5, 3, d)))])
+    order = np.argsort(ids)[::-1]
+    os.makedirs(os.path.join(folder, "fake"))
+    np.save(os.path.join(folder, "fake", "vectors.npy"),
+            v[order].astype(np.float32))
+    with open(os.path.join(folder, "fake", "done.json"), "w",
+              encoding="utf-8") as fh:
+        json.dump({"backbone": "fake", "species_id": [ids[i] for i in order],
+                   "text_forms": TEXT_FORMS, "shape": list(v.shape)}, fh)
+    write_text_manifest(folder)
+    return D.sha256_file(os.path.join(folder, "text_manifest.json"))
+
+
+def write_text_manifest(folder, scale=TEXT_SCALE, passed=True):
+    """text_manifest.json over the files as they are (extract/text.py's
+    fields that the text step reads)."""
+    f = os.path.join(folder, "fake")
+    with open(os.path.join(folder, "text_manifest.json"), "w",
+              encoding="utf-8") as fh:
+        json.dump({"version": "v3", "checks": {"V1": True, "V2": passed},
+                   "text_forms": TEXT_FORMS, "backbones": {"fake": {
+                       "vectors_sha256": D.sha256_file(os.path.join(
+                           f, "vectors.npy")),
+                       "done_sha256": D.sha256_file(os.path.join(
+                           f, "done.json")),
+                       "width": 16, "logit_scale": scale}}}, fh)
 
 
 def build(tmp, n_species=69, d=16, seed=0, sig=1.0, off=1.5, big=3.0,
@@ -231,8 +286,11 @@ def build(tmp, n_species=69, d=16, seed=0, sig=1.0, off=1.5, big=3.0,
     recs, split, info = _records(n_species, train_sizes)
     n_fixed = _split_files(recs, split, rec_dir, split_dir)
     emb = os.path.join(tmp, "embeddings", "v3")
-    _embeddings([r[0] for r in recs], info, emb, n_species, d, rng, sig, off,
-                big, own, view, clahe, copies)
+    planted = _embeddings([r[0] for r in recs], info, emb, n_species, d, rng,
+                          sig, off, big, own, view, clahe, copies)
+    text = os.path.join(tmp, "embeddings", "v3_text")
+    text_sha = _text(text, [str(99_990 + i) for i in range(n_species)],
+                     *planted)
     # the draws, by WP23's own code (checks D1-D12, or it stops)
     real = _load(os.path.join(ROOT, "experiments", "v3_draws", "spec.yaml"))
     run_d = {"spec": "experiments/v3_draws/spec.yaml", "records": rec_dir,
@@ -260,11 +318,14 @@ def build(tmp, n_species=69, d=16, seed=0, sig=1.0, off=1.5, big=3.0,
     run = {"spec": os.path.join(root, "experiments", "v3_search",
                                 "spec.yaml"),
            "embeddings": emb, "draws": os.path.join(tmp, "draws", "v3"),
-           "split": split_dir, "records": rec_dir, "text": None,
+           "split": split_dir, "records": rec_dir, "text": text,
            "taxonomy": taxa,
-           "out": os.path.join(tmp, "results", "v3_search"), "device": "cpu"}
+           "out": os.path.join(tmp, "results", "v3_search"),
+           "out_text": os.path.join(tmp, "results", "v3_search_text"),
+           "device": "cpu"}
     for pin, (folder, name) in S.PINS.items():
         s["inputs"][pin] = D.sha256_file(os.path.join(run[folder], name))
+    s["inputs"]["text_manifest_sha256"] = text_sha
     _dump(s, run["spec"])
     _dump(run, os.path.join(tmp, "run.yaml"))
     return run, root, n_fixed

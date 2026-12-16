@@ -10,14 +10,14 @@ text part (16 December 2026). References are given in full there.
 
 **The search is image-only and the same for all eight backbones.** Text asks a
 question of its own, whether names improve on the images, so it is scored
-afterwards, in a text step with its own output (`procedure.text_step`; its code
-is still to come). It never changes a backbone's winner.
+afterwards, in a text step with its own output (`procedure.text_step`;
+`evaluate/text_step.py`). It never changes a backbone's winner.
 
 | File | What it is |
 |---|---|
 | `spec.yaml` | **What** is searched and how it is scored. Committed before the code that reads it (WP25a's values before WP25a's code; WP25b's, in fields of their own, before WP25b's). Editable until WP26's first trial; frozen from then: a change is a new version (`v3.1`) in its own output folder (decision 7a). |
 | `run.yaml` | Where from and where to. The only file with machine paths; it never changes what is produced. |
-| `run.py` | Thin entry script, one backbone per command, scoring only the procedure's own steps (WP25b code part 4: `--config` removed, so no configuration chosen by hand can enter a backbone's ties): `--step1` the default configuration; `--step2` (after step 1) every readout under the four processing options; `--search` the TPE search over step 2's three readouts to the 500th ask, then the reruns, the winner's record and the search manifest; `--rerun <trial>` one recorded trial rescored into `reruns/` and compared exactly. Each records its trials and rewrites `trials_index.csv`; killed at any point, the same command resumes. The work is in `evaluate/search.py`; a tree-route configuration reads WP16's tree through `evaluate.taxonomy.load()` (`search.job_route`). All eight backbones run (the four text backbones were refused from 9 to 16 December, while zero-shot was still to join the search and the blend its manifest). |
+| `run.py` | Thin entry script, one backbone per command, scoring only the procedure's own steps (WP25b code part 4: `--config` removed, so no configuration chosen by hand can enter a backbone's ties): `--step1` the default configuration; `--step2` (after step 1) every readout under the four processing options; `--search` the TPE search over step 2's three readouts to the 500th ask, then the reruns, the winner's record and the search manifest; `--rerun <trial>` one recorded trial rescored into `reruns/` and compared exactly. `--text`, for a text backbone whose search is complete, the text step (the work is in `evaluate/text_step.py`). Each records its trials and rewrites `trials_index.csv`; killed at any point, the same command resumes. The work is in `evaluate/search.py`; a tree-route configuration reads WP16's tree through `evaluate.taxonomy.load()` (`search.job_route`). All eight backbones run (the four text backbones were refused from 9 to 16 December, while zero-shot was still to join the search and the blend its manifest). |
 | `README.md` | This file. |
 
 Nothing in `spec.yaml` is `PENDING` any more. `inputs.text_manifest_sha256`
@@ -136,7 +136,33 @@ results/v3_search/<backbone>/
                                     from then on (a failed check is examined, never run again until it passes)
 ```
 
+The text step's (`run.yaml` `out_text`; `run.py --text`, for a text backbone
+whose search is complete):
+
+```
+results/v3_search_text/<backbone>/
+  trials/<trial>_<config id>.json   as the search's: the zero-shot configurations in the spec's order (trials 0-59,
+                                    0-71 for SigLIP 2), then the 9 blends into the winner
+  weight_zero.json                  the blend at w = 0, made in the same pass as the 9: it must be the winner (X4)
+  text_index.csv                    computed from the JSON files, one row per configuration
+  reruns/<trial>_<config id>.json   the best zero-shot and the best blend, rescored from scratch (X5)
+  text_on/, names_only/             the best blend's and the best zero-shot's full record, as winner/:
+                                    result.json and predictions.csv.gz
+  text_step_manifest.json           provenance (the search manifest's sha256 among the inputs), the three results
+                                    with their recall at each k, text on against text off, the checks; written
+                                    only if X1-X6 pass, and then the folder is closed
+  text_step_manifest.failed.json    instead, if a check fails; the step is refused from then on
+```
+
+A text configuration is canonical JSON too: `{"backbone", "kind": "zeroshot",
+"form", "geometry", "enhancement", "tta"}` or `{"backbone", "kind": "blend",
+"winner", "weight", "form"}`, `winner` being the winner's configuration id.
+
 ## Before WP26 (decision 7a)
+
+`smoke.py --text` is the same for the text step: the three zero-shot forms and
+the nine blends into four stand-in winners for each text backbone, weight 0
+checked against each winner's own scoring.
 
 WP25c is a smoke run, not a timing run: every rule at its most expensive
 setting, both routes, the largest backbone, SigLIP 2 and one small backbone,
