@@ -101,7 +101,7 @@ def test_spec(tmp):
     ok = all(S.check_config(sp.default(b), sp) for b in sp.backbones)
     check("the real spec loads; every backbone's step 1 is valid", ok
           and sp.ks == [1, 5, 20, 50] and sp.n_draws == 10
-          and not sp.text_ready)
+          and sp.text_ready)
     base = yaml.safe_load(open(real, encoding="utf-8"))
 
     def broken(fn):
@@ -111,6 +111,9 @@ def test_spec(tmp):
         with open(p, "w", encoding="utf-8") as fh:
             yaml.safe_dump(s, fh, sort_keys=False)
         return lambda: S.Spec(p, ROOT)
+    check("without the text manifest's pin, text is not ready",
+          not broken(lambda s: s["inputs"].update(
+              text_manifest_sha256=None))().text_ready)
     cases = {
         "probe iterations": lambda s: s["rules"]["probe"].update(max_iter=500),
         "k-NN temperatures": lambda s: s["rules"]["knn"].update(T=[0.05]),

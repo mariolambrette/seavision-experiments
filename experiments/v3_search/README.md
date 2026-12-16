@@ -16,10 +16,11 @@ full there.
 | `README.md` | This file. |
 
 Nothing in `spec.yaml` is `PENDING` any more. `inputs.text_manifest_sha256`
-is null until the text extraction is verified; the text rules refuse to run
-until then. WP25b's values are in fields of their own (`search_space.tree_route`
-and `prototype_T`, `probabilities`, `procedure.step2_readouts` and `search`,
-`record`, `inputs.tree_*`): the sections `rules`, `processing`, `ties`, `seeds`
+was pinned on 16 December 2026, once the text vectors were verified
+(`experiments/v3_text/`); no code reads them until the text part of the
+search, so the text rules still refuse to run. WP25b's values are in fields
+of their own (`search_space.tree_route` and `prototype_T`, `probabilities`,
+`procedure.step2_readouts` and `search`, `record`, `inputs.tree_*`): the sections `rules`, `processing`, `ties`, `seeds`
 and `determinism` are unchanged since WP25a, as the code requires.
 
 ## Fields of `spec.yaml`
@@ -29,7 +30,7 @@ and `determinism` are unchanged since WP25a, as the code requires.
 | `spec_format`, `version`, `decided`, `decided_wp25b` | 1, v3, 2026-12-04, 2026-12-08 | Layout of this file; the output version; the dates WP25a's and WP25b's decisions were settled. |
 | `inputs.extract_spec`, `draws_spec`, `split_spec` | repo paths | Backbones, readouts and geometries come from the extraction spec; the ks from the draws spec; neither is copied here, so they cannot drift. |
 | `inputs.*_sha256` | sha256 of each input | Pinned by content: a different file stops the run before anything is scored. The verification report and draws manifest prove WP24 and WP23 passed their checks; the record list gives each crop's survey (centring), the split each crop's partition (the pool for centring, whitening and label propagation). |
-| `inputs.text_manifest_sha256` | null | The text vectors (decision 2) are extracted separately; text rules refuse to run until it is pinned, before WP26. |
+| `inputs.text_manifest_sha256` | sha256 of `embeddings/v3_text/text_manifest.json` | The text vectors (decision 2), made and verified by `experiments/v3_text/` (checks V1–V6). The manifest holds each backbone's vectors' sha256 and logit scale, so pinning it pins them all. Checked by the code that reads them (the text part). |
 | `inputs.tree_spec`, `tree_manifest_sha256` | repo path; sha256 of `taxonomy/v3/tree_manifest.json` | WP16's tree, read only through `evaluate.taxonomy.load()`, which checks every file against the manifest; the manifest is pinned here, so the tree the search used cannot change unnoticed. The route's levels come from the tree spec (`tree.route_ranks`), not copied. |
 | `score.job`, `test_job`, `additional_job` | main-validation, main-test, additional-test | The WP23 jobs: the score that chooses, the same score on test (WP27, reported), the additional scores (reported). |
 | `score.ks` | 1, 5, 20, 50 | The method's grid (largest k 50, WP22); checked equal to the draws spec's main jobs. |
@@ -98,8 +99,9 @@ not recomputed. A missing, extra or out-of-range field is refused.
 `1.0` cannot both name a setting, and one configuration has one id
 (`evaluate.search.canonical`: keys sorted, no spaces, ASCII).
 
-**Refused for now:** zero-shot and the blend, until the text extraction
-exists and `text_manifest_sha256` is set (7 December 2026); and every step for
+**Refused for now:** zero-shot and the blend, until the text part of the
+search reads the text vectors (7 December 2026; the vectors themselves exist
+and are pinned since 16 December); and every step for
 the four text backbones (CLIP LAION-2B, BioCLIP 2, BioCLIP 2.5 Huge, SigLIP 2),
 until the text part adds zero-shot to their space and the blend after it
 (9 December 2026, code part 4: a backbone's folder must hold one commit, M1).

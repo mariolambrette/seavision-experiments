@@ -35,7 +35,7 @@ inputs:
   split_manifest_sha256: 5411E14F7A0A6EF67E8C9ECB13F64BB7196410B04C719852881479E94B73EB4E   # splits/v3/split/split_manifest.json
   records_crops_sha256:  F093151A573AE558ACF12363962F87A3E2B332A7A0FD3066F49AA5A9C1121A43   # splits/v3/records/records_crops.csv.gz (survey of each crop)
   split_crops_sha256:    06A14749D9BCC338F4E7C797B18098794181F2B28D6AD6ACAF0E0798A43EBDC9   # splits/v3/split/split_crops.csv.gz (partition of each crop)
-  text_manifest_sha256: null                       # embeddings/v3_text manifest; set before WP26 (decision 2). Text rules refuse to run while null.
+  text_manifest_sha256: 17C06D33904797F88C2DCC4541FFF7208D52C92FD75C99E352BB7EE517324781   # embeddings/v3_text/text_manifest.json (decision 2; made and verified at 560584e, checks V1-V6 passed); taken on the workstation, 16 December 2026
   tree_spec: experiments/v3_tree/spec.yaml         # the tree route's levels (tree.route_ranks); WP16
   tree_manifest_sha256: C1E3A9E015BFCA3D88A330D31D0CA4C448B6F26808F0EFDB7572E38C9E5F205C   # taxonomy/v3/tree_manifest.json (WP16, built at f8210ba, checks T1-T8 passed); taken on the workstation, 8 December 2026, at ee39966
 
