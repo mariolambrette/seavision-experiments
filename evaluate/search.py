@@ -33,10 +33,12 @@
                  M1-M6 and search_manifest.json, or
                  search_manifest.failed.json (decision 12b)
 
-Refused for now (project doc, 7 December 2026): configurations that need
-text (zero-shot, the blend) until the text extraction exists and the spec's
-text_manifest_sha256 is set; and (9 December 2026) every step for the text
-backbones, until the text part adds zero-shot and the blend.
+The search is image-only and the same for all eight backbones (project doc,
+"The text part of the search", 16 December 2026). Text, zero-shot and the
+blend into a text backbone's winner, is scored afterwards in a step of its
+own (spec procedure.text_step), with its own records: refused here. The spec's
+rules for it are checked here all the same, so every search record's spec
+holds the values agreed before the first trial.
 
 A configuration (decision 7b):
 
@@ -59,6 +61,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import time
 import warnings
 from collections import Counter, defaultdict
@@ -220,7 +223,37 @@ PINS = {"embeddings_verify_report_sha256": ("embeddings",
         "tree_manifest_sha256": ("taxonomy", taxonomy.MANIFEST)}
 INDEX_COLUMNS = ["trial", "step", "config_id", "repeat_of", "mean_balanced",
                  "sd_balanced", "mean_crop", "sd_crop"]
-STEPS = ("step1", "step2", "search", "blend", "rerun")
+STEPS = ("step1", "step2", "search", "rerun")
+# The text step (project doc, "The text part of the search", points 1-3,
+# 16 December 2026): agreed before any trial, carried out by code of its own.
+BLEND = {
+    "into": "image_only_winner", "text_side_views": "the_winners",
+    "weights": [0.25, 0.5, 0.75],
+    "forms": ["scientific", "common", "taxonomic_common"],
+    "combine": "weighted_sum",
+    "ties": ["winners_score", "prototype", "lowest_aphia_id"],
+    "probabilities": {
+        "text": "softmax_of_logit_scale_times_cos",
+        "tree_route": "the_winners_own",
+        "prototype": "softmax_of_minus_half_logit_scale_times_"
+                     "squared_distance",
+        "lda": "posterior", "lda_at_k1": "as_prototype", "probe": "softmax",
+        "mlp": "softmax", "knn": "normalised_votes",
+        "labelprop": "row_normalised"}}
+TEXT_STEP = {
+    "backbones": "rules.text_backbones", "after": "search_manifest",
+    "zeroshot": "every_configuration",
+    "zeroshot_order": ["form", "geometry", "enhancement", "tta"],
+    "zeroshot_ties": "lowest_aphia_id",
+    "blend": "every_weight_and_form", "blend_order": ["weight", "form"],
+    "best": "highest_mean_area", "equal_means": "first_in_order",
+    "results": ["text_off", "text_on", "names_only"],
+    "full_record": ["text_on", "names_only"],
+    "text_on_against_text_off": "ties_rule", "chooses": "nothing",
+    "output": "own_folder",
+    "manifest_checks": ["X1_records", "X2_complete", "X3_search_manifest",
+                        "X4_weight_zero", "X5_reruns", "X6_index"]}
+PROCEDURE = {"step1_default", "step2_readouts", "search", "text_step"}
 
 
 # -------------------------------------------------------------------- spec
@@ -266,7 +299,6 @@ class Spec:
         self.seed = s["seeds"]["seed"]
         self.rules = s["rules"]
         self.space = s["search_space"]
-        self.text_ready = s["inputs"].get("text_manifest_sha256") is not None
         if not set(self.space["geometry_average"]) <= {
                 g for b in self.backbones.values() for g in b["geometries"]}:
             raise SearchError("geometry_average names unknown geometries")
@@ -308,6 +340,19 @@ class Spec:
                                **IMPLEMENTED_RECORD_PART4}:
             raise SearchError("spec 'record' is not what this code "
                               "implements")
+        # The text step's rules, agreed before any trial (16 December 2026).
+        if not re.fullmatch("[0-9A-F]{64}", str(
+                s["inputs"].get("text_manifest_sha256"))):
+            raise SearchError("spec 'inputs.text_manifest_sha256' must pin "
+                              "the text vectors")
+        if s.get("blend") != BLEND:
+            raise SearchError("spec 'blend' is not what was agreed")
+        if set(proc) != PROCEDURE:
+            raise SearchError("spec 'procedure' has fields missing or extra: "
+                              f"{sorted(set(proc) ^ PROCEDURE)}")
+        if proc["text_step"] != TEXT_STEP:
+            raise SearchError("spec 'procedure.text_step' is not what was "
+                              "agreed")
 
     def default(self, backbone):
         """The step-1 configuration of a backbone (spec procedure)."""
@@ -322,16 +367,15 @@ def check_config(cfg, spec):
     """Refuse a configuration with a missing, extra, mistyped or
     out-of-range field (decision 7b): on the tree route, nearest prototype
     needs its T (decision 10a), and label propagation and zero-shot are
-    refused (9c); on the direct route prototype takes no T. Text rules are
-    refused for now (module docstring)."""
+    refused (9c); on the direct route prototype takes no T. Zero-shot and
+    the blend belong to the text step, not the search (module docstring)."""
     if not isinstance(cfg, dict):
         raise SearchError("a configuration is a JSON object")
     rule = cfg.get("rule")
     if "blend" in cfg or (isinstance(rule, dict)
                           and rule.get("name") == "zeroshot"):
-        raise SearchError("text rules (zero-shot, blend) wait for the text "
-                          "extraction" + ("" if not spec.text_ready else
-                                          " to be wired into the search"))
+        raise SearchError("zero-shot and the blend are scored in the text "
+                          "step, not in the search")
     if set(cfg) != set(BASE_FIELDS):
         raise SearchError(f"fields {sorted(set(cfg) ^ set(BASE_FIELDS))} "
                           "missing or extra")
@@ -776,7 +820,6 @@ def run_trial(cfg, step, spec, job, vectors, folder, provenance,
     search trial (its ask, seed, Optuna parameters and readouts), kept in
     the record. -> (record, reused)."""
     check_config(cfg, spec)
-    refuse_text_backbone(spec, cfg["backbone"])        # code part 4
     if step not in STEPS:
         raise SearchError(f"step {step!r}")
     if cfg["route"] == "tree" and route is None:
@@ -875,7 +918,7 @@ def search_space(spec, backbone, readouts):
     2's choice) in the extraction spec's order, so the space depends only on
     which were kept; geometry: the extraction spec's, then `average` where
     its four geometries exist; rule: the spec's rules this code runs, in the
-    spec's order (zero-shot waits for the text part); <rule>_<setting>: the
+    spec's order (zero-shot is the text step's); <rule>_<setting>: the
     spec's list; route, prototype_T, enhancement, tta, centring, scaling:
     the spec's lists. -> {parameter: [choices]}"""
     bb = spec.backbones.get(backbone)
@@ -1111,7 +1154,6 @@ def run_search(spec, backbone, readouts, folder, provenance, score,
                           f"{spec.search['optuna']} (decision 13)")
     if os.path.exists(os.path.join(folder, "search_manifest.json")):
         raise SearchError(f"{folder}: this backbone's search is complete")
-    refuse_text_backbone(spec, backbone)               # code part 4
     space = search_space(spec, backbone, readouts)
     no_tree = spec.space["tree_route"]["not_for_rules"]
     done = {"asks": 0, "scored": 0, "repeats": 0,
@@ -1180,7 +1222,8 @@ def trial_scorer(spec, job, vectors, folder, provenance, device="cpu",
 #      trials/ (ties, repeats, index, Optuna's history, counts)
 #   3  the winner's full record, <backbone>/winner/, is written here, before
 #      the manifest that holds its hash
-#   4  text backbones are refused in every step until the text part exists
+#   4  (lifted 16 December 2026) text backbones were refused in every step
+#      while zero-shot was to join the search; they search as any other
 #   5  the reruns: the winner, then the scored trials in trial order, each
 #      only if it brings a value not yet covered, until every value the
 #      scored trials hold is covered; values never scored are listed
@@ -1201,17 +1244,6 @@ BUDGET = {"mean_s_per_configuration": 100.0,
           "search_gpu_hours_eight_backbones": 110.0,
           "source": "schedule v3, Budget (timed sample, 23 November 2026, "
                     "stand-in code, +/- 2x)"}
-
-
-def refuse_text_backbone(spec, backbone):
-    """Point 4 (9 December 2026): a text backbone's search needs zero-shot
-    in its space and the blend after it (decision 4c), and its folder must
-    hold one commit (M1), so nothing is scored for it until the text part
-    exists."""
-    if backbone in spec.rules["text_backbones"]:
-        raise SearchError(f"{backbone} is a text backbone: refused until the "
-                          "text part (zero-shot in the search space, the "
-                          "blend step) exists")
 
 
 # ------------------------------------------------------------------ step 2
@@ -1296,9 +1328,8 @@ def step2_result(records, spec, backbone):
 
 def step2_choice(folder, spec, backbone):
     """Step 2's readouts, in the extraction spec's order (decision 12a),
-    read from the records; refused until step 2 is complete (step2_result)
-    and for a text backbone."""
-    refuse_text_backbone(spec, backbone)
+    read from the records; refused until step 2 is complete
+    (step2_result)."""
     return step2_result(read_records(folder), spec, backbone)["choice"]
 
 
@@ -1315,10 +1346,9 @@ def run_step2(spec, backbone, folder, score, log=None):
     """Step 2 (decision 12a): every step-2 configuration not yet scored on
     the job, in step2_configs order, recorded as the backbone's next trial
     by score(cfg) (step2_scorer); step 1's configuration returns its
-    record. Resumes by the same call. Refused: a text backbone, a complete
-    backbone, and step 1 not yet recorded (the procedure's order).
+    record. Resumes by the same call. Refused: a complete backbone, and
+    step 1 not yet recorded (the procedure's order).
     -> {"scored", "reused"}"""
-    refuse_text_backbone(spec, backbone)
     if os.path.exists(os.path.join(folder, MANIFEST)):
         raise SearchError(f"{folder}: this backbone's search is complete")
     default = spec.default(backbone)
@@ -1377,7 +1407,6 @@ def trial_rescorer(spec, job, vectors, device="cpu", route=None):
     `route`: the job's tree route (job_route), for tree configurations."""
     def rescore(cfg):
         check_config(cfg, spec)
-        refuse_text_backbone(spec, cfg["backbone"])
         t0 = time.time()
         start = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
         X = vectors(cfg, job)
@@ -1849,12 +1878,11 @@ def close_search(spec, backbone, folder, provenance, rescore, predict,
     If every check passes, search_manifest.json is written via .part and
     closes the folder; otherwise search_manifest.failed.json, and the
     backbone is refused from then on (a check that fails is examined, never
-    run again until it passes). Refused: a text backbone; a complete
-    backbone; one with a failed manifest; an Optuna version other than the
-    spec's (M3 replays with it). .part files are discarded first.
+    run again until it passes). Refused: a complete backbone; one with a
+    failed manifest; an Optuna version other than the spec's (M3 replays
+    with it). .part files are discarded first.
     -> {"passed", "path", "report"}"""
     import optuna
-    refuse_text_backbone(spec, backbone)
     if os.path.exists(os.path.join(folder, MANIFEST)):
         raise SearchError(f"{folder}: this backbone's search is complete")
     if os.path.exists(os.path.join(folder, FAILED)):

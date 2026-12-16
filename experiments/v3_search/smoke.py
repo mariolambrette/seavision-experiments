@@ -24,8 +24,8 @@ counts: no validation data, and no score is written anywhere.
            native geometry instead; CLAHE; survey centring; whitening) and
            the patch mean at the earliest intermediate layer. Each is
            scored twice on the device, through `Vectors` and `score_trial`,
-           never `run_trial` (point a: the text backbones' refusal stays
-           where it is, in everything that writes records).
+           never `run_trial` (point a: which then refused text backbones,
+           a refusal lifted on 16 December 2026), so nothing is recorded.
   writes   <out>/smoke_report.json: per configuration only whether it ran
            (and the error if not), the seconds, the peak GPU memory, whether
            every vector and every number scored was finite, and whether the

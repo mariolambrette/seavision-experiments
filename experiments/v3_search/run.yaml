@@ -13,13 +13,17 @@ embeddings: D:/marineai/classification-experiments/embeddings/v3
 draws: D:/marineai/classification-experiments/draws/v3
 split: D:/marineai/classification-experiments/splits/v3/split
 records: D:/marineai/classification-experiments/splits/v3/records
-text: D:/marineai/classification-experiments/embeddings/v3_text   # the text vectors (text_manifest.json pinned in spec.yaml)
+text: D:/marineai/classification-experiments/embeddings/v3_text   # the text vectors (text_manifest.json pinned in spec.yaml); read by the text step only
 taxonomy: D:/marineai/classification-experiments/taxonomy/v3   # WP16's tree (tree_manifest.json pinned in spec.yaml)
 
 # Output: <out>/<backbone>/ (one folder per backbone; never written into once
 # that backbone's search is complete). results/ reaches the NAS through
 # scripts/sync_storage.ps1 -Task push-derived.
 out: D:/marineai/classification-experiments/results/v3_search
+
+# Output of the text step (spec procedure.text_step), after a text backbone's
+# search is complete: <out_text>/<backbone>/.
+out_text: D:/marineai/classification-experiments/results/v3_search_text
 
 # Device (one backbone per command; choose the GPU on the command line if
 # both run at once).

@@ -376,11 +376,21 @@ def test_space(spec):
     sig = S.search_space(real, "siglip2_naflex",
                          ["final", "patch_mean@24", "patch_mean@17"])
     check("SigLIP 2 (real spec): native in the extraction spec's place, then "
-          "average; patch-mean readouts; no zero-shot until the text part",
+          "average; patch-mean readouts; no zero-shot (the text step's)",
           sig["geometry"] == ["letterbox", "distort", "native", "square_m00",
                               "square_m10", "average"]
           and sig["readout"] == ["patch_mean@17", "patch_mean@24", "final"]
           and "zeroshot" not in sig["rule"])
+    rest = {b: {k: v for k, v in S.search_space(
+        real, b, real.backbones[b]["arrays"][-3:]).items()
+        if k not in ("readout", "geometry")} for b in real.backbones}
+    text = real.rules["text_backbones"]
+    check("the real spec: all eight backbones, text or not, search the same "
+          "rules and settings (geometry apart, for SigLIP 2)",
+          len(rest) == 8 and len(text) == 4
+          and all(v == rest["dinov2_vitl14_reg"] for v in rest.values())
+          and rest["clip_laion2b"]["rule"] == ["prototype", "lda", "probe",
+                                               "mlp", "knn", "labelprop"])
     for name, ro in {"two readouts": ["final", "cls@2"],
                      "four readouts": READOUTS + ["cls@1"],
                      "a readout twice": ["final", "final", "cls@2"],

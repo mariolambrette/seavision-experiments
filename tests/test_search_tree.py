@@ -737,7 +737,8 @@ def test_world_configs(spec):
         "label propagation on the tree": (cfg_of(
             rule={"name": "labelprop", "K": 30}, **tree), "no tree route"),
         "zero-shot on the tree (text)": (cfg_of(
-            rule={"name": "zeroshot", "form": "common"}, **tree), "text"),
+            rule={"name": "zeroshot", "form": "common"}, **tree),
+            "text step"),
         "an unknown route": (cfg_of(route="graph"), "route"),
     }
     for name, (cfg, text) in bad.items():

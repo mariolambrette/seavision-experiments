@@ -2,7 +2,8 @@
 #
 # WHAT is searched and how every configuration is scored: the values decided
 # in project doc "WP25 config decisions", cited here as decisions 1-8 (WP25a,
-# 4 December 2026) and 9-14 (WP25b, 8 December 2026). Committed before the
+# 4 December 2026) and 9-14 (WP25b, 8 December 2026), and as the text part's
+# points 1-3 (16 December 2026). Committed before the
 # code that reads it; the code reads it, checks it and records its sha256 in
 # every trial. WHERE from and where to is in run.yaml, which never changes
 # what is produced. Field-by-field reference and the reason for every value:
@@ -12,8 +13,11 @@
 # prototype_T, probabilities, procedure, record, inputs.tree_*): the sections
 # rules, processing, ties, seeds and determinism are unchanged since WP25a.
 #
-# Editable until WP26's first trial (the text manifest is pinned once the
-# text extraction is verified). From WP26's first trial it is frozen: a
+# The search is image-only and the same for all eight backbones. Text
+# (zero-shot, the blend) is scored afterwards, in procedure.text_step: its
+# rules are fixed here, before any trial, and its code comes later.
+#
+# Editable until WP26's first trial. From WP26's first trial it is frozen: a
 # change is a new version (`version: v3.1`), written to its own output folder
 # (decision 7a).
 
@@ -21,6 +25,7 @@ spec_format: 1
 version: v3
 decided: 2026-12-04
 decided_wp25b: 2026-12-08
+decided_text_step: 2026-12-16
 
 # ------------------------------------------------------------------ inputs
 # Pinned by content (sha256 of the file's bytes, as Get-FileHash). A file
@@ -121,21 +126,25 @@ rules:
   ties: [prototype, lowest_aphia_id]           # exact ties in any rule's scores (4d)
 
 # ------------------------------------------------------------------- blend
-# Decision 4c: after the search, into each text backbone's winner.
+# Decision 4c, as amended on 16 December 2026 (the text part, points 2 and
+# 3). Scored in procedure.text_step, after the search.
 blend:
-  when: after_search_into_winner               # not a setting in the search; skipped if the winner is zero-shot
+  into: image_only_winner                      # point 3: never replaces it
+  text_side_views: the_winners                 # 3d: the text half reads `final` under the winner's geometry, enhancement and TTA
   weights: [0.25, 0.5, 0.75]
   forms: [scientific, common, taxonomic_common]
   combine: weighted_sum                        # (1 - w) * p_image + w * p_text
+  ties: [winners_score, prototype, lowest_aphia_id]   # exact ties in the blend: the winner's own score first, so w = 0 is the winner even where its probabilities tie
   probabilities:
     text: softmax_of_logit_scale_times_cos
-    prototype: softmax_of_minus_half_logit_scale_times_squared_distance
+    tree_route: the_winners_own                # point 2: the species probabilities it was scored with (9a, 9d), at its own T
+    prototype: softmax_of_minus_half_logit_scale_times_squared_distance   # this and the rest: the direct route, where no temperature changes a prediction
     lda: posterior
+    lda_at_k1: as_prototype                    # 4a: nearest prototype there
     probe: softmax
     mlp: softmax
     knn: normalised_votes
     labelprop: row_normalised                  # an all-zero row becomes uniform
-  replace_winner_if: higher_mean_area
 
 # ------------------------------------------------------------ search space
 # Readouts and geometries per backbone come from the extraction spec.
@@ -159,7 +168,7 @@ search_space:
     knn_neighbours: min_20_n                   # 9c: all of a node's references when fewer than 20
     lda_at_k1: prototype_at_T_0.07             # 9c, 10a: nearest prototype at every node
     mlp_seed: "sha256('{seed}|mlp|{job}|{draw}|{k}|{node}')"   # 9c: the direct route's seed is unchanged
-    not_for_rules: [labelprop, zeroshot]       # 9c: label propagation's tree route is its direct route; zero-shot with the text part
+    not_for_rules: [labelprop, zeroshot]       # 9c: label propagation's tree route is its direct route; zero-shot is direct only, in the text step
     one_child_nodes: probability_one_no_classifier       # 9d
     ties: [direct_prototype, lowest_aphia_id]  # 9d, as decision 4d
   prototype_T: [0.007, 0.07, 0.7]              # 10a: searched for nearest prototype on the tree route only (soft k-NN's grid)
@@ -211,7 +220,22 @@ procedure:
     history: search_trials_only                # 11b: steps 1-2 are not in Optuna's history
     storage: none                              # 11c: the study rebuilt from the trial records at every start
     resume: same_command                       # 11c: refused on another commit or Optuna version; .part files discarded
-  blend_step: true                             # decision 4c (i)
+  text_step:                                   # 16 December 2026: the text part, points 1 and 3
+    backbones: rules.text_backbones
+    after: search_manifest                     # passed, its sha256 recorded: the winner blended into cannot change
+    zeroshot: every_configuration              # point 1: form x geometry (average included) x enhancement x tta, `final`, direct, no processing: 60, or 72 for SigLIP 2
+    zeroshot_order: [form, geometry, enhancement, tta]
+    zeroshot_ties: lowest_aphia_id             # not nearest prototype: names only, no reference crop read
+    blend: every_weight_and_form               # 9, into the winner
+    blend_order: [weight, form]
+    best: highest_mean_area                    # among the zero-shot configurations, and among the blends
+    equal_means: first_in_order
+    results: [text_off, text_on, names_only]   # always all three: the winner; the best blend, whether or not it beats the winner; the best zero-shot
+    full_record: [text_on, names_only]         # as the winner's (record.winner_record, rank_recall); text off has its own already
+    text_on_against_text_off: ties_rule        # decision 6, on the per-draw differences
+    chooses: nothing                           # the winner, and WP27's three backbones, are image-only
+    output: own_folder                         # run.yaml out_text; the search's folder stays closed
+    manifest_checks: [X1_records, X2_complete, X3_search_manifest, X4_weight_zero, X5_reruns, X6_index]   # X4: at w = 0 the winner's stored areas exactly, every draw
 
 # -------------------------------------------------------------------- ties
 # Decision 6. Descriptive: reported, never carried.

@@ -16,8 +16,9 @@ worked out by hand or by a second, independent implementation.
                  trial); refused until complete, and on records not step 2's
   4  step 2 run  scored for real on the world: refused before step 1, step 1
                  reused, killed and resumed, in step2_configs order, the
-                 planted readouts first; run.py --step1, --step2; the text
-                 backbones refused everywhere (point 4)
+                 planted readouts first; run.py --step1, --step2; the same
+                 numbers whether or not the backbone is a text backbone
+                 (16 December 2026; point 4's refusal lifted)
   5  rerun set   by hand on a small case (trials adding nothing skipped,
                  values never scored listed; point 5); on a whole search, the
                  set's properties checked independently
@@ -459,38 +460,34 @@ def test_step2_run(spec, run, root, tmp, prov):
               == res["kept"] and "19 scored, 1 already scored" in
               buf.getvalue() and open(os.path.join(
                   out, "fake", "trials_index.csv")).read() == S.index_text(er))
-        # the text backbones (point 4): a spec naming `fake` as one
+        # `fake` is a text backbone in the world; here it is not
         s = yaml.safe_load(open(run["spec"], encoding="utf-8"))
-        s["rules"]["text_backbones"] = ["fake"]
+        was = s["rules"]["text_backbones"]
+        s["rules"]["text_backbones"] = []
         tp = os.path.join(root, "experiments", "v3_search",
-                          "spec_text.yaml")    # its repository: run.py reads
+                          "spec_image.yaml")   # its repository: run.py reads
                                                # the other specs from there
         with open(tp, "w", encoding="utf-8") as fh:
             yaml.safe_dump(s, fh, sort_keys=False)
-        st = S.Spec(tp, root)
-        tf = os.path.join(tmp, "text", "fake")
-        cases = {
-            "run_trial (step 1)": lambda: S.run_trial(
-                st.default("fake"), "step1", st, job, vec, tf, prov),
-            "run_step2": lambda: S.run_step2(st, "fake", folder, score),
-            "step2_choice": lambda: S.step2_choice(folder, st, "fake"),
-            "run_search": lambda: S.run_search(
-                st, "fake", res["choice"], tf, prov, None),
-            "close_search": lambda: S.close_search(
-                st, "fake", tf, prov, None, None),
-            "a rescore": lambda: S.trial_rescorer(st, job, vec)(
-                st.default("fake")),
-        }
-        for name, fn in cases.items():
-            check(f"a text backbone refused: {name}, nothing written",
-                  raises(fn, S.SearchError, "text backbone")
-                  and not os.path.exists(tf))
-        rt = os.path.join(tmp, "run_text.yaml")
+        out2, rt = os.path.join(tmp, "image"), os.path.join(
+            tmp, "run_image.yaml")
         with open(rt, "w", encoding="utf-8") as fh:
-            yaml.safe_dump(dict(run, out=out, spec=tp), fh)
-        check("... and by run.py (--step1, --search)", all(raises(
-            lambda a=a: R.main(["--run", rt, a, "--backbone", "fake"]),
-            SystemExit, "text backbone") for a in ("--step1", "--search")))
+            yaml.safe_dump(dict(run, out=out2, spec=tp), fh)
+        with redirect_stdout(io.StringIO()):
+            R.main(["--run", rt, "--step1", "--backbone", "fake"])
+            R.main(["--run", rt, "--step2", "--backbone", "fake"])
+        im = S.read_records(os.path.join(out2, "fake"))
+
+        def bare(recs):
+            return [(r["trial"], r["step"], r["config"], r["scores"])
+                    for r in recs]
+        check("a text backbone (the world's) and an image-only one: the same "
+              "20 trials, every number equal, the same choice",
+              was == ["fake"] and len(im) == 20 and bare(im) == bare(er)
+              and S.step2_result(im, spec, "fake") == S.step2_result(
+                  er, spec, "fake")
+              and im[0]["provenance"]["spec_sha256"]
+              != er[0]["provenance"]["spec_sha256"])
     finally:
         R.git_state = real_gs
     return folder, job, vec

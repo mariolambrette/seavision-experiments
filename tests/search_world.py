@@ -253,9 +253,10 @@ def build(tmp, n_species=69, d=16, seed=0, sig=1.0, off=1.5, big=3.0,
     _dump(real, os.path.join(root, "experiments", "v3_draws", "spec.yaml"))
     taxa = _tree(tmp, root, rec_dir, split_dir)
     s = _load(os.path.join(ROOT, "experiments", "v3_search", "spec.yaml"))
-    # no text backbone in the world (code part 4 refuses text backbones
-    # until the text part exists; the list must name extracted backbones)
-    s["rules"]["text_backbones"] = []
+    # the world's backbone is named a text backbone (16 December 2026), so
+    # every search test also shows that text backbones are searched as any
+    # other (the list must name extracted backbones)
+    s["rules"]["text_backbones"] = ["fake"]
     run = {"spec": os.path.join(root, "experiments", "v3_search",
                                 "spec.yaml"),
            "embeddings": emb, "draws": os.path.join(tmp, "draws", "v3"),

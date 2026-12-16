@@ -26,9 +26,10 @@ manifest; M5 checks it too).
 
 Refuses uncommitted changes, inputs whose sha256 differs from the spec
 (the tree manifest among them), a spec value the code does not implement,
-the four text backbones (until the text part exists), and a backbone whose
-search is complete or whose manifest failed. A tree-route configuration
-reads WP16's tree through evaluate.taxonomy.load().
+and a backbone whose search is complete or whose manifest failed. All eight
+backbones run the same image-only search; text (zero-shot, the blend) is
+scored afterwards, in a step of its own (spec procedure.text_step). A
+tree-route configuration reads WP16's tree through evaluate.taxonomy.load().
 """
 from __future__ import annotations
 
@@ -91,7 +92,6 @@ def main(argv=None):
         repo = os.path.dirname(os.path.dirname(os.path.dirname(
             os.path.abspath(spec_path))))
         spec = search.Spec(spec_path, repo)
-        search.refuse_text_backbone(spec, args.backbone)
         folder = os.path.join(run["out"], args.backbone)
         if args.search:
             return run_search(args, run, spec, gs, folder)

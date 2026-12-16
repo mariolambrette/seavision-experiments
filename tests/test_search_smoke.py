@@ -4,8 +4,7 @@ WP25; project doc "WP25 config decisions", "WP25c", points (a)-(d)), with
 every answer worked out by hand or by a second, independent implementation.
 
   1  configs   the real spec's 33 configurations against a list written by
-               hand (point d); SigLIP 2 among them although the search
-               refuses it as a text backbone (point a)
+               hand (point d); SigLIP 2, a text backbone, among them
   2  draws     on the shared world with three training deployments per
                species (30, 25, 15 crops): the species chosen against an
                independent sha256 order, two species unusable at k = 50
@@ -22,8 +21,7 @@ every answer worked out by hand or by a second, independent implementation.
                the draws folder, or when not empty; a sibling whose name
                only starts the same allowed
   5  scoring   run_smoke on the world (CPU): every configuration ran,
-               finite, identical twice; the text backbone scored here
-               while run_trial refuses it; a crash, results that differ, raw
+               finite, identical twice; a crash, results that differ, raw
                scores that differ while the results agree (the rule's, and
                the prototype's alone as k-NN's tie-breaker), non-finite
                vectors and non-finite scores each caught and the next
@@ -256,11 +254,9 @@ def test_configs():
     broken = copy.deepcopy(got)
     broken[4]["rule"]["C"] = 1.0
     check("control: the comparison sees one setting changed", broken != hand)
-    check("SigLIP 2 is among them, though the search still refuses it as a "
-          "text backbone (point a)",
-          any(c["backbone"] == "siglip2_naflex" for c in got) and raises(
-              lambda: S.refuse_text_backbone(spec, "siglip2_naflex"),
-              S.SearchError))
+    check("SigLIP 2, a text backbone, is among them",
+          any(c["backbone"] == "siglip2_naflex" for c in got)
+          and "siglip2_naflex" in spec.rules["text_backbones"])
     check("a backbone without the arrays asked for refused",
           raises(lambda: M.configs(spec, ("no_such",)), KeyError))
 
@@ -476,7 +472,7 @@ def cheap(spec, backbone="fake"):
 def test_scoring(W):
     device = "cpu"
     print("5 scoring: run_smoke on the world (cpu)")
-    run, spec, tmp = W["run"], W["spec"], W["tmp"]
+    spec = W["spec"]
     job, spec_s, run_s = W["job"]
     route = S.job_route(spec_s, run_s, job)
     vec = S.Vectors(spec_s, run_s)
@@ -526,25 +522,6 @@ def test_scoring(W):
           and calls.count("reset") == 2
           and all(x["ok"] and x["peak_gpu_bytes"] == 123 for x in e),
           f"{calls} {[x['error'] for x in e]}")
-    # point a: a text backbone is scored here, refused by run_trial
-    raw = yaml.safe_load(open(run["spec"], encoding="utf-8"))
-    raw["rules"]["text_backbones"] = ["fake"]
-    tp = os.path.join(tmp, "spec_text.yaml")
-    with open(tp, "w", encoding="utf-8") as fh:
-        yaml.safe_dump(raw, fh, sort_keys=False)
-    spec_t = S.Spec(tp, W["root"])
-    job_t, spec_ts, _ = M.smoke_job(spec_t, run, W["folder"])
-    check("with `fake` a text backbone, run_trial refuses it",
-          raises(lambda: S.run_trial(cfgs[0], "step1", spec_ts, job_t, vec,
-                                     os.path.join(tmp, "t_rec"), {}, "cpu"),
-                 S.SearchError, "text"))
-    e = quiet(lambda: M.run_smoke(cfgs[:1], spec_ts, job_t, vec, "cpu",
-                                  None))
-    check("... while the smoke run scores it (point a)", e[0]["ok"],
-          str(e[0]["error"]))
-    check("... and nothing was written for it",
-          not os.path.exists(os.path.join(tmp, "t_rec")))
-
     def failing(cfg, *a):
         if cfg["route"] == "tree":
             raise RuntimeError("CUDA out of memory (made up)")

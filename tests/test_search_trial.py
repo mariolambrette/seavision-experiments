@@ -100,8 +100,7 @@ def test_spec(tmp):
     sp = S.Spec(real, ROOT)
     ok = all(S.check_config(sp.default(b), sp) for b in sp.backbones)
     check("the real spec loads; every backbone's step 1 is valid", ok
-          and sp.ks == [1, 5, 20, 50] and sp.n_draws == 10
-          and sp.text_ready)
+          and sp.ks == [1, 5, 20, 50] and sp.n_draws == 10)
     base = yaml.safe_load(open(real, encoding="utf-8"))
 
     def broken(fn):
@@ -111,9 +110,6 @@ def test_spec(tmp):
         with open(p, "w", encoding="utf-8") as fh:
             yaml.safe_dump(s, fh, sort_keys=False)
         return lambda: S.Spec(p, ROOT)
-    check("without the text manifest's pin, text is not ready",
-          not broken(lambda s: s["inputs"].update(
-              text_manifest_sha256=None))().text_ready)
     cases = {
         "probe iterations": lambda s: s["rules"]["probe"].update(max_iter=500),
         "k-NN temperatures": lambda s: s["rules"]["knn"].update(T=[0.05]),
@@ -130,6 +126,25 @@ def test_spec(tmp):
             weights=[0.25, 0.25, 0.25, 0.25]),
         "an unknown text backbone": lambda s: s["rules"][
             "text_backbones"].append("gpt"),
+        "no pin for the text manifest": lambda s: s["inputs"].update(
+            text_manifest_sha256=None),
+        "the text manifest's pin cut short": lambda s: s["inputs"].update(
+            text_manifest_sha256=s["inputs"]["text_manifest_sha256"][:63]),
+        "the blend's weights": lambda s: s["blend"].update(
+            weights=[0.25, 0.5]),
+        "a blend that replaces the winner": lambda s: s["blend"].update(
+            replace_winner_if="higher_mean_area"),
+        "a tree-route winner rebuilt for the blend": lambda s: s["blend"][
+            "probabilities"].pop("tree_route"),
+        "the blend's ties as the other rules'": lambda s: s["blend"].update(
+            ties=["prototype", "lowest_aphia_id"]),
+        "text reported only if it wins": lambda s: s["procedure"][
+            "text_step"].update(results=["text_off", "names_only"]),
+        "a text step that chooses": lambda s: s["procedure"][
+            "text_step"].update(chooses="winner"),
+        "no text step": lambda s: s["procedure"].pop("text_step"),
+        "the old blend step left in": lambda s: s["procedure"].update(
+            blend_step=True),
         "the MLP seed": lambda s: s["seeds"].update(
             mlp="sha256('{seed}|{job}|{draw}|{k}')"),
     }
@@ -185,13 +200,13 @@ def test_config(spec):
     for name, cfg in bad.items():
         check(f"refused: {name}", raises(lambda: S.check_config(cfg, spec),
                                          S.SearchError))
-    check("refused for now: zero-shot, the blend (text)",
+    check("refused: zero-shot, the blend (the text step's)",
           raises(lambda: S.check_config(cfg_of(rule={"name": "zeroshot",
                                                      "form": "common"}),
-                                        spec), S.SearchError, "text")
+                                        spec), S.SearchError, "text step")
           and raises(lambda: S.check_config({**PLANTED, "blend": {
               "weight": 0.5, "form": "common"}}, spec), S.SearchError,
-              "text"))
+              "text step"))
     check("the tree route: prototype only with its T (WP25b; the route "
           "itself in tests/test_search_tree.py)", raises(
               lambda: S.check_config(cfg_of(route="tree"), spec),
@@ -531,9 +546,10 @@ def test_record(spec, run, job, folder, win, tmp):
     check("a complete backbone: refused", raises(
         lambda: S.run_trial(PLANTED, "search", spec, job, vec, done, {}),
         S.SearchError, "complete"))
-    check("an unknown step: refused", raises(
-        lambda: S.run_trial(PLANTED, "tpe", spec, job, vec, other, {}),
-        S.SearchError, "step"))
+    check("an unknown step, and the blend (the text step's): refused",
+          all(raises(lambda st=st: S.run_trial(
+              PLANTED, st, spec, job, vec, other, {}), S.SearchError,
+              f"step {st!r}") for st in ("tpe", "blend")))
 
 
 # ----------------------------------------------------------- 8 entry script
