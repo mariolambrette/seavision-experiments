@@ -12,7 +12,9 @@ on.
 |---|---|
 | `spec.yaml` | **What** is chosen and scored. Committed before the code that reads it and before WP26's first trial; frozen from that trial: a change is a new version (`v3.1`) in its own output folder. |
 | `run.yaml` | Where from and where to. The only file here with machine paths; it never changes what is produced. |
-| `chosen.json` | The choice, written by the code once the searches are finished and then committed. Absent until then. |
+| `run.py` | Thin entry script (the work is in `evaluate/winners.py`): `--choose`, `--backbone <name>`, `--summary`. |
+| `smoke.py` | The smoke run on training crops, before WP26 (below). |
+| `chosen.json` | The choice, written by `run.py --choose` once the searches are finished and then committed. Absent until then. |
 | `README.md` | This file. |
 
 **The scoring is the search's** (point 1). A winner is scored on test by the same
@@ -21,6 +23,22 @@ code, at the same configuration, as on validation (`experiments/v3_search/`,
 here. These rules have a spec of their own because the search's freezes at
 WP26's first trial and its sha256 is in every record: a later correction here
 must not lock anyone out of the search's results.
+
+## Running it
+
+    python experiments/v3_winners/run.py --choose
+    (commit and push chosen.json)
+    python experiments/v3_winners/run.py --backbone bioclip2
+    ... one command per backbone, all eight
+    python experiments/v3_winners/run.py --summary
+
+`--choose` refuses until every search and every text step is finished and
+passed, naming those that are not. `--backbone` scores that backbone's results
+again on validation, then each test once, then runs the checks; killed at any
+point, the same command carries on with what is missing. Half a run left by
+another commit is refused: keep its folder aside and start again. Nothing about
+a score is printed before every check has passed. All of them refuse uncommitted
+changes and inputs whose sha256 differs from the search spec's.
 
 ## Fields of `spec.yaml`
 
@@ -57,12 +75,12 @@ then its folder is closed.
 
 | Check | What |
 |---|---|
-| W1 | Every record valid, made with no uncommitted changes, from one commit, one set of versions, specs and inputs. |
+| W1 | Every record's numbers finite and in their shapes, made with no uncommitted changes, from one commit, one set of versions, specs and inputs. |
 | W2 | Every result and test there, once each, on the spec's number of species, and the species those of the draws. |
 | W3 | `chosen.json` as committed equals a fresh choice; the configurations scored are the ones in it; this spec unchanged since the searches. |
 | W4 | The validation rescoring equal to the stored numbers, every one. |
 | W5 | Every recall and area worked out again from the per-crop files by separate code; the crops in them exactly the draws'. |
-| W6 | Every file on disk equal to its recorded sha256. |
+| W6 | Every per-crop file equal to the sha256 in its record. The manifest then records the sha256 of every file, and the summary checks them all. |
 
 ## Output (`run.yaml` `out`)
 
@@ -82,10 +100,15 @@ results/v3_winners/
 
 ## Before WP26 (point 7)
 
+    python experiments/v3_winners/smoke.py --out <an empty folder outside the repo>
+
 A smoke run on the OzFish training partition, writing no score: the per-k tests
 and the k = 100 curve at real sizes, which nothing before has used (k = 100;
 about 250 species), for every rule at its most expensive setting on the largest
-backbone, and for names only and one blend. Two draws, each scored twice.
+backbone (DINOv3 H+), and for names only and one blend on BioCLIP 2.5 Huge. Two
+draws, each scored twice. The species are chosen by `additional-test`'s own
+rule; the held-out genera are kept in, since without them training could hold
+fewer species than the test set, and nothing is trained.
 
 ## References
 
