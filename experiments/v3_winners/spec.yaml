@@ -1,0 +1,85 @@
+# v3 winners specification (schedule WP27).
+#
+# WHAT is done with the eight search winners: how the three backbones for
+# retraining are chosen, and how every winner is then scored on the test set.
+# Committed before the code that reads it, and before WP26's first trial, so
+# the rule for the choice is fixed before any score is seen; the code reads
+# it, checks it and records its sha256. WHERE from and where to is in
+# run.yaml, which never changes what is produced. Field-by-field reference and
+# the reason for every value: README.md; the decisions themselves: project doc
+# "WP27 config decisions", points 1-7 (17 December 2026).
+#
+# How a configuration is scored is not repeated here: it is
+# experiments/v3_search/spec.yaml, through the search's own code (point 1).
+#
+# Editable until WP26's first trial. Frozen from then: the code refuses to
+# choose or to score unless this file is the same as it was at the commit each
+# search ran from (point 2). A change is a new version (`version: v3.1`),
+# written to its own output folder.
+
+spec_format: 1
+version: v3
+decided: 2026-12-17
+
+# ------------------------------------------------------------------ inputs
+# Named, not pinned: each search manifest records the sha256 of the search
+# spec it was made with, and the code refuses one made with another. That
+# spec's own pins (embeddings, draws, split, records, tree, text vectors) are
+# all checked again here.
+inputs:
+  search_spec: experiments/v3_search/spec.yaml
+
+# ------------------------------------------------------------------ choose
+# Point 2. Validation only: nothing here reads the test set.
+choose:
+  from: every_backbone_of_the_extraction_spec   # all eight; never from fewer
+  needs: [search_manifest, text_step_manifest]  # passed and closed: every search, and every text backbone's text step
+  winner: image_only                            # the search's winner; text never replaces it
+  score: mean_balanced_area                     # on the search spec's score.job, main-validation
+  keep: 3
+  equal_means: extraction_spec_order            # the backbone listed first
+  tied_with_third: reported                     # the search spec's ties rule; never carried
+  per_crop: reported                            # would the three differ, had recall been weighted per crop? each backbone's best configuration by per-crop area, then the best three
+  committed: chosen.json                        # experiments/v3_winners/chosen.json, committed by hand
+  committed_holds: [chosen, tied_with_third, configurations, manifest_sha256]   # no scores and no order of the rest: the repository is public
+  table: choice.json                            # run.yaml out: everything, scores included
+  rule_first: this_spec_unchanged_since_each_search
+
+# -------------------------------------------------------------------- test
+# Points 3, 4 and 5.
+test:
+  only_if: chosen_json_committed_and_equal_to_a_fresh_choice   # else refused, the test set unread
+  results:                                      # scored at the configurations fixed on validation
+    every_backbone: [text_off]                  # its winner
+    text_backbones: [text_on, names_only]       # its best blend, its best zero-shot
+  first: rescored_on_validation                 # each result must equal its stored numbers exactly, or the test set stays unread
+  scored: once                                  # never overwritten; a crash: the same command scores what is missing
+  printed: after_every_check_passes
+  tests:
+    main:                                       # the score itself on test: compares with validation
+      job: main-test                            # the search spec's score.test_job: its ks, its area
+      species: 69
+    per_k:                                      # at each k, every species usable there, assigned among themselves
+      job: additional-test                      # the search spec's score.additional_job
+      species: {1: 249, 5: 221, 20: 147, 50: 93, 100: 47}   # counted from the draws, 17 December 2026; the code stops if they differ
+      area: none                                # the species change with k
+    k100_curve:                                 # the same species at every k
+      job: additional-test
+      species: 33                               # in_k100_set
+      ks: [1, 5, 20, 50, 100]
+      area: none
+  candidates: the_species_of_the_test           # classes, priors, tree route and ties follow from them
+  pool: every_ozfish_crop_of_the_test_partition # centring, whitening and label propagation, in every test
+  chooses: nothing
+
+# ------------------------------------------------------------------ record
+# Point 6.
+record:
+  per_crop: as_the_search_winners               # top-5 species with probabilities, deployment, summed genus, family and order; every result, test, draw, k and query
+  per_species: [recall_balanced, recall_per_crop]   # every draw and k, the species listed by AphiaID
+  per_draw: [macro_recall_balanced, macro_recall_per_crop, top3_recall_balanced, rank_recall]
+  over_draws: [mean, sd]                        # SD with n - 1, as the search's
+  manifest: winners_manifest.json               # one per backbone; closes its folder; else winners_manifest.failed.json
+  manifest_checks: [W1_records, W2_complete, W3_lock, W4_validation, W5_recount, W6_files]
+  recount_tolerance: 1.0e-12                    # W5: the same sums added in another order
+  summary: [summary.csv, summary.json]          # once all eight are closed: validation and test side by side

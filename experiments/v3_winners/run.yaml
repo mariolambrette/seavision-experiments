@@ -1,0 +1,20 @@
+# v3 winners: where from and where to (schedule WP27).
+#
+# Nothing here changes what is produced; WHAT is in spec.yaml. This file is
+# recorded (by sha256) in every record but is not part of the specification.
+
+spec: experiments/v3_winners/spec.yaml
+
+# The search's own run.yaml: where the searches and text steps were written
+# (its out and out_text) and where every input is. Named, not copied, so the
+# two packages cannot read from different places. All of it is read only.
+search_run: experiments/v3_search/run.yaml
+
+# Output: choice.json, <out>/<backbone>/ (never written into once that
+# backbone's manifest is there) and the summary. results/ reaches the NAS
+# through scripts/sync_storage.ps1 -Task push-derived.
+out: D:/marineai/classification-experiments/results/v3_winners
+
+# Device (one backbone per command; choose the GPU on the command line if
+# both run at once).
+device: cuda:0
