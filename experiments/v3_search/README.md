@@ -18,6 +18,8 @@ afterwards, in a text step with its own output (`procedure.text_step`;
 | `spec.yaml` | **What** is searched and how it is scored. Committed before the code that reads it (WP25a's values before WP25a's code; WP25b's, in fields of their own, before WP25b's). Editable until WP26's first trial; frozen from then: a change is a new version (`v3.1`) in its own output folder (decision 7a). |
 | `run.yaml` | Where from and where to. The only file with machine paths; it never changes what is produced. |
 | `run.py` | Thin entry script, one backbone per command, scoring only the procedure's own steps (WP25b code part 4: `--config` removed, so no configuration chosen by hand can enter a backbone's ties): `--step1` the default configuration; `--step2` (after step 1) every readout under the four processing options; `--search` the TPE search over step 2's three readouts to the 500th ask, then the reruns, the winner's record and the search manifest; `--rerun <trial>` one recorded trial rescored into `reruns/` and compared exactly. `--text`, for a text backbone whose search is complete, the text step (the work is in `evaluate/text_step.py`). Each records its trials and rewrites `trials_index.csv`; killed at any point, the same command resumes. The work is in `evaluate/search.py`; a tree-route configuration reads WP16's tree through `evaluate.taxonomy.load()` (`search.job_route`). All eight backbones run (the four text backbones were refused from 9 to 16 December, while zero-shot was still to join the search and the blend its manifest). |
+| `benchmark_backbones.ps1` | Runs `run.py` unattended: four backbones on one GPU, one command after another (below). It scores nothing itself. |
+| `smoke.py` | The smoke runs on training crops (WP25c; `--text`). |
 | `README.md` | This file. |
 
 Nothing in `spec.yaml` is `PENDING` any more. `inputs.text_manifest_sha256`
@@ -28,6 +30,32 @@ in fields of their own (`search_space.tree_route` and `prototype_T`,
 `inputs.tree_*`), and so are the text step's (`procedure.text_step`; it also
 amended `blend`): the sections `rules`, `processing`, `ties`, `seeds` and
 `determinism` are unchanged since WP25a, as the code requires.
+
+## Running all eight unattended
+
+    .\experiments\v3_search\benchmark_backbones.ps1 -Gpu 0
+    .\experiments\v3_search\benchmark_backbones.ps1 -Gpu 1    (in a second window)
+    .\experiments\v3_search\benchmark_backbones.ps1 -Status   (at any time)
+
+"One backbone per command, never a loop" was made because loops that carried on
+hid two crashes. The queue does go on to the next backbone after a failure
+(Mario, 18 December 2026), so it is built so that a failure cannot be hidden:
+
+- a backbone is done only when its passed manifest is on disk (the search's, and
+  the text step's for a text backbone), never because a command ended well;
+- a command that fails is run again a minute later (the same command resumes),
+  five attempts in all, then that backbone is left and the next one starts; one
+  whose manifest checks failed is never run again;
+- every failed attempt is shown in red, kept in `failures_gpu<n>.txt` (only ever
+  added to) and listed at the end, put right or not;
+- the last thing shown is the state of its backbones, read back from disk, and
+  it exits 0 only if all are done. `-Status` shows the same for all eight, whether
+  each queue is running, and when each search last wrote a record.
+
+The same line started again passes over what is done and goes on with the rest.
+Its logs are in `v3_search_queue`, beside `run.yaml`'s `out`. Nothing may be
+committed or changed in the clone while it runs: `run.py` refuses uncommitted
+changes, and a backbone's records must all come from one commit.
 
 ## Fields of `spec.yaml`
 
