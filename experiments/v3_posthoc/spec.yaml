@@ -23,6 +23,7 @@
 spec_format: 1
 version: v3
 decided: 2026-12-27
+amended: 2026-12-30                             # ablations.tree_route_test added after the choice of three, before any test score
 
 # ------------------------------------------------------------------ inputs
 # Named, not pinned: WP27's manifests record the sha256 of the winners spec,
@@ -84,6 +85,15 @@ ablations:
   text_swaps: none                              # WP27 scores text on, text off and names only
   compared: area_minus_winner_per_draw          # mean, SD, 2 SE; recall at each k too
   route_swap_also: [genus, family, order]       # rank recall, summed reading, averaged over species: the named test of the tree route (WP25 9d)
+  tree_route_test:                              # the named test when the route swap is empty: every winner is label propagation (chosen.json), whose tree route is its direct route
+    configuration: best_tree_route_on_validation   # per backbone, the highest validation mean balanced area among the search's scored tree-route configurations
+    equal_means: earliest_trial
+    twin: same_configuration_on_the_direct_route   # only the route changed (prototype's T is then inactive)
+    scored: once_on_main_test                   # both; a configuration with a validation record is first rescored there (general.new_scoring)
+    compared: tree_minus_twin_per_draw          # mean, SD, 2 SE; the area and recall at each k
+    measures: [species, genus, family, order]   # rank recall by the summed reading, averaged over species (WP25 9d)
+    also: tree_against_the_winner               # the same measures against the winner's, from WP27's files on the same draws; nothing more scored
+    none_scored: reported                       # a backbone whose search scored no tree-route configuration
   reported: [per_setting, backbones_clearly_worse, backbones_clearly_better]   # clear: the mean at least 2 SE from zero
   cost:
     images_per_crop: [1, 2, 4, 8]               # (4 if geometry is the average else 1) x (2 if tta is mirror else 1)
