@@ -1,0 +1,201 @@
+# v3 post-hoc analyses specification (schedule WP28).
+#
+# WHAT is analysed after WP27 has scored the eight winners on OzFish test, and
+# by which rule. Committed before WP27 reads the test set (Mario, 18 December
+# 2026), so that no rule here can be bent to a test score; the code that reads
+# it is written afterwards and records its sha256. WHERE from and where to is in
+# run.yaml, which never changes what is produced. Field-by-field reference and
+# the reason for every value: README.md; the decisions themselves: project doc
+# "WP28 config decisions", points 1-4, 6, 7 and 8 (18-27 December 2026).
+#
+# Scope (point 8): everything that reads OzFish test. Post-hoc 5 (FishWIO,
+# FathomNet, YOLO-BRUV) and the FishWIO tracks get a spec of their own,
+# committed before any of their crops is scored, with the eight winners exactly
+# as they are.
+#
+# How a configuration is scored is not repeated here: it is
+# experiments/v3_search/spec.yaml through the search's own code, and the tests
+# are experiments/v3_winners/spec.yaml's.
+#
+# Never edited once the test set is read: a change is a new version
+# (`version: v3.1`), written to its own output folder, and the old results kept.
+
+spec_format: 1
+version: v3
+decided: 2026-12-27
+
+# ------------------------------------------------------------------ inputs
+# Named, not pinned: WP27's manifests record the sha256 of the winners spec,
+# and through it the search spec, which pins the embeddings, draws, split,
+# records, tree and text vectors. The collation is pinned here because only the
+# crop sizes are read from it.
+inputs:
+  winners_spec: experiments/v3_winners/spec.yaml
+  search_spec: experiments/v3_search/spec.yaml
+  coco_main_sha256: A3EF5EADDA1A116BD0B2D0BCC8BAFE8ACB691BBC108747FFC89EDDDEF310356B   # seavision.json (= v3_split and v3_tree specs); crop sizes, point 3
+  stereo_pairs: wp30_ozfish_stereo_pairs        # point 6; run.yaml's stereo_pairs, its manifest's sha256 recorded with the results
+
+# ---------------------------------------------------------------- general
+general:
+  backbones: every_backbone_of_the_extraction_spec   # all eight
+  results: [text_off]                           # the image-only winners; text on and names only are WP27's
+  needs: winners_manifest_passed                # every one of WP27's eight, W1-W6; its files checked against their hashes before they are read
+  test_job: main-test                           # the winners spec's tests.main, unless an analysis says otherwise
+  chooses: nothing                              # nothing here changes the winners, the three or any setting
+  adopted: never                                # a swap or configuration that beats a winner on test is reported as that
+  new_scoring:                                  # for points 1, 2 and 7b, which score configurations or crops WP27 did not
+    code: the_search_s                          # score_trial and the winners' job classes; not changed here
+    first:
+      - winner_rescored_on_test_equal_to_wp27   # every number of its main-test per-crop file, or nothing is scored
+      - validation_records_rescored_equal       # a configuration with a validation record is scored there again and must equal it
+    scored: once                                # never overwritten; a crash: the same command scores what is missing
+    printed: after_every_check_passes
+  timing:                                       # point 1: at every new scoring on test, from vectors already in memory
+    record: [fit_and_classify_per_k, labelprop_graph, processing]   # score_trial's own times; the graph and the processing (averaging, centring, whitening) apart
+    reading: excluded
+    with: [gpu, versions]
+  checks: written_with_the_code                 # each shown to fail on input broken for it
+
+# ------------------------------------------------------------ uncertainty
+# Points 1, 3, 4 and 7. Error bars are 2 SE everywhere, as the tie rule
+# (agreed with Sareh, 26 November); what the SE is taken over depends on what is
+# compared. No p-values, no "significant".
+uncertainty:
+  bars: 2_se
+  paired_same_crops: per_draw_differences       # two results on the same crops: SE of the 10 per-draw differences (n - 1); points 1, 6b, 7a
+  between_species: across_species               # two sets of species: SE over the species of each set, the gap's from both; points 4 and 7b
+  between_backbones: across_backbones           # point 2's averaged shortfall: SE over the eight
+  model: wald_95                                # point 3: the model's own 95% Wald intervals
+  rank_correlation: fisher_z                    # point 2: 95% interval, variance 1.06 / (n - 3)
+  p_values: none
+
+# ------------------------------------------------------- 1. ablations
+ablations:
+  test: main-test
+  backbones: all
+  settings: [readout, geometry, enhancement, tta, centring, scaling, rule, route]   # one at a time; everything else as the winner
+  values: every_other_value_of_the_search_space
+  readouts: every_stored_readout                # not only step 2's three
+  rule: every_other_rule_setting_on_the_winner_s_route   # prototype on the tree route at each searched T; label propagation always direct
+  route:
+    swap_to: the_other_route
+    none_for: [labelprop]                       # its tree route is its direct route (WP25 9c)
+    prototype_direct_to_tree_T: 0.07            # the reporting temperature (WP25 decision 10)
+  text_swaps: none                              # WP27 scores text on, text off and names only
+  compared: area_minus_winner_per_draw          # mean, SD, 2 SE; recall at each k too
+  route_swap_also: [genus, family, order]       # rank recall, summed reading, averaged over species: the named test of the tree route (WP25 9d)
+  reported: [per_setting, backbones_clearly_worse, backbones_clearly_better]   # clear: the mean at least 2 SE from zero
+  cost:
+    images_per_crop: [1, 2, 4, 8]               # (4 if geometry is the average else 1) x (2 if tta is mirror else 1)
+    pick: highest_validation_mean_balanced_area # among the configurations the search scored at that count; the winner stands for its own
+    equal_means: earliest_trial
+    scored: once_on_main_test
+    measure: images_per_crop_x_gflops_per_image
+    gflops_per_image:                           # two per multiply-add; counted with the attention fast path off and the plain kernel, equal to a hand count (point 1)
+      bio_dino_252: 95
+      clip_laion2b: 162
+      bioclip2: 162
+      dinov2_vitl14_reg: 165
+      dinov3_vitl16: 165
+      siglip2_naflex: 221                       # at the full 256-patch budget
+      bioclip25_huge: 335
+      dinov3_vith16plus: 450
+    reported: [validation, test, configurations_scored_at_each_count]
+    embedding_time: later                       # a cost run on training crops, any idle time; needed before a backbone is picked for speed
+
+# --------------------------------------------------- 2. ranking check
+ranking_check:
+  test: main-test
+  configurations: first_20_of_the_random_phase  # each backbone's asks 0-99 in order, repeats passed over, the winner left out
+  per_backbone: 20
+  computed:
+    rank_correlation: spearman                  # validation against test, per backbone
+    line: least_squares_test_on_validation      # per backbone
+    shortfall: winner_test_minus_line           # at the winner's validation score; averaged over the eight
+  figure: test_against_validation               # a dot per configuration, winners marked, the line of equal scores
+
+# --------------------------------------------------- 3. crop size
+crop_size:
+  test: main-test
+  reads: [wp27_per_crop, collation_crop_size]   # nothing scored
+  outcome: right_in_m_of_n                      # per crop and k: m draws right out of the n in which it is a query
+  ks: [1, 5, 20, 50]                            # each fitted on its own; all four reported
+  size: log2_short_side_px                      # the crop as cut, before any resizing: the collation image's width and height (OzFish crops are their boxes)
+  split: [within, between]                      # within: difference from its species' mean in its survey (the answer); between: that mean
+  survey: stratum_in_the_split                  # the deployment's OzFish survey (WP22)
+  model:
+    family: binomial_logit
+    formula: "cbind(m, n - m) ~ x_within + x_between + (1 | species:survey) + (1 | deployment) + (1 | crop)"
+    weights: none                               # the grouping is in the random effects
+    software: glmmTMB                           # R; versions of R, glmmTMB and TMB recorded with the results
+    not_converged: refit_once_with_bfgs         # glmmTMBControl(optimizer = optim, optArgs = list(method = "BFGS")); else reported as not converged, nothing else tried
+  shape: "the same model + I(x_within^2)"       # whether the effect levels off; the figure's curve
+  plain: "glm(cbind(m, n - m) ~ x, binomial)"   # size alone: what pooling would conclude
+  headline: [within_odds_ratio_per_doubling_wald_95, recall_typical_species]   # recall at half, the same and twice its mean size, random effects zero, between term at the median
+  also: [between_slope]
+  figure: [fitted_curve_with_band, plain_curve, observed_recall_by_size_group, crops_by_size]   # per backbone and k; log2 axis, 5th to 95th percentile; the size groups for display only
+
+# --------------------------------------------------- 4. held-out genera
+heldout:
+  reads: wp27_recall_per_species                # nothing scored
+  headline: {test: per_k, k: 20}                # the winners spec's per-k test at k = 20, all 147 species as possible answers
+  also:
+    - {test: per_k, k: 1}
+    - {test: per_k, k: 5}
+    - {test: main}                              # the main score split the same way
+  measures: [recall, genus_recall, family_recall, each_heldout_species]   # mean over each set's species, balanced by deployment as the score; summed reading for genus and family
+  compared: heldout_against_the_rest
+  expected:                                     # counted from the draws, 27 December 2026; the code stops if they differ
+    per_k:
+      1: {heldout: 18, of: 249}
+      5: {heldout: 17, of: 221}
+      20: {heldout: 12, of: 147, genera: {Naso: 6, Cirrhilabrus: 4, Labroides: 1, Pycnochromis: 1}}
+    main: {heldout: 6, of: 69, genera: {Naso: 3, Cirrhilabrus: 2, Labroides: 1}}
+  figure: species_points_marked_by_genus
+  second_test: wp29                             # held-out fish in training deployments: WP29 scores the frozen models on it before retraining
+
+# --------------------------------------------------- 6. stereo pairs
+stereo:
+  test: main-test
+  reads: [wp27_per_crop, stereo_pairs]          # nothing scored
+  pairs: both_views_queries                     # the draws put both views of a fish on the same side
+  pair_rule: wp30                               # two crops of one species in aligned frames of the two cameras of one deployment
+  ambiguous: left_out                           # a frame pair holding more than one fish of that species; never guessed
+  counted: [pairs_kept_per_species, pairs_left_out_per_species]
+  questions:
+    fail_together: phi_correlation_of_errors    # per k; with the effective sample size it implies (Kish)
+    both_views:                                 # does adding the two views help?
+      combine: sum_of_top5_probabilities        # the weighted sum rule, equal weights, as the text blend
+      given_to: both_crops
+      scored_as: the_score_on_paired_crops      # recall balanced by deployment within species, mean over species, each k and the area
+      against: each_view_alone_on_the_same_crops
+      exactness: count_pairs_that_full_probabilities_could_change   # a species outside a top five could still win
+  embedding_distance: wp29                      # on training crops, with the same-frame control, before WP29's loss is chosen
+
+# --------------------------------------------------- 7. declining to answer
+declining:
+  test: main-test
+  confidence: top_probability                   # the winner's own probability for its top species
+  threshold: none                               # WP17
+  errors_on_known:                              # (a): from WP27's files, nothing scored
+    curve: risk_coverage                        # error among the crops answered against the share answered, most confident first
+    summary: area_under_risk_coverage
+    unit: crop
+    equal_confidence: kept_together
+  unknown_species:                              # (b): new scoring
+    species: additional_test_species_not_in_the_69   # the winners spec's per-k species (249) outside main-test's (69): 180
+    crops: every_crop_of_theirs_in_the_test_partition
+    references: main_test_draws                 # every draw and k, as WP27 scored main-test
+    measure: auroc_against_known_crops          # per unknown species, same draw and k; ties count a half; then the mean over draws
+    groups: [same_genus, same_family, further]  # as a species of the 69 (WP16's tree)
+    expected_species: 180
+  left_to_wp17: [threshold, background_crops, backing_off_to_genus_or_family]
+
+# ------------------------------------------------------------------ stages
+# Mario, 26 December: the analyses run in stages from committed scripts; a
+# single reproduce script runs them in order. Names and layout are the code's.
+stages:
+  each_writes: [results, manifest]              # manifest: commit, every input's sha256, versions
+  refuses: without_the_previous_stage_s_manifest_or_on_a_mismatch
+  order: [score, tables, size_model]            # new scorings (Python, GPU); tables from WP27's files and stage 1 (Python); the size model (R)
+  figures: outside_the_repository               # an R Markdown document that only reads the finished results

@@ -1,0 +1,30 @@
+# v3 post-hoc analyses: where from and where to (schedule WP28).
+#
+# Nothing here changes what is produced; WHAT is in spec.yaml. This file is
+# recorded (by sha256) in every record but is not part of the specification,
+# and it is the only place machine paths appear.
+
+spec: experiments/v3_posthoc/spec.yaml
+
+# WP27's own run.yaml: where its results are (its out) and, through the
+# search's run.yaml, where every input is. Named, not copied, so the packages
+# cannot read from different places. All of it is read only.
+winners_run: experiments/v3_winners/run.yaml
+
+# The collation, for the crop sizes (point 3); its sha256 is pinned in spec.yaml.
+coco_main: D:/marineai/dataset/collated/seavision.json
+
+# WP30's stereo pair file (point 6). Not written yet: point 6 is refused until
+# this is set to the file, whose manifest's sha256 is then recorded.
+stereo_pairs: null
+
+# R, for the size model (point 3).
+rscript: Rscript
+
+# Output: one folder per stage and analysis, never written into once its
+# manifest is there. results/ reaches the NAS through
+# scripts/sync_storage.ps1 -Task push-derived.
+out: D:/marineai/classification-experiments/results/v3_posthoc
+
+# Device for the new scorings (one backbone per command).
+device: cuda:0
